@@ -287,6 +287,7 @@ Item {
             pixelSize: 14
             weight: Font.DemiBold
             direction: -1
+            autoDirection: true
             duration: 320
             color: (Backend.timer.paused || false)
                 ? (Backend.theme.text2 || "#99f5f5f7")
@@ -356,6 +357,7 @@ Item {
                 pixelSize: 13
                 weight: Font.DemiBold
                 direction: -1
+                autoDirection: true
                 duration: 320
                 color: (Backend.timer.paused || false)
                     ? (Backend.theme.text2 || "#99f5f5f7")

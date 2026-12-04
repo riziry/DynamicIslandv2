@@ -114,6 +114,8 @@ Item {
                         weight: Font.Light
                         spacing: -0.6
                         duration: 320
+                        // up for +, down for −, whichever stepper / wheel / preset changed it
+                        autoDirection: true
                         color: Backend.theme.text || "#f5f5f7"
                         Layout.alignment: Qt.AlignHCenter
                     }
@@ -260,6 +262,8 @@ Item {
                     pixelSize: 30
                     weight: Font.Light
                     direction: -1
+                    // counts down, but +1 min rolls up
+                    autoDirection: true
                     duration: 360
                     color: Backend.theme.text || "#f5f5f7"
 
