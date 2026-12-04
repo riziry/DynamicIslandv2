@@ -140,6 +140,16 @@ impl TimerState {
             setup_mins: last_mins.clamp(1, 600),
         }
     }
+
+    /// When the countdown ends, on the wall clock. Each tick moves `last_tick` forward and
+    /// `rem_secs` down by the same amount, so their sum is the same instant on every push. (Adding
+    /// the remaining time rounded up to whole seconds to "now" instead shifted the result by up to
+    /// a second from push to push: an end close to a minute boundary flickered 19:30 ↔ 19:29.)
+    pub fn ends_at(&self) -> chrono::DateTime<Local> {
+        let end = self.last_tick + Duration::from_secs_f64(self.rem_secs.max(0.0));
+        let left = end.saturating_duration_since(Instant::now());
+        Local::now() + chrono::Duration::from_std(left).unwrap_or_else(|_| chrono::Duration::zero())
+    }
 }
 
 pub struct WallpaperState {
@@ -1375,9 +1385,7 @@ impl AppController {
         let run_ends = if self.timer.paused {
             "Tap resume to continue".to_string()
         } else {
-            (Local::now() + chrono::Duration::seconds(self.timer.rem_secs.ceil() as i64))
-                .format("Ends at %H:%M")
-                .to_string()
+            self.timer.ends_at().format("Ends at %H:%M").to_string()
         };
         let prog = if self.timer.total_secs > 0.0 {
             (1.0 - self.timer.rem_secs / self.timer.total_secs).clamp(0.0, 1.0)
@@ -1386,9 +1394,7 @@ impl AppController {
         };
         // just the time, for the timer bubble's hover capsule ("Ends" / "18:45")
         let ends_clock = if self.timer.running && !self.timer.paused {
-            (Local::now() + chrono::Duration::seconds(self.timer.rem_secs.ceil() as i64))
-                .format("%H:%M")
-                .to_string()
+            self.timer.ends_at().format("%H:%M").to_string()
         } else {
             String::new()
         };
@@ -3925,5 +3931,30 @@ fn read_clipboard_summary() -> Option<String> {
         }
         let _ = CloseClipboard();
         res
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The same countdown described at different moments (as ticks leave it) must end at the same
+    // wall-clock time, sub-second phase included: the "Ends" minute must not flicker.
+    #[test]
+    fn timer_ends_at_is_the_same_whenever_it_is_asked() {
+        let end = Instant::now() + Duration::from_secs(1500);
+        let mut t = TimerState::new(25);
+        t.running = true;
+        let mut ends = Vec::new();
+        for ms_into_countdown in [0u64, 137, 700, 999, 1_000, 61_250, 899_999] {
+            let rem = Duration::from_millis(1_500_000 - ms_into_countdown);
+            t.last_tick = end - rem;
+            t.rem_secs = rem.as_secs_f64();
+            ends.push(t.ends_at());
+        }
+        for e in &ends {
+            let off = (*e - ends[0]).num_milliseconds().abs();
+            assert!(off < 25, "end moved by {off} ms");
+        }
     }
 }
