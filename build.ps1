@@ -112,7 +112,22 @@ switch ($Mode) {
             }
         }
     }
+    "setup" {
+        # Single-file installer: the release zip built into a small setup exe (see setup/).
+        # Needs dist\DynamicIsland-v<version>.zip, so release.bat runs this after packing it.
+        $ver = (Select-String -Path "$PSScriptRoot\Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
+        $zip = "$PSScriptRoot\dist\DynamicIsland-v$ver.zip"
+        if (-not (Test-Path $zip)) {
+            throw "$zip not found: run release.bat (it packs the zip, then builds the setup)"
+        }
+        $env:DI_SETUP_PAYLOAD = $zip
+        cargo build --release --manifest-path "$PSScriptRoot\setup\Cargo.toml"
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+        $out = "$PSScriptRoot\dist\DynamicIsland-Setup-v$ver.exe"
+        Copy-Item -Force "$PSScriptRoot\setup\target\release\DynamicIsland-Setup.exe" $out
+        Write-Host ("OK: dist\DynamicIsland-Setup-v{0}.exe  ({1:N1} MB)" -f $ver, ((Get-Item $out).Length / 1MB))
+    }
     default {
-        throw "Unknown Mode: $Mode (expected check, build, deploy-debug, or release)"
+        throw "Unknown Mode: $Mode (expected check, build, deploy-debug, release, or setup)"
     }
 }

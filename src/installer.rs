@@ -141,6 +141,8 @@ fn copy_runtime_companion_files(src_dir: &Path, dst_dir: &Path) {
     let Ok(rd) = fs::read_dir(src_dir) else { return };
     const PLUGIN_DIRS: &[&str] = &[
         "fonts",
+        // license notices for the bundled Qt / runtime libraries travel with them
+        "third-party",
         "platforms",
         "qml",
         "qmltooling",
@@ -162,7 +164,7 @@ fn copy_runtime_companion_files(src_dir: &Path, dst_dir: &Path) {
             }
         } else if p.is_file() {
             let low = fname.to_ascii_lowercase();
-            if low.ends_with(".dll") || low.ends_with(".ico") || low == "qt.conf" {
+            if low.ends_with(".dll") || low.ends_with(".ico") || low == "qt.conf" || low == "license.txt" {
                 let _ = fs::copy(&p, dst_dir.join(fname));
             }
         }

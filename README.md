@@ -60,7 +60,7 @@ Dynamic Island sits quietly at the top of your screen as a small pill (or a notc
 | Language | C# 5, WPF | Rust and QML, with a small C++20 bridge |
 | Runtime | .NET Framework 4.8 (built into Windows) | Self-contained: the Qt 6 runtime ships in the download |
 | Rendering | WPF | Qt Quick on the GPU (a software renderer is available as a fallback) |
-| Download | A single `.exe` | A folder in a `.zip` (about 45 MB) |
+| Download | A single `.exe` | An installer `.exe` or a portable `.zip` (about 44 MB each) |
 | Data | `%APPDATA%\DynamicIsland` | The same folder and file format |
 | Updates from | [riziry/DynamicIsland](https://github.com/riziry/DynamicIsland/releases) | [this repository's releases](https://github.com/riziry/DynamicIslandv2/releases) |
 
@@ -74,7 +74,7 @@ Dynamic Island sits quietly at the top of your screen as a small pill (or a notc
 ### Coming from v1
 
 1. **Quit v1 first** (tray icon → Quit). Both versions use the same single-instance lock, so v2 won't start while v1 is running.
-2. Run v2 and choose **Install** in the setup wizard. It installs into the same place as v1 (`%LOCALAPPDATA%\Programs\DynamicIsland`) and replaces it in Apps & features.
+2. Run the v2 installer (or choose **Install** in the setup wizard of the portable zip). It installs into the same place as v1 (`%LOCALAPPDATA%\Programs\DynamicIsland`) and replaces it in Apps & features.
 3. Your settings, to-dos and AI chat carry over: v2 reads the same files in `%APPDATA%\DynamicIsland`.
 
 v1 won't offer v2 as an update, because it follows the v1 repository. From here on, updates come from this repository.
@@ -167,12 +167,22 @@ Press **Alt+Space** to search installed apps, calculate (`12*7`), open websites,
 
 ## Install
 
-1. Download `DynamicIsland-v<version>.zip` from the [latest release](https://github.com/riziry/DynamicIslandv2/releases/latest) and extract the whole folder. `DynamicIsland.exe` needs the files around it (`di_qt_bridge.dll`, the Qt libraries and plugins, `fonts/`).
-2. Run `DynamicIsland.exe`.
-3. The **setup wizard** opens. Its *Install* step copies the app to `%LOCALAPPDATA%\Programs\DynamicIsland` (no admin needed) and adds a Start menu shortcut, an optional desktop shortcut, *Start with Windows*, and an entry in **Apps & features**.
-4. Pick your name, look, pages, and whether you want notifications and AI. Press **Finish**.
+### With the installer (recommended)
 
-You can run the wizard again from the tray icon menu (**Setup wizard…**) or Settings → About. Installed copies update themselves from this repository's releases (Settings → About, and a check at start).
+1. Download `DynamicIsland-Setup-v<version>.exe` from the [latest release](https://github.com/riziry/DynamicIslandv2/releases/latest) and run it.
+2. Confirm. It installs for your Windows user only, with no admin rights needed, into `%LOCALAPPDATA%\Programs\DynamicIsland`. It adds a Start menu entry, *Start with Windows* and an entry in **Apps & features**, then starts the island.
+3. On first start, the **setup wizard** asks for your name, look, pages, and whether you want notifications and AI. Press **Finish**.
+
+To update, run a newer installer: it closes the running island, updates it in place and starts it again, keeping your settings and to-dos. Installed copies can also update themselves from this repository's releases (Settings → About, and a check at start). For scripts there is `DynamicIsland-Setup-v<version>.exe --silent`, which installs without questions or windows and returns exit code 0 on success.
+
+> The installer and the app aren't code-signed yet, so Windows SmartScreen may say it "protected your PC" the first time. Choose **More info → Run anyway**.
+
+### Portable zip
+
+1. Download `DynamicIsland-v<version>.zip` from the same release and extract the whole folder. `DynamicIsland.exe` needs the files around it (`di_qt_bridge.dll`, the Qt libraries and plugins, `fonts/`).
+2. Run `DynamicIsland.exe`. The setup wizard's *Install* step can still install it as above, with an optional desktop shortcut, or you can keep running it from the folder.
+
+You can run the wizard again from the tray icon menu (**Setup wizard…**) or Settings → About.
 
 Upgrading from v1? See [Coming from v1](#coming-from-v1).
 
@@ -286,6 +296,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 check         # ju
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 build         # debug build
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 deploy-debug  # debug build + Qt runtime
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 release       # what build.bat runs
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 setup         # the installer (needs the release zip in dist\)
 ```
 
 `build.rs` does the native part: it bundles `qml/` into a Qt resource, runs `moc`, `rcc` and `g++` to build `di_qt_bridge.dll` (cached in `target\qt_cache` until the C++, QML or version changes), and embeds the icon, version and Per-Monitor-V2 manifest in the exe.
@@ -300,8 +311,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 release       # wh
 ### Releasing
 
 1. Bump `version` in `Cargo.toml`. It's the only place: the app, the exe's version resource and the Qt bridge all read it from there.
-2. Run `release.bat`. It closes a running island, does a release build, checks that the exe reports the new version, and writes `dist\DynamicIsland-v<version>.zip` (with `LICENSE.txt` and the third-party notices).
-3. On GitHub, create a release tagged `v<version>` and attach that zip. Installed copies find it through the updater, which reads the `REPO` constant in `src/app_info.rs` (`riziry/DynamicIslandv2`).
+2. Run `release.bat`. It closes a running island, does a release build, and checks that the exe reports the new version. It writes two files to `dist\`:
+   - `DynamicIsland-v<version>.zip`: the portable folder, with `LICENSE.txt` and the third-party notices.
+   - `DynamicIsland-Setup-v<version>.exe`: the installer, built from `setup/`. It's a small Rust program with that zip built in. It unpacks the zip to a temporary folder and runs the app's own `DynamicIsland.exe --install`, so the installer, the in-app setup wizard and the uninstaller all share one install path and one Apps & features entry.
+3. On GitHub, create a release tagged `v<version>` and attach both files. Installed copies find it through the updater, which reads the `REPO` constant in `src/app_info.rs` (`riziry/DynamicIslandv2`) and picks the release's `.zip`.
 
 ---
 
@@ -369,6 +382,7 @@ The core keeps the app's state and publishes it to the UI in "slices" (island, m
 | `cpp/qt_bridge.h` · `cpp/qt_bridge.cpp` · `src/qt.rs` | The Qt bridge: `Backend` object, `image://di/` provider, tray, window plumbing (click-through, no-activate focus, topmost) |
 | `qml/` | The UI: `IslandWindow.qml`, `ClosedPill.qml`, `EventToast.qml`, `PageDock.qml`, `SettingsWindow.qml`, `WizardWindow.qml`, the floating To-do (`TodoFloatWindow.qml`, `TodoCard.qml`, `TodoTabWindow.qml`, `TodoTabFace.qml`, `TodoMorphOverlay.qml`), and `pages/`, `overlays/`, `components/` |
 | `build.rs` · `build.ps1` · `build.bat` · `release.bat` | Native build (bridge, resources), Qt runtime deployment, release packaging |
+| `setup/` | The single-file installer (`DynamicIsland-Setup.exe`): the release zip built in, handed to the app's own `--install` |
 | `fonts/` · `third-party/` | Bundled fonts with their licenses · license notices for what ships in the release |
 | `docs/screenshots/` | The pictures in this README |
 

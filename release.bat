@@ -1,6 +1,7 @@
 @echo off
-rem Builds a fresh release DynamicIsland.exe (Rust + Qt 6 QML) with windeployqt runtime
-rem and packs it, with LICENSE and the third-party notices, into dist\DynamicIsland-v<version>.zip.
+rem Builds a fresh release DynamicIsland.exe (Rust + Qt 6 QML) with windeployqt runtime,
+rem packs it, with LICENSE and the third-party notices, into dist\DynamicIsland-v<version>.zip,
+rem and builds that zip into the single-file installer dist\DynamicIsland-Setup-v<version>.exe.
 setlocal
 cd /d "%~dp0"
 
@@ -33,5 +34,10 @@ powershell -NoProfile -Command ^
   "Write-Host ('OK: ' + $z + '  (' + [math]::Round((Get-Item $z).Length/1MB,1) + ' MB)')"
 if errorlevel 1 exit /b 1
 
+rem The single-file installer: the zip above, built into dist\DynamicIsland-Setup-v<version>.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0build.ps1" setup || exit /b 1
+
 echo.
-echo Next: on GitHub create a release with tag v%VER% and attach dist\DynamicIsland-v%VER%.zip
+echo Next: on GitHub create a release with tag v%VER% and attach
+echo   dist\DynamicIsland-Setup-v%VER%.exe  (installer)
+echo   dist\DynamicIsland-v%VER%.zip        (portable)

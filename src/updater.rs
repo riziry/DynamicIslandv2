@@ -246,10 +246,12 @@ fn check_github_latest() -> Result<(String, String, String, String), String> {
                     .unwrap_or(false)
             })
             .or_else(|| {
+                // only a bare app exe: never the installer (DynamicIsland-Setup-v*.exe), which
+                // carries the same version and would otherwise be copied over the app itself
                 assets.iter().find(|a| {
                     a.get("name")
                         .and_then(|n| n.as_str())
-                        .map(|n| n.to_ascii_lowercase().ends_with(".exe"))
+                        .map(|n| n.eq_ignore_ascii_case("DynamicIsland.exe"))
                         .unwrap_or(false)
                 })
             });
