@@ -30,6 +30,8 @@ Item {
             return { d: "M12 3L14.2 8.8L20 11L14.2 13.2L12 19L9.8 13.2L4 11L9.8 8.8ZM19 3L19.8 5.2L22 6L19.8 6.8L19 9L18.2 6.8L16 6L18.2 5.2Z", filled: false }
         case "\uE916": case "timer":
             return { d: "M10 2H14M12 14L15 11M20 13A8 8 0 1 1 4 13A8 8 0 1 1 20 13Z", filled: false }
+        case "focus": case "target":
+            return { d: "M20.5 12A8.5 8.5 0 1 1 3.5 12A8.5 8.5 0 1 1 20.5 12ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12ZM12.9 12A0.9 0.9 0 1 1 11.1 12A0.9 0.9 0 1 1 12.9 12Z", filled: false }
         case "\uE9D5": case "\uE762": case "todo":
             return { d: "M9 6H20M9 12H20M9 18H20M3.5 6L5 7.5L7.5 4.5M3.5 12L5 13.5L7.5 10.5M4 18H6", filled: false }
         case "\uE8B7": case "shelf": case "folder":
@@ -90,6 +92,21 @@ Item {
         // System OSD & Hardware Events
         case "\uE706": case "sun":
             return { d: "M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12ZM12 2.5V5M12 19V21.5M4.9 4.9L6.7 6.7M17.3 17.3L19.1 19.1M2.5 12H5M19 12H21.5M4.9 19.1L6.7 17.3M17.3 6.7L19.1 4.9", filled: false }
+        // Weather (Home)
+        case "cloud":
+            return { d: "M7 18.5H17.5A4 4 0 0 0 17.9 10.5A6 6 0 0 0 6.3 11.6A3.5 3.5 0 0 0 7 18.5Z", filled: false }
+        case "cloud-sun":
+            return { d: "M8.5 2.5V4M2.5 8.5H4M4.3 4.3L5.3 5.3M12.7 4.3L11.7 5.3M5.4 11.3A3.5 3.5 0 1 1 11.8 7.5M9 20H17.5A3.5 3.5 0 0 0 17.8 13A5 5 0 0 0 8.4 13.8A3.1 3.1 0 0 0 9 20Z", filled: false }
+        case "cloud-moon":
+            return { d: "M11.6 9.4A4.3 4.3 0 0 1 6.1 3.9A4.3 4.3 0 1 0 6.2 12.1M9 20H17.5A3.5 3.5 0 0 0 17.8 13A5 5 0 0 0 8.4 13.8A3.1 3.1 0 0 0 9 20Z", filled: false }
+        case "rain":
+            return { d: "M7 15H17.5A3.75 3.75 0 0 0 17.9 7.5A5.75 5.75 0 0 0 6.6 8.6A3.2 3.2 0 0 0 7 15ZM8.5 18L7.5 20.5M12.5 18L11.5 20.5M16.5 18L15.5 20.5", filled: false }
+        case "snow":
+            return { d: "M7 15H17.5A3.75 3.75 0 0 0 17.9 7.5A5.75 5.75 0 0 0 6.6 8.6A3.2 3.2 0 0 0 7 15ZM8 18.5H8.01M12 18.5H12.01M16 18.5H16.01M10 21H10.01M14 21H14.01", filled: false }
+        case "storm":
+            return { d: "M7 15H17.5A3.75 3.75 0 0 0 17.9 7.5A5.75 5.75 0 0 0 6.6 8.6A3.2 3.2 0 0 0 7 15ZM12.5 15.5L10.5 18.5H13.5L11.5 21.5", filled: false }
+        case "fog":
+            return { d: "M3 8H17M6.5 12H21M3 16H17M7 20H18", filled: false }
         case "\uE708": case "moon":
             return { d: "M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5A8.5 8.5 0 1 0 20.5 14.5Z", filled: false }
         case "\uE945": case "bolt":

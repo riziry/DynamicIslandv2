@@ -14,7 +14,9 @@ LiquidBubble {
     readonly property bool hours: parts.length >= 3
     readonly property string upper: hours ? parts[0] + "h" : parts[0]
     readonly property string lower: hours ? parts[1] : (parts.length > 1 ? parts[1] : "00")
-    readonly property color tint: paused ? (Backend.theme.text2 || "#99f5f5f7") : (Backend.theme.orange || "#ff9f0a")
+    readonly property bool onBreak: t.phase === "break" || t.phase === "long"
+    readonly property color tint: paused ? (Backend.theme.text2 || "#99f5f5f7")
+        : onBreak ? (Backend.theme.green || "#30d158") : (Backend.theme.orange || "#ff9f0a")
 
     face: Component {
         Item {
@@ -74,7 +76,8 @@ LiquidBubble {
                     id: endsLabel
                     width: endsCol.width
                     horizontalAlignment: Text.AlignRight
-                    text: tb.paused ? "Paused" : "Ends"
+                    // in a Focus session: "Focus ends" / "Break ends"
+                    text: tb.paused ? "Paused" : ((tb.t.inSession || false) ? (tb.onBreak ? "Break ends" : "Focus ends") : "Ends")
                     font.family: Backend.theme.fontFamily || "Segoe UI"
                     font.pixelSize: Math.round(tb.h * 0.3)
                     font.weight: Font.Medium

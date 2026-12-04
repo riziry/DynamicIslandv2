@@ -109,10 +109,10 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 ### Pages (hover or click the island to open)
 | Page | What it does |
 |---|---|
-| **Home** | Greeting, clock, battery, a "Now" card (running timer, playing song or next to-do, with live progress) and up to 5 shortcuts you choose. |
+| **Home** | Greeting, clock, battery, the weather (type a city in Settings → Pages; from Open-Meteo, no account needed), a "Now" card (running timer, playing song or next to-do, with live progress) and up to 5 shortcuts you choose. |
 | **Media** | Artwork, title, artist, the source app, a seek bar that previews the time while you drag, play/pause/skip, a volume slider (click the speaker to mute), blurred ambient artwork, and equalizer bars that follow the actual audio. Works with any app that shows media controls in Windows. |
 | **AI chat** | Claude, Gemini or GPT. Sign in through the official CLIs in your browser, or use an API key. Markdown replies (tables, code blocks with copy, task lists…), with the model name under every answer. |
-| **Timer** | Presets, ± and scroll to adjust, the "ends at" time, pause/resume, +1 min, and a ring countdown. |
+| **Timer** | Presets, ± and scroll to adjust, the "ends at" time, pause/resume, +1 min, and a ring countdown. **Focus** mode runs focus and break rounds back to back (25 / 5 min, four rounds and a long break by default; all adjustable), with the whole session drawn to scale, Skip, and a chime and a note on the island at each change. Breaks show in green. |
 | **To-do** | Add, edit in place, tick off (done items glide to the bottom), with a progress bar. Pop it out into a floating window (see below). |
 | **Shelf** | Drop files on the island to park them, and drag them out later. Choose Copy or Move; see thumbnails, type badges and sizes. |
 | **System** | CPU, memory and disk gauges that change colour under load, a CPU history chart, uptime and process count. |

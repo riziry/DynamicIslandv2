@@ -174,6 +174,26 @@ pub struct AppSettings {
     pub timer_last_minutes: i32,
     #[serde(rename = "TimerSound")]
     pub timer_sound: bool,
+    /// The Timer page shows Focus (focus/break cycles) instead of a plain countdown.
+    #[serde(rename = "TimerFocusMode")]
+    pub timer_focus_mode: bool,
+    #[serde(rename = "FocusMins")]
+    pub focus_mins: i32,
+    #[serde(rename = "BreakMins")]
+    pub break_mins: i32,
+    #[serde(rename = "LongBreakMins")]
+    pub long_break_mins: i32,
+    #[serde(rename = "FocusRounds")]
+    pub focus_rounds: i32,
+    /// Start the next focus/break phase on its own (off: it waits, paused, for a click).
+    #[serde(rename = "FocusAutoNext")]
+    pub focus_auto_next: bool,
+
+    /// Weather on Home (Open-Meteo). Empty city = off, nothing is fetched.
+    #[serde(rename = "WeatherCity", deserialize_with = "null_default")]
+    pub weather_city: String,
+    #[serde(rename = "WeatherFahrenheit")]
+    pub weather_fahrenheit: bool,
 
     #[serde(rename = "TodoMax")]
     pub todo_max: i32,
@@ -369,6 +389,14 @@ impl Default for AppSettings {
             timer_presets: "1, 5, 10, 15, 25, 45".to_string(),
             timer_last_minutes: 5,
             timer_sound: true,
+            timer_focus_mode: false,
+            focus_mins: 25,
+            break_mins: 5,
+            long_break_mins: 15,
+            focus_rounds: 4,
+            focus_auto_next: true,
+            weather_city: String::new(),
+            weather_fahrenheit: false,
             todo_max: 20,
             shelf_max: 30,
             shelf_keep_after_drag: false,
@@ -456,6 +484,10 @@ impl AppSettings {
     }
 
     pub fn normalize(&mut self) {
+        self.focus_mins = self.focus_mins.clamp(1, 180);
+        self.break_mins = self.break_mins.clamp(1, 60);
+        self.long_break_mins = self.long_break_mins.clamp(0, 90);
+        self.focus_rounds = self.focus_rounds.clamp(1, 12);
         if self.system_prompt.is_empty()
             || self
                 .system_prompt

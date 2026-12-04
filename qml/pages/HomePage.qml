@@ -66,10 +66,17 @@ Item {
             // so fillWidth on it alone doesn't push the status stack to the right edge.
             Item { Layout.fillWidth: true }
 
-            // Right Status Stack (Caffeine / DND / Battery)
+            // Right Status Stack (Caffeine / DND / Battery), the weather under it
+            Column {
+                Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                spacing: 4
+
             Row {
                 spacing: 6
-                Layout.alignment: Qt.AlignTop | Qt.AlignRight
+                anchors.right: parent.right
+                // nothing to show on a desktop with caffeine and DND off: no gap above the weather
+                visible: (Backend.island.caffeine || false) || (Backend.island.doNotDisturb || false)
+                    || !(homePage.batt.noBattery || false)
 
                 Rectangle {
                     visible: Backend.island.caffeine || false
@@ -110,6 +117,57 @@ Item {
                     percent: homePage.batt.percent !== undefined ? homePage.batt.percent : 100
                     charging: homePage.batt.charging || false
                 }
+            }
+
+            // Weather (Settings → Home → Weather city): icon + temperature, conditions under it;
+            // hovered, the second line shows the place and the "feels like".
+            Item {
+                id: weatherBox
+                readonly property var w: homePage.home.weather || ({})
+                visible: w.show || false
+                anchors.right: parent.right
+                implicitWidth: Math.max(wTop.implicitWidth, wLine.implicitWidth)
+                implicitHeight: wTop.implicitHeight + wLine.implicitHeight
+                width: implicitWidth
+                height: implicitHeight
+
+                Row {
+                    id: wTop
+                    anchors.right: parent.right
+                    spacing: 5
+                    FluentIcon {
+                        anchors.verticalCenter: parent.verticalCenter
+                        glyph: weatherBox.w.icon || "cloud"
+                        iconSize: 17
+                        iconColor: (weatherBox.w.icon === "sun" || weatherBox.w.icon === "cloud-sun")
+                            ? (Backend.theme.orange || "#ff9f0a")
+                            : (Backend.theme.text2 || "#a0f5f5f7")
+                    }
+                    RollingText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: weatherBox.w.temp || ""
+                        pixelSize: 20
+                        weight: Font.Light
+                        autoDirection: true
+                        color: Backend.theme.text || "#f5f5f7"
+                    }
+                }
+
+                Text {
+                    id: wLine
+                    anchors.right: parent.right
+                    anchors.top: wTop.bottom
+                    text: wHover.hovered
+                        ? (weatherBox.w.place || "") + " · feels " + (weatherBox.w.feels || "")
+                        : (weatherBox.w.label || "") + " · " + (weatherBox.w.detail || "")
+                    font.family: Backend.theme.fontFamily || "Segoe UI"
+                    font.pixelSize: 10
+                    font.weight: Font.Medium
+                    color: Backend.theme.text3 || "#77f5f5f7"
+                }
+
+                HoverHandler { id: wHover }
+            }
             }
         }
 
@@ -153,7 +211,11 @@ Item {
                     border.width: 1
                     border.color: "#1affffff"
                     color: {
-                        if (homePage.nowCard.kind === "timer") return Backend.theme.orangeSoft || "#2eff9f0a"
+                        if (homePage.nowCard.kind === "timer") {
+                            // orange while counting / focusing, green on a Focus break
+                            const c = Qt.color(homePage.nowCard.barColor || Backend.theme.orange || "#ff9f0a")
+                            return Qt.rgba(c.r, c.g, c.b, 0.18)
+                        }
                         return Backend.theme.accentSoft || "#2e0a84ff"
                     }
 
@@ -180,7 +242,7 @@ Item {
                         glyph: homePage.nowCard.glyph || "check"
                         iconSize: 16
                         iconColor: homePage.nowCard.kind === "timer"
-                            ? (Backend.theme.orange || "#ff9f0a")
+                            ? (homePage.nowCard.barColor || Backend.theme.orange || "#ff9f0a")
                             : (Backend.theme.accent || "#0a84ff")
                     }
                 }

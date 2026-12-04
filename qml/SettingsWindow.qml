@@ -1256,7 +1256,7 @@ Window {
                         // 7. PAGES
                         // ----------------------------------------------------
                         ColumnLayout {
-                            visible: settingsWin.showSec("pages", "pages order visibility home shortcuts dock waveform visualizer equalizer bars audio")
+                            visible: settingsWin.showSec("pages", "pages order visibility home shortcuts dock waveform visualizer equalizer bars audio weather city temperature celsius fahrenheit")
                             Layout.fillWidth: true
                             spacing: 14
 
@@ -1355,13 +1355,57 @@ Window {
                                     }
                                 }
                             }
+
+                            SettingCard {
+                                header: "HOME WEATHER"
+                                SettingRow {
+                                    title: "City"
+                                    desc: settingsWin.s.weatherStatus || "Off: type a city to show the weather on Home."
+                                    descError: (settingsWin.s.weatherStatus || "").indexOf("Couldn't") === 0
+                                    Rectangle {
+                                        width: 190; height: 30; radius: 8
+                                        color: Backend.theme.surface || "#0b0b0d"
+                                        border.width: 1
+                                        border.color: cityInput.activeFocus ? (Backend.theme.accent || "#0a84ff") : (Backend.theme.hairline || "#20ffffff")
+                                        TextInput {
+                                            id: cityInput
+                                            clip: true
+                                            anchors.fill: parent; anchors.margins: 6
+                                            font.family: Backend.theme.fontFamily || "Segoe UI"; font.pixelSize: 12
+                                            color: Backend.theme.text || "#f5f5f7"
+                                            text: settingsWin.s.WeatherCity || ""
+                                            onEditingFinished: {
+                                                if (text.trim() !== (settingsWin.s.WeatherCity || "").trim())
+                                                    settingsWin.setField("WeatherCity", text.trim())
+                                            }
+                                            Text {
+                                                anchors.fill: parent
+                                                visible: cityInput.text.length === 0 && !cityInput.activeFocus
+                                                text: "e.g. Jakarta, ID"
+                                                font: cityInput.font
+                                                color: Backend.theme.text3 || "#66f5f5f7"
+                                            }
+                                        }
+                                    }
+                                }
+                                SettingRow {
+                                    title: "Units"
+                                    desc: "Looked up on Open-Meteo every 20 minutes. Only the city's name and coordinates are sent."
+                                    SegmentedControl {
+                                        model: ["\u00B0C", "\u00B0F"]
+                                        segWidth: 48
+                                        currentIndex: settingsWin.s.WeatherFahrenheit ? 1 : 0
+                                        onSelected: function(i) { settingsWin.setField("WeatherFahrenheit", i === 1) }
+                                    }
+                                }
+                            }
                         }
 
                         // ----------------------------------------------------
                         // 8. TIMER, TO-DO & SHELF
                         // ----------------------------------------------------
                         ColumnLayout {
-                            visible: settingsWin.showSec("tools", "timer presets sound todo shelf copy move max")
+                            visible: settingsWin.showSec("tools", "timer presets sound focus pomodoro break rounds todo shelf copy move max")
                             Layout.fillWidth: true
                             spacing: 14
 
@@ -1395,6 +1439,14 @@ Window {
                                     ToggleSwitch {
                                         checked: settingsWin.s.TimerSound !== false
                                         onToggled: function(v) { settingsWin.setField("TimerSound", v) }
+                                    }
+                                }
+                                SettingRow {
+                                    title: "Focus: start the next phase by itself"
+                                    desc: "Off: after each focus or break the timer waits, paused, until you resume it. Lengths and rounds are set on the Timer page (Focus)."
+                                    ToggleSwitch {
+                                        checked: settingsWin.s.FocusAutoNext !== false
+                                        onToggled: function(v) { settingsWin.setField("FocusAutoNext", v) }
                                     }
                                 }
                             }

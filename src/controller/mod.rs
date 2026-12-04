@@ -87,6 +87,9 @@ pub const PRI_TRACK: i32 = 40;
 /// How long a pause keeps the music on the closed pill before the island goes back to normal
 /// (long enough to ride out the "paused" blip some players send between tracks).
 pub const MEDIA_PAUSE_GRACE: Duration = Duration::from_secs(2);
+/// How often Home's weather is refreshed, and how soon after a failed fetch it tries again.
+pub const WEATHER_REFRESH: Duration = Duration::from_secs(20 * 60);
+pub const WEATHER_RETRY: Duration = Duration::from_secs(4 * 60);
 
 #[derive(Clone, Debug)]
 pub enum ToastAction {
@@ -120,8 +123,68 @@ pub struct ToastEvent {
     pub click_action: ToastAction,
 }
 
+/// One phase of a Focus session (Timer page → Focus).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FocusPhase {
+    Focus,
+    Break,
+    LongBreak,
+}
+
+impl FocusPhase {
+    pub fn key(self) -> &'static str {
+        match self {
+            FocusPhase::Focus => "focus",
+            FocusPhase::Break => "break",
+            FocusPhase::LongBreak => "long",
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            FocusPhase::Focus => "Focus",
+            FocusPhase::Break => "Break",
+            FocusPhase::LongBreak => "Long break",
+        }
+    }
+}
+
+/// A running Focus session: focus / short break rounds, then a long break. The countdown itself is
+/// the ordinary `TimerState` countdown; this only says which phase it is.
+#[derive(Clone, Debug)]
+pub struct FocusSession {
+    pub phase: FocusPhase,
+    /// 1-based round being worked on (a break belongs to the round before it)
+    pub round: i32,
+    pub rounds: i32,
+}
+
+impl FocusSession {
+    /// The phase after this one: focus → break → next round's focus …; the last focus is followed
+    /// by the long break (if there is one), and after that the session is over (`None`).
+    pub fn next(&self, long_break: bool) -> Option<FocusSession> {
+        let (phase, round) = match self.phase {
+            FocusPhase::Focus if self.round >= self.rounds => {
+                if !long_break {
+                    return None;
+                }
+                (FocusPhase::LongBreak, self.round)
+            }
+            FocusPhase::Focus => (FocusPhase::Break, self.round),
+            FocusPhase::Break => (FocusPhase::Focus, self.round + 1),
+            FocusPhase::LongBreak => return None,
+        };
+        Some(FocusSession {
+            phase,
+            round,
+            rounds: self.rounds,
+        })
+    }
+}
+
 pub struct TimerState {
     pub running: bool,
+    /// Set while the countdown is a phase of a Focus session.
+    pub focus: Option<FocusSession>,
     pub paused: bool,
     pub total_secs: f64,
     pub rem_secs: f64,
@@ -133,6 +196,7 @@ impl TimerState {
     pub fn new(last_mins: i32) -> Self {
         Self {
             running: false,
+            focus: None,
             paused: false,
             total_secs: 0.0,
             rem_secs: 0.0,
@@ -283,6 +347,13 @@ pub struct AppController {
     pub last_stats_at: Instant,
     /// Throttles Home's now-playing progress pushes (the whole island slice) to ~4 Hz.
     pub last_home_media_push: Instant,
+    /// Home weather: the last reading, when to fetch next, whether a fetch is out, its error
+    pub weather: Option<crate::weather::WeatherNow>,
+    pub weather_due: Instant,
+    pub weather_loading: bool,
+    pub weather_error: String,
+    pub weather_gen: u32,
+    pub weather_fetched_at: Option<std::time::SystemTime>,
     /// Current bridge tick interval (adaptive: fast while something is on screen, slow when idle)
     pub tick_ms: i32,
     /// Countdown push throttle: last whole second shown and when the timer was last pushed
@@ -403,6 +474,13 @@ impl AppController {
             last_clock_str: String::new(),
             last_stats_at: now,
             last_home_media_push: now,
+            weather: None,
+            // a few seconds after start: not in the way of the first frames
+            weather_due: now + Duration::from_secs(4),
+            weather_loading: false,
+            weather_error: String::new(),
+            weather_gen: 0,
+            weather_fetched_at: None,
             tick_ms: 50,
             timer_shown_sec: -1,
             timer_pushed_at: now,
@@ -792,6 +870,19 @@ impl AppController {
                 json!(!crate::store::unprotect(&s.wallhaven_key_enc).is_empty()),
             );
             obj.insert("wallhavenPurityBitsResolved".into(), json!(purity_bits(s)));
+            // Settings → Home → Weather: what the city resolved to, or why it didn't
+            let weather_status = if s.weather_city.trim().is_empty() {
+                "Off: type a city to show the weather on Home.".to_string()
+            } else if let Some(w) = &self.weather {
+                let (label, _) = crate::weather::describe(w.code, w.is_day);
+                format!("{} · {} {}", w.place, crate::weather::deg(w.temp), label.to_lowercase())
+            } else if !self.weather_error.is_empty() {
+                format!("Couldn't load: {}", self.weather_error)
+            } else {
+                "Looking it up…".to_string()
+            };
+            obj.insert("weatherStatus".into(), json!(weather_status));
+            obj.insert("weatherOk".into(), json!(self.weather.is_some()));
         }
         qt::set_slice(SliceId::Settings, &raw);
     }
@@ -1070,17 +1161,35 @@ impl AppController {
             json!({
                 "kind": "timer",
                 "page": "timer",
-                "glyph": if self.timer.paused { "\u{E769}" } else { "\u{E916}" },
+                "glyph": match &self.timer.focus {
+                    _ if self.timer.paused => "\u{E769}",
+                    Some(f) if f.phase == FocusPhase::Focus => "focus",
+                    Some(_) => "caffeine",
+                    None => "\u{E916}",
+                },
                 "title": if self.timer.paused {
                     format!("{} · paused", fmt_seconds(self.timer.rem_secs.ceil()))
                 } else {
                     format!("{} left", fmt_seconds(self.timer.rem_secs.ceil()))
                 },
-                "sub": format!("Timer · {} total", fmt_seconds(self.timer.total_secs)),
+                "sub": match &self.timer.focus {
+                    Some(f) if f.phase == FocusPhase::Focus => {
+                        format!("Focus · round {} of {}", f.round, f.rounds)
+                    }
+                    Some(f) if f.phase == FocusPhase::Break => {
+                        format!("Break · round {} of {} next", f.round + 1, f.rounds)
+                    }
+                    Some(_) => "Long break · session done".to_string(),
+                    None => format!("Timer · {} total", fmt_seconds(self.timer.total_secs)),
+                },
                 "progress": prog,
                 "showProgress": true,
                 "artUrl": "",
-                "barColor": self.tokens().orange.to_qml(),
+                "barColor": if self.timer.focus.as_ref().is_some_and(|f| f.phase != FocusPhase::Focus) {
+                    self.tokens().green.to_qml()
+                } else {
+                    self.tokens().orange.to_qml()
+                },
                 "quickAction": "timer:pauseToggle",
                 "quickGlyph": if self.timer.paused { "play" } else { "pause" },
             })
@@ -1249,6 +1358,7 @@ impl AppController {
                     "date": home_date,
                     "nowCard": now_card,
                     "tiles": home_tiles,
+                    "weather": self.weather_json(),
                 }
             }),
         );
@@ -1399,9 +1509,54 @@ impl AppController {
             String::new()
         };
 
+        // Focus mode: the session as a list of phases (the setup preview strip, and the running
+        // view's round dots), its length and when it would end if started now.
+        let s = &self.store.s;
+        let rounds = s.focus_rounds.clamp(1, 12);
+        let mut plan: Vec<Value> = Vec::new();
+        for r in 1..=rounds {
+            plan.push(json!({ "phase": "focus", "mins": s.focus_mins, "round": r }));
+            if r < rounds {
+                plan.push(json!({ "phase": "break", "mins": s.break_mins, "round": r }));
+            } else if s.long_break_mins > 0 {
+                plan.push(json!({ "phase": "long", "mins": s.long_break_mins, "round": r }));
+            }
+        }
+        let plan_mins: i32 = plan
+            .iter()
+            .map(|p| p["mins"].as_i64().unwrap_or(0) as i32)
+            .sum();
+        let focus_setup_ends = (Local::now() + chrono::Duration::minutes(plan_mins as i64))
+            .format("Ends at %H:%M")
+            .to_string();
+        let (phase, round, session_rounds, phase_label) = match &self.timer.focus {
+            Some(f) => (f.phase.key(), f.round, f.rounds, f.phase.label()),
+            None => ("", 0, 0, ""),
+        };
+        // index of the running phase in `plan` (focus r → 2(r-1), its break → 2(r-1)+1)
+        let plan_index = match &self.timer.focus {
+            Some(f) => (f.round - 1) * 2 + if f.phase == FocusPhase::Focus { 0 } else { 1 },
+            None => -1,
+        };
+
         qt::set_slice(
             SliceId::Timer,
             &json!({
+                "focusMode": s.timer_focus_mode,
+                "focusMins": s.focus_mins,
+                "breakMins": s.break_mins,
+                "longBreakMins": s.long_break_mins,
+                "focusRounds": rounds,
+                "focusAutoNext": s.focus_auto_next,
+                "focusPlan": plan,
+                "focusPlanText": fmt_minutes(plan_mins),
+                "focusSetupEnds": focus_setup_ends,
+                "inSession": self.timer.focus.is_some(),
+                "phase": phase,
+                "phaseLabel": phase_label,
+                "round": round,
+                "rounds": session_rounds,
+                "planIndex": plan_index,
                 "running": self.timer.running,
                 "paused": self.timer.paused,
                 "endsClock": ends_clock,
@@ -2641,6 +2796,16 @@ impl AppController {
             }
             AppEvent::PowerBroadcast => {
                 self.check_battery_events(true);
+                // after a resume the reading can be hours old: refresh soon (once the network is
+                // up). Wall-clock age, since Instant may not count the time asleep; and battery
+                // ticks also land here, so a fresh reading is left alone.
+                let stale = self.weather_fetched_at.map_or(true, |t| {
+                    t.elapsed().map_or(true, |age| age >= Duration::from_secs(10 * 60))
+                });
+                let soon = Instant::now() + Duration::from_secs(8);
+                if stale && self.weather_due > soon && !self.weather_loading {
+                    self.weather_due = soon;
+                }
             }
             AppEvent::DisplayChanged => {
                 if self.store.s.ev_display {
@@ -3293,7 +3458,81 @@ impl AppController {
             AppEvent::UpdaterRestart => {
                 self.restart_app();
             }
+            AppEvent::WeatherLoaded { gen, res } => {
+                if gen != self.weather_gen {
+                    return; // asked for a city / unit that has changed since
+                }
+                self.weather_loading = false;
+                let now = Instant::now();
+                match res {
+                    Ok(w) => {
+                        self.weather = Some(w);
+                        self.weather_fetched_at = Some(std::time::SystemTime::now());
+                        self.weather_error.clear();
+                        self.weather_due = now + WEATHER_REFRESH;
+                    }
+                    Err(e) => {
+                        // keep showing the last reading for a while; retry sooner
+                        self.weather_error = e;
+                        self.weather_due = now + WEATHER_RETRY;
+                    }
+                }
+                self.push_island();
+                self.push_settings();
+            }
         }
+    }
+
+    /// Home's weather chip: `{ show: false }` until there is a reading for the city that's set.
+    pub fn weather_json(&self) -> Value {
+        use crate::weather::{deg, describe};
+        match &self.weather {
+            Some(w) if !self.store.s.weather_city.trim().is_empty() => {
+                let (label, icon) = describe(w.code, w.is_day);
+                let mut detail = format!("H {} · L {}", deg(w.hi), deg(w.lo));
+                if let Some(p) = w.rain_chance.filter(|&p| p >= 20) {
+                    detail = format!("{} · {}% rain", detail, p);
+                }
+                json!({
+                    "show": true,
+                    "temp": deg(w.temp),
+                    "feels": deg(w.feels),
+                    "label": label,
+                    "icon": icon,
+                    "detail": detail,
+                    "place": w.place,
+                    "isDay": w.is_day,
+                })
+            }
+            _ => json!({ "show": false }),
+        }
+    }
+
+    /// Fetches the weather in the background when it's due (and a city is set).
+    pub fn maybe_fetch_weather(&mut self, now: Instant) {
+        let city = self.store.s.weather_city.trim().to_string();
+        if city.is_empty() || self.weather_loading || now < self.weather_due {
+            return;
+        }
+        self.weather_loading = true;
+        let f = self.store.s.weather_fahrenheit;
+        let sink = self.sink.clone();
+        let gen = self.weather_gen;
+        thread::spawn(move || {
+            let res = crate::weather::fetch(&city, f);
+            sink.send(AppEvent::WeatherLoaded { gen, res });
+        });
+    }
+
+    /// The city or unit changed: drop the old reading and fetch again now.
+    pub fn reset_weather(&mut self) {
+        self.weather_gen = self.weather_gen.wrapping_add(1);
+        self.weather_loading = false;
+        self.weather = None;
+        self.weather_error.clear();
+        self.weather_due = Instant::now();
+        self.push_island();
+        self.push_settings();
     }
 
     pub fn show_volume_osd(&mut self, level: f32, muted: bool) {
@@ -3682,6 +3921,8 @@ impl QtHandler for AppController {
             self.mini_reveal = false;
         }
 
+        self.maybe_fetch_weather(now);
+
         // Countdown Timer
         if self.timer.running && !self.timer.paused {
             let dt = now
@@ -3689,7 +3930,10 @@ impl QtHandler for AppController {
                 .as_secs_f64();
             self.timer.last_tick = now;
             self.timer.rem_secs -= dt;
-            if self.timer.rem_secs <= 0.0 {
+            if self.timer.rem_secs <= 0.0 && self.timer.focus.is_some() {
+                // a Focus phase ended: the session moves on by itself
+                self.advance_focus(false);
+            } else if self.timer.rem_secs <= 0.0 {
                 self.timer.running = false;
                 self.timer.rem_secs = 0.0;
                 if self.store.s.timer_sound {
@@ -3887,6 +4131,36 @@ fn play_alarm_sound() {
     }
 }
 
+/// A short, soft cue for a Focus phase change (the alarm is for a finished timer).
+fn play_chime_sound() {
+    for wav in [
+        r"C:WindowsMediaWindows Notify Calendar.wav",
+        r"C:WindowsMediaimes.wav",
+    ] {
+        if Path::new(wav).is_file() {
+            let wide = to_wide_str(wav);
+            unsafe {
+                let _ = PlaySoundW(
+                    PCWSTR(wide.as_ptr()),
+                    None,
+                    SND_FILENAME | SND_ASYNC | SND_NODEFAULT,
+                );
+            }
+            return;
+        }
+    }
+}
+
+/// "25 min", "1 h", "1 h 30 min"
+fn fmt_minutes(m: i32) -> String {
+    let m = m.max(0);
+    match (m / 60, m % 60) {
+        (0, r) => format!("{} min", r),
+        (h, 0) => format!("{} h", h),
+        (h, r) => format!("{} h {} min", h, r),
+    }
+}
+
 fn stop_alarm_sound() {
     unsafe {
         let _ = PlaySoundW(PCWSTR::null(), None, SND_ASYNC);
@@ -3959,5 +4233,28 @@ mod tests {
             let off = (*e - ends[0]).num_milliseconds().abs();
             assert!(off < 25, "end moved by {off} ms");
         }
+    }
+
+    fn walk(rounds: i32, long_break: bool) -> Vec<(FocusPhase, i32)> {
+        let mut s = FocusSession { phase: FocusPhase::Focus, round: 1, rounds };
+        let mut seen = vec![(s.phase, s.round)];
+        while let Some(n) = s.next(long_break) {
+            seen.push((n.phase, n.round));
+            s = n;
+        }
+        seen
+    }
+
+    #[test]
+    fn focus_session_alternates_and_ends_with_a_long_break() {
+        use FocusPhase::*;
+        assert_eq!(
+            walk(3, true),
+            vec![(Focus, 1), (Break, 1), (Focus, 2), (Break, 2), (Focus, 3), (LongBreak, 3)]
+        );
+        // no long break: the last focus ends the session
+        assert_eq!(walk(2, false), vec![(Focus, 1), (Break, 1), (Focus, 2)]);
+        // a single round never gets a short break
+        assert_eq!(walk(1, true), vec![(Focus, 1), (LongBreak, 1)]);
     }
 }

@@ -8,6 +8,10 @@ Item {
     property bool miniPeek: Backend.island.miniPeek || false
     property color pingColor: "transparent"
     property real pingScaleX: 1.0
+    // the countdown's colour: orange, or green during a Focus break
+    readonly property color timerTint: (Backend.timer.phase === "break" || Backend.timer.phase === "long")
+        ? (Backend.theme.green || "#30d158")
+        : (Backend.theme.orange || "#ff9f0a")
 
     // Centre-outward "ears in" choreography: content glides in from the pill's ends
     property real earsSpread: 1.0
@@ -87,7 +91,7 @@ Item {
                 width: parent.width * Math.max(0, Math.min(1, Backend.timer.progress || 0))
                 height: parent.height
                 radius: parent.radius
-                color: Backend.theme.orange || "#ff9f0a"
+                color: pill.timerTint
             }
         }
     }
@@ -276,7 +280,7 @@ Item {
             height: width
             strokeWidth: 2.6
             progress: Backend.timer.progress || 0
-            ringColor: Backend.theme.orange || "#ff9f0a"
+            ringColor: pill.timerTint
         }
 
         RollingText {
@@ -291,7 +295,7 @@ Item {
             duration: 320
             color: (Backend.timer.paused || false)
                 ? (Backend.theme.text2 || "#99f5f5f7")
-                : (Backend.theme.orange || "#ff9f0a")
+                : pill.timerTint
         }
     }
 }

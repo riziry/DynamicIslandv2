@@ -151,4 +151,8 @@ pub enum AppEvent {
     UpdaterStateChanged,
     UpdaterAutoFound(String),
     UpdaterRestart,
+    WeatherLoaded {
+        gen: u32,
+        res: Result<crate::weather::WeatherNow, String>,
+    },
 }
