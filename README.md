@@ -88,7 +88,7 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 
 ### On the closed island
 - **Live activities**: the playing song (artwork and a waveform that moves with the music), a running timer, or both at once. When nothing is going on, an idle clock and date.
-  - While music or a timer has the island, the clock splits off into a round bubble on its right (hours over minutes). Hover it to see the date; click it to open Home.
+  - While music or a timer has the island, the clock splits off into a round bubble on its right (hours over minutes). Hover it to see the date and the weather; click it to open Home. In notch style the bubble is a small notch of its own, hanging from the screen edge, that peels away from the island along the top.
   - A timer running under music gets its own bubble on the left, with its ring and the time left. Hover it to see when it ends; click it to open the timer.
   - Music keeps the island only while it plays. A couple of seconds after it stops, the island goes back to normal (resume it from Home).
 - **System events**: volume and brightness (drag the bar to change them), charging and battery levels, Wi-Fi/Ethernet, Bluetooth devices, displays, microphone mute, clipboard copies and track changes.
@@ -114,7 +114,7 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 | **AI chat** | Claude, Gemini or GPT. Sign in through the official CLIs in your browser, or use an API key. Markdown replies (tables, code blocks with copy, task lists…), with the model name under every answer. |
 | **Timer** | Presets, ± and scroll to adjust, the "ends at" time, pause/resume, +1 min, and a ring countdown. **Focus** mode runs focus and break rounds back to back (25 / 5 min, four rounds and a long break by default; all adjustable), with the whole session drawn to scale, Skip, and a chime and a note on the island at each change. Breaks show in green. |
 | **To-do** | Add, edit in place, tick off (done items glide to the bottom), with a progress bar. Pop it out into a floating window (see below). |
-| **Shelf** | Drop files on the island to park them, and drag them out later. Choose Copy or Move; see thumbnails, type badges and sizes. |
+| **Shelf** | Drop files on the island to park them, and drag them out later. Choose Copy or Move; see thumbnails, type badges and sizes. The **Clipboard** tab keeps your last 40 copies, text and pictures (screenshots too): click one to paste it into the app you were in, drag it out as a file, or pin it to the Shelf. Kept in memory only; copies that password managers mark as private are skipped. |
 | **System** | CPU, memory and disk gauges that change colour under load, a CPU history chart, uptime and process count. |
 | **Games** | Blocks (falling-block puzzle), Sudoku (unique-solution puzzles, three levels), Mines and Merge (slide tiles, equal numbers merge, one-step undo). Best scores are kept. |
 
@@ -160,7 +160,7 @@ Press **Alt+Space** to search installed apps, calculate (`12*7`), open websites,
 ### Also
 - **Caffeine**: keeps the PC and screen awake while it's on.
 - **Themes**: a dozen palettes, a theme from your wallpaper, or your own colours. Bundled fonts: Inter and JetBrains Mono Nerd Font.
-- **Smooth motion**: spring animations everywhere, with adjustable speed (or off).
+- **Smooth motion**: spring animations everywhere, with adjustable speed (or off). Switching between pill and notch style morphs the island: it rises to the screen edge, squares its top corners and grows its shoulders.
 - **Setup wizard** on first start, and a hidden easter egg somewhere in Settings.
 
 ---
@@ -210,7 +210,7 @@ Windows Settings → **Apps → Installed apps → Dynamic Island → Uninstall*
 | Do this | To |
 |---|---|
 | Hover or click the island | Open it |
-| Hover the clock or timer bubble | See the date, or when the timer ends |
+| Hover the clock or timer bubble | See the date and weather, or when the timer ends |
 | Click the clock or timer bubble | Open Home, or the Timer page |
 | Swipe on the touchpad, scroll over the page dots, or press ← → | Change page |
 | Hover the page dots | See every page as an icon dock; click one to jump there |

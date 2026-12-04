@@ -331,6 +331,12 @@ pub struct AppController {
     pub launcher_query: String,
     pub launcher_sel: usize,
     pub launcher_results: Vec<LaunchResult>,
+    /// Recent text copies, newest first (memory only; the launcher shows and pastes them)
+    pub clips: crate::clipboard::ClipHistory,
+    /// clip ids whose thumbnails are registered with the image provider ("clip/<id>/t")
+    pub clip_img_ids: std::collections::HashSet<u64>,
+    /// the Shelf slice's file part, rebuilt only when the files change (thumbnails are slow)
+    pub shelf_files: Value,
     pub wall: WallpaperState,
 
     // Auxiliary Windows
@@ -450,6 +456,9 @@ impl AppController {
             launcher_query: String::new(),
             launcher_sel: 0,
             launcher_results: Vec::new(),
+            clips: crate::clipboard::ClipHistory::new(),
+            clip_img_ids: std::collections::HashSet::new(),
+            shelf_files: json!({}),
             wall: WallpaperState {
                 tab: "local".to_string(),
                 current_path: cur_wall,
@@ -1699,18 +1708,79 @@ impl AppController {
             fmt_bytes(total_bytes as f64)
         };
 
-        qt::set_slice(
-            SliceId::Shelf,
-            &json!({
-                "items": items,
-                "count": n,
-                "header": header,
-                "sub": sub,
-                "dragMode": self.store.s.shelf_drag_mode,
-                "keepAfterDrag": self.store.s.shelf_keep_after_drag,
-                "max": self.store.s.shelf_max,
-            }),
-        );
+        self.shelf_files = json!({
+            "items": items,
+            "count": n,
+            "header": header,
+            "sub": sub,
+        });
+        self.publish_shelf();
+    }
+
+    /// Sends the Shelf slice: the cached file part plus the clipboard history. Cheap (no file
+    /// thumbnails), so every copy can call it.
+    pub fn publish_shelf(&mut self) {
+        let now_l = Local::now();
+        let on = self.store.s.clip_history;
+
+        // thumbnails for the pictures in the history; drop the ones that left it
+        let live: std::collections::HashSet<u64> = self
+            .clips
+            .iter()
+            .filter(|e| e.image().is_some())
+            .map(|e| e.id)
+            .collect();
+        for gone in self.clip_img_ids.difference(&live).copied().collect::<Vec<_>>() {
+            qt::remove_images_with_prefix(&format!("clip/{}/", gone));
+            self.clip_img_ids.remove(&gone);
+        }
+        for e in self.clips.iter() {
+            if let Some(img) = e.image() {
+                if self.clip_img_ids.insert(e.id) {
+                    qt::set_image(format!("clip/{}/t", e.id), Arc::clone(&img.thumb));
+                }
+            }
+        }
+
+        let clips: Vec<Value> = if on {
+            self.clips
+                .iter()
+                .map(|e| match e.image() {
+                    Some(img) => json!({
+                        "key": format!("c{}", e.id),
+                        "id": e.id,
+                        "kind": "image",
+                        "imgUrl": format!("image://di/clip/{}/t", e.id),
+                        "info": format!("{} × {}", img.width, img.height),
+                        "ago": e.ago(now_l),
+                    }),
+                    None => {
+                        let lines = e.line_count();
+                        json!({
+                            "key": format!("c{}", e.id),
+                            "id": e.id,
+                            "kind": "text",
+                            "text": e.preview(220, 7),
+                            "info": if lines > 1 { format!("{} lines", lines) } else { String::new() },
+                            "ago": e.ago(now_l),
+                        })
+                    }
+                })
+                .collect()
+        } else {
+            Vec::new()
+        };
+
+        let mut v = self.shelf_files.clone();
+        if let Some(o) = v.as_object_mut() {
+            o.insert("dragMode".into(), json!(self.store.s.shelf_drag_mode));
+            o.insert("keepAfterDrag".into(), json!(self.store.s.shelf_keep_after_drag));
+            o.insert("max".into(), json!(self.store.s.shelf_max));
+            o.insert("clipOn".into(), json!(on));
+            o.insert("clipCount".into(), json!(clips.len()));
+            o.insert("clips".into(), json!(clips));
+        }
+        qt::set_slice(SliceId::Shelf, &v);
     }
 
     /// Cheap counters on this thread; the slow WMI temperature query runs on a worker and
@@ -2762,6 +2832,38 @@ impl AppController {
                 }
             }
             AppEvent::ClipboardUpdated => {
+                // history first: it keeps everything (including our own pastes, which move the
+                // entry back to the front), whatever the "Copied" event setting
+                if self.store.s.clip_history {
+                    use crate::clipboard::{decode_image, hash_bytes, read_raw, RawClip};
+                    match read_raw() {
+                        Some(RawClip::Text(text)) => {
+                            if self.clips.push_text(text, Local::now()) {
+                                self.publish_shelf();
+                            }
+                        }
+                        Some(RawClip::Image { dib, png }) => {
+                            let hash = hash_bytes(&dib);
+                            match self.clips.touch_image(hash, Local::now()) {
+                                Some(changed) => {
+                                    if changed {
+                                        self.publish_shelf();
+                                    }
+                                }
+                                None => {
+                                    // new picture: decode and shrink it off the main thread
+                                    let sink = self.sink.clone();
+                                    thread::spawn(move || {
+                                        if let Some(img) = decode_image(dib, png, hash) {
+                                            sink.send(AppEvent::ClipImageDecoded(img));
+                                        }
+                                    });
+                                }
+                            }
+                        }
+                        None => {}
+                    }
+                }
                 if self.store.s.ev_clipboard
                     && now >= self.suppress_clip_until
                     && now.saturating_duration_since(self.last_clip_at)
@@ -3457,6 +3559,11 @@ impl AppController {
             }
             AppEvent::UpdaterRestart => {
                 self.restart_app();
+            }
+            AppEvent::ClipImageDecoded(img) => {
+                if self.store.s.clip_history && self.clips.push_image(img, Local::now()) {
+                    self.publish_shelf();
+                }
             }
             AppEvent::WeatherLoaded { gen, res } => {
                 if gen != self.weather_gen {

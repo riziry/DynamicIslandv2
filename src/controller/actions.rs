@@ -1004,6 +1004,51 @@ impl AppController {
                     self.execute_launch_action(res.action);
                 }
             }
+            // Clipboard history (launcher): paste an entry, forget one, forget all
+            // Clipboard history (Shelf page). Entries are addressed by id: indices shift with
+            // every copy.
+            "clip:paste" => {
+                let id = val_i64(&payload, -1) as u64;
+                if let Some(e) = self.clips.by_id(id) {
+                    let data = e.data.clone();
+                    self.paste_clip(data);
+                }
+            }
+            "clip:remove" => {
+                let id = val_i64(&payload, -1) as u64;
+                if self.clips.remove_id(id) {
+                    self.publish_shelf();
+                }
+            }
+            "clip:clear" => {
+                self.clips.clear();
+                self.publish_shelf();
+            }
+            // keep it: a .png / .txt file on the Shelf (saved in the data folder)
+            "clip:toShelf" => {
+                let id = val_i64(&payload, -1) as u64;
+                let max = self.store.s.shelf_max.max(1) as usize;
+                if self.store.s.shelf_items.len() >= max {
+                    return;
+                }
+                let dir = data_dir().join("Shelf clips");
+                if let Some(path) = self.clips.by_id(id).and_then(|e| clip_to_file(e, &dir)) {
+                    if !self.store.s.shelf_items.contains(&path) {
+                        self.store.s.shelf_items.push(path);
+                        self.store.save_settings();
+                    }
+                    self.push_shelf();
+                    self.push_island();
+                }
+            }
+            // drag a clip out as a file (pictures as PNG, text as .txt) into any app or folder
+            "clip:dragOut" => {
+                let id = val_i64(&payload, -1) as u64;
+                let dir = std::env::temp_dir().join("DynamicIsland clips");
+                if let Some(path) = self.clips.by_id(id).and_then(|e| clip_to_file(e, &dir)) {
+                    start_shelf_drag_out(&[path], false);
+                }
+            }
             "launcher:openApp" => {
                 let path = val_str(&payload);
                 if !path.is_empty() {
@@ -1301,6 +1346,11 @@ impl AppController {
                         self.store.save_settings();
                         self.reset_weather();
                         return;
+                    }
+                    if key.eq_ignore_ascii_case("ClipHistory") && !self.store.s.clip_history {
+                        // off means forgotten, not hidden
+                        self.clips.clear();
+                        self.publish_shelf();
                     }
                     if key.eq_ignore_ascii_case("LinuxWinKeys") {
                         if let (Some(host), Some(wk)) = (&self.msg_host, &mut self.winkeys) {
@@ -1643,6 +1693,32 @@ impl AppController {
         self.wizard_open = true;
         self.wizard_step = step.clamp(0, 7);
         self.push_windows();
+    }
+
+    /// Puts a clip back on the clipboard and pastes it into the app the island was opened over: the
+    /// island closes (handing focus back to that app), then Ctrl+V goes to it. If focus didn't get
+    /// back there (or there was no app), the text simply stays on the clipboard.
+    pub fn paste_clip(&mut self, data: crate::clipboard::ClipData) {
+        self.suppress_clip_until = Instant::now() + Duration::from_millis(1200);
+        crate::clipboard::write(&data);
+        let target = self.prev_foreground.0 as isize;
+        let island = self.island_hwnd.0 as isize;
+        self.collapse();
+        if target == 0 || target == island {
+            return;
+        }
+        thread::spawn(move || {
+            use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+            // give the focus switch a moment to land
+            for _ in 0..8 {
+                thread::sleep(Duration::from_millis(40));
+                if unsafe { GetForegroundWindow() }.0 as isize == target {
+                    thread::sleep(Duration::from_millis(30));
+                    crate::clipboard::send_paste();
+                    return;
+                }
+            }
+        });
     }
 
     pub fn start_timer_secs(&mut self, secs: f64) {
@@ -2504,4 +2580,27 @@ fn copy_utf16_clipboard(text: &str) {
         }
         let _ = CloseClipboard();
     }
+}
+
+/// Writes a clipboard-history entry to a file in `dir` ("Clipboard 2026-12-05 19.42.07.png" or
+/// ".txt"), for the Shelf or a drag-out. Returns its path.
+fn clip_to_file(e: &crate::clipboard::ClipEntry, dir: &Path) -> Option<String> {
+    let (bytes, ext) = match e.image() {
+        Some(img) => (crate::clipboard::image_png(img)?, "png"),
+        None => (e.text()?.replace('\n', "\r\n").into_bytes(), "txt"),
+    };
+    std::fs::create_dir_all(dir).ok()?;
+    let stem = format!("Clipboard {}", e.at.format("%Y-%m-%d %H.%M.%S"));
+    let mut path = dir.join(format!("{}.{}", stem, ext));
+    let mut n = 2;
+    while path.exists() {
+        // the same clip saved before: reuse it if it's identical
+        if std::fs::read(&path).ok().as_deref() == Some(bytes.as_slice()) {
+            return Some(path.to_string_lossy().into_owned());
+        }
+        path = dir.join(format!("{} ({}).{}", stem, n, ext));
+        n += 1;
+    }
+    std::fs::write(&path, &bytes).ok()?;
+    Some(path.to_string_lossy().into_owned())
 }

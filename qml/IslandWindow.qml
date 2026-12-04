@@ -48,6 +48,14 @@ Window {
     property real earS: targetEar
     property real topGap: targetGap
     property real interactScale: 1.0
+    // 0 floating pill … 1 notch on the screen edge. Animated, so switching style (or dropping to
+    // the mini tab) morphs the silhouette: corners square off as it rises, then shoulders grow.
+    readonly property bool attachedTarget: isl.attached || false
+    property real att: attachedTarget ? 1.0 : 0.0
+    Behavior on att {
+        enabled: islandWin.animScale > 0.01
+        NumberAnimation { duration: Math.round(520 * Math.max(0.3, islandWin.animScale)); easing.type: Easing.InOutCubic }
+    }
 
     property real wVel: 0
     property real hVel: 0
@@ -586,15 +594,15 @@ Window {
             // played, for the same look.
             RectangularShadow {
                 readonly property bool glow: keyRoot.partyGlow || keyRoot.playingGlow
-                readonly property bool attachedTop: islandWin.isl.attached || false
+                readonly property real topSq: Math.max(0, Math.min(1, islandWin.att * 2))
                 visible: opacity > 0.01
                 x: islandWin.earS
                 y: 0
                 width: islandWin.bodyW
                 height: islandWin.bodyH
                 radius: Math.min(islandWin.cornerR, width * 0.5, height * 0.5)
-                topLeftRadius: attachedTop ? 0 : radius
-                topRightRadius: attachedTop ? 0 : radius
+                topLeftRadius: radius * (1 - topSq)
+                topRightRadius: radius * (1 - topSq)
                 bottomLeftRadius: radius
                 bottomRightRadius: radius
                 blur: glow ? 22 : 26
@@ -625,11 +633,14 @@ Window {
                 capCx: islandWin.earS + islandWin.bodyW - capR
                 capCy: islandWin.bodyH * 0.5
                 capsule: islandWin.cornerR >= islandWin.bodyH * 0.45
+                notch: islandWin.att > 0.5 && islandWin.earS > 0.05
+                earS: islandWin.earS
                 cornerRadius: Math.max(6, islandWin.cornerR)
                 hour: islandWin.isl.bubbleHour || ""
                 minute: islandWin.isl.bubbleMinute || ""
                 weekday: islandWin.isl.bubbleWeekday || ""
                 day: islandWin.isl.bubbleDay || ""
+                weather: (islandWin.isl.home || ({})).weather || ({})
                 onClicked: Backend.dispatch("island:openPage", "home")
                 onOutChanged: islandWin.syncBubbleRects()
                 onPeekChanged: islandWin.syncBubbleRects()
@@ -646,6 +657,8 @@ Window {
                 capCx: islandWin.earS + capR
                 capCy: islandWin.bodyH * 0.5
                 capsule: islandWin.cornerR >= islandWin.bodyH * 0.45
+                notch: islandWin.att > 0.5 && islandWin.earS > 0.05
+                earS: islandWin.earS
                 cornerRadius: Math.max(6, islandWin.cornerR)
                 onClicked: Backend.dispatch("island:openPage", "timer")
                 onOutChanged: islandWin.syncBubbleRects()
@@ -720,7 +733,7 @@ Window {
                 bodyH: islandWin.bodyH
                 cornerR: islandWin.cornerR
                 earS: islandWin.earS
-                attached: islandWin.isl.attached || false
+                att: islandWin.att
                 showFill: true
                 showOutline: false
             }
@@ -740,7 +753,7 @@ Window {
                 }
                 // Keep top corners square when attached to top screen edge so notch shoulders stay flush
                 Rectangle {
-                    visible: islandWin.isl.attached || false
+                    visible: islandWin.att > 0.5
                     width: parent.width
                     height: Math.min(parent.height, islandWin.cornerR)
                     anchors.top: parent.top
@@ -807,7 +820,8 @@ Window {
 
                 // Subtle Top Glass Specular Rim when floating
                 Rectangle {
-                    visible: !(islandWin.isl.attached || false) && islandWin.bodyH > 20
+                    visible: opacity > 0.01 && islandWin.bodyH > 20
+                    opacity: Math.max(0, 1 - islandWin.att * 2)
                     anchors.top: parent.top
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.max(0, parent.width - islandWin.cornerR * 1.4)
@@ -1250,7 +1264,7 @@ Window {
                 bodyH: islandWin.bodyH
                 cornerR: islandWin.cornerR
                 earS: islandWin.earS
-                attached: islandWin.isl.attached || false
+                att: islandWin.att
                 showFill: false
                 showOutline: true
                 z: 20

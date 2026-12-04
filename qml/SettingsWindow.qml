@@ -1405,7 +1405,7 @@ Window {
                         // 8. TIMER, TO-DO & SHELF
                         // ----------------------------------------------------
                         ColumnLayout {
-                            visible: settingsWin.showSec("tools", "timer presets sound focus pomodoro break rounds todo shelf copy move max")
+                            visible: settingsWin.showSec("tools", "timer presets sound focus pomodoro break rounds todo shelf copy move max clipboard history paste image screenshot")
                             Layout.fillWidth: true
                             spacing: 14
 
@@ -1484,6 +1484,14 @@ Window {
                                         width: 170; from: 5; to: 60; stepSize: 1
                                         value: settingsWin.s.ShelfMax || 30
                                         onMoved: function(v) { settingsWin.setField("ShelfMax", Math.round(v)) }
+                                    }
+                                }
+                                SettingRow {
+                                    title: "Clipboard history"
+                                    desc: "The Shelf's Clipboard tab keeps your last 40 copies, text and pictures (the newest 8). Click one to paste it into the app you were in, drag it out as a file, or pin it to the Shelf. Kept in memory only; copies that password managers mark as private are skipped. Turning it off forgets them."
+                                    ToggleSwitch {
+                                        checked: settingsWin.s.ClipHistory !== false
+                                        onToggled: function(v) { settingsWin.setField("ClipHistory", v) }
                                     }
                                 }
                             }

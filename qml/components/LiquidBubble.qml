@@ -32,6 +32,12 @@ Item {
     property bool capsule: true
     property real cornerRadius: h * 0.5
     property bool interactive: wanted
+    // Notch style (the island hangs from the screen's top edge): the bubble is a small notch of its
+    // own, hanging from the edge with the same concave shoulders (`earS`). It slides out from under
+    // the island along the top edge, joined to it by a web that clings to the edge, thins in the
+    // middle and snaps; there is no round neck (a floating circle beside a notch looked stuck on).
+    property bool notch: false
+    property real earS: 0
 
     property Component face
     property Component extra
@@ -87,13 +93,26 @@ Item {
     readonly property real outC: Math.max(0, Math.min(1, out))
     readonly property real peekC: Math.max(0, Math.min(1, peek))
     readonly property real r: h * 0.5
-    readonly property real cx: capCx + side * (capR + gap + r) * Math.max(0, out)
+    // notch: the island's side edge, and the room between it and the bubble at rest (enough for both
+    // shoulders, so the two shapes read as two)
+    readonly property real edge: capCx + side * capR
+    readonly property real notchGap: Math.max(gap, earS * 2 + 6)
+    readonly property real cx: notch
+        ? edge + side * ((h + notchGap) * Math.max(0, out) - r)   // starts tucked under the island
+        : capCx + side * (capR + gap + r) * Math.max(0, out)
     readonly property real cy: r
 
     // the neck exists until the drop is far enough out, then it snaps
-    readonly property var neck: (capsule && motionOn && out > 0.004)
+    readonly property var neck: (!notch && capsule && motionOn && out > 0.004)
         ? metaball(capCx, capCy, capR, cx, cy, r, capR + r + gap * 0.62) : null
-    readonly property bool linked: neck !== null
+
+    // Notch web: how far apart the two bodies are, and how deep the web hangs between them (all the
+    // way down while they overlap, gone a little before the bubble reaches its place)
+    readonly property real webGap: (h + notchGap) * Math.max(0, out) - h
+    readonly property real webT: Math.max(0, Math.min(1, webGap / (notchGap * 0.9)))
+    readonly property real webD: (notch && motionOn && out > 0.004)
+        ? h * Math.min(1, Math.pow(Math.max(0, 1 - webGap / (notchGap * 0.9)), 1.6)) : 0
+    readonly property bool linked: notch ? webD > 0.6 : neck !== null
     // free of the pill: content and outline come in (none while it's still tied to it)
     readonly property real freeA: linked ? 0.0 : ss(0.66, 1.0, outC)
 
@@ -178,6 +197,35 @@ Item {
         }
     }
 
+    // ---- the notch web --------------------------------------------------------------------------
+    // Between the island's side and the bubble's, hanging from the top edge: its lower edge sags
+    // evenly while they're close and lifts in the middle as they part, like liquid pulled thin.
+    Shape {
+        id: webShape
+        visible: lb.notch && lb.linked && lb.webGap > 0.3
+        preferredRendererType: Shape.CurveRenderer
+        // the lower edge starts inside both bodies (they cover those ends), so it runs smoothly
+        // over their rounded bottom corners instead of meeting them at a kink
+        readonly property real tuck: Math.min(lb.cornerRadius, lb.r)
+        readonly property real a: lb.edge - lb.side * tuck
+        readonly property real b: lb.edge + lb.side * (lb.webGap + tuck)
+        ShapePath {
+            strokeWidth: -1
+            strokeColor: "transparent"
+            fillColor: lb.fill
+            startX: webShape.a; startY: 0
+            PathLine { x: webShape.b; y: 0 }
+            PathLine { x: webShape.b; y: lb.webD }
+            PathQuad {
+                controlX: (webShape.a + webShape.b) * 0.5
+                // a meniscus: higher in the middle from the start, thinning to the edge as they part
+                controlY: lb.webD * 0.3 * (1 - lb.webT)
+                x: webShape.a; y: lb.webD
+            }
+            PathLine { x: webShape.a; y: 0 }
+        }
+    }
+
     // ---- the bubble ------------------------------------------------------------------------------
     // a quick pop when the neck snaps
     property real pop: 1.0
@@ -206,14 +254,20 @@ Item {
         height: lb.h
         visible: lb.out > 0.004
         transform: Scale {
-            // about the circle's centre, which stays next to the pill
+            // about the circle's centre, which stays next to the pill (notch: about the top edge,
+            // which it hangs from)
             origin.x: lb.side > 0 ? lb.r : bubbleBody.width - lb.r
-            origin.y: lb.r
+            origin.y: lb.notch ? 0 : lb.r
             xScale: lb.pop * (1 + 0.035 * lb.peek) * (tap.pressed ? 0.93 : 1.0)
             yScale: xScale
         }
 
+        readonly property real outlineW: (Backend.theme.outlineMode !== undefined ? Backend.theme.outlineMode : 1) === 0
+            ? 0 : (Backend.theme.outlineWidth || 1)
+
+        // ---- floating: a circle / capsule
         Rectangle {
+            visible: !lb.notch
             anchors.fill: parent
             radius: Math.min(height * 0.5, lb.cornerRadius)
             color: lb.fill
@@ -224,18 +278,75 @@ Item {
             radius: Math.min(height * 0.5, lb.cornerRadius)
             color: "#0effffff"
             opacity: lb.peekC
-            visible: opacity > 0.01
+            visible: !lb.notch && opacity > 0.01
         }
         // outline like the pill's, once the bubble is free of it (it would cut across the neck)
         Rectangle {
             anchors.fill: parent
             radius: Math.min(height * 0.5, lb.cornerRadius)
             color: "transparent"
-            border.width: (Backend.theme.outlineMode !== undefined ? Backend.theme.outlineMode : 1) === 0
-                ? 0 : (Backend.theme.outlineWidth || 1)
+            border.width: bubbleBody.outlineW
             border.color: Backend.theme.outlineStart || "#22ffffff"
             opacity: lb.freeA
-            visible: opacity > 0.01 && border.width > 0
+            visible: !lb.notch && opacity > 0.01 && border.width > 0
+        }
+
+        // ---- notch: hangs from the top edge, square top with concave shoulders, round bottom
+        Shape {
+            id: lobe
+            visible: lb.notch
+            preferredRendererType: Shape.CurveRenderer
+            readonly property real bw: bubbleBody.width
+            readonly property real bh: bubbleBody.height
+            readonly property real e: Math.max(0.01, lb.earS)
+            readonly property real cr: Math.max(0, Math.min(lb.cornerRadius, bh - lb.earS, bw * 0.5))
+            readonly property real pad: Math.max(0.5, bubbleBody.outlineW * 0.5)
+
+            // fill, and the hover light over it (same outline, two colours)
+            Repeater {
+                model: 2
+                delegate: Shape {
+                    preferredRendererType: Shape.CurveRenderer
+                    opacity: index === 0 ? 1.0 : lb.peekC
+                    visible: opacity > 0.01
+                    ShapePath {
+                        strokeWidth: -1
+                        strokeColor: "transparent"
+                        fillColor: index === 0 ? lb.fill : "#0effffff"
+                        startX: -lobe.e; startY: 0
+                        PathLine { x: lobe.bw + lobe.e; y: 0 }
+                        PathArc { x: lobe.bw; y: lobe.e; radiusX: lobe.e; radiusY: lobe.e; direction: PathArc.Counterclockwise }
+                        PathLine { x: lobe.bw; y: lobe.bh - lobe.cr }
+                        PathArc { x: lobe.bw - lobe.cr; y: lobe.bh; radiusX: lobe.cr; radiusY: lobe.cr; direction: PathArc.Clockwise }
+                        PathLine { x: lobe.cr; y: lobe.bh }
+                        PathArc { x: 0; y: lobe.bh - lobe.cr; radiusX: lobe.cr; radiusY: lobe.cr; direction: PathArc.Clockwise }
+                        PathLine { x: 0; y: lobe.e }
+                        PathArc { x: -lobe.e; y: 0; radiusX: lobe.e; radiusY: lobe.e; direction: PathArc.Counterclockwise }
+                    }
+                }
+            }
+
+            // outline: sides, shoulders and bottom, open along the screen edge (like the island's)
+            Shape {
+                preferredRendererType: Shape.CurveRenderer
+                opacity: lb.freeA
+                visible: opacity > 0.01 && bubbleBody.outlineW > 0
+                ShapePath {
+                    strokeWidth: bubbleBody.outlineW
+                    strokeColor: Backend.theme.outlineStart || "#22ffffff"
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+                    startX: lobe.bw + lobe.e; startY: 0
+                    PathArc { x: lobe.bw - lobe.pad; y: lobe.e; radiusX: lobe.e + lobe.pad; radiusY: lobe.e; direction: PathArc.Counterclockwise }
+                    PathLine { x: lobe.bw - lobe.pad; y: lobe.bh - lobe.cr }
+                    PathArc { x: lobe.bw - lobe.cr; y: lobe.bh - lobe.pad; radiusX: lobe.cr - lobe.pad; radiusY: lobe.cr - lobe.pad; direction: PathArc.Clockwise }
+                    PathLine { x: lobe.cr; y: lobe.bh - lobe.pad }
+                    PathArc { x: lobe.pad; y: lobe.bh - lobe.cr; radiusX: lobe.cr - lobe.pad; radiusY: lobe.cr - lobe.pad; direction: PathArc.Clockwise }
+                    PathLine { x: lobe.pad; y: lobe.e }
+                    PathArc { x: -lobe.e; y: 0; radiusX: lobe.e + lobe.pad; radiusY: lobe.e; direction: PathArc.Counterclockwise }
+                }
+            }
         }
 
         Item {

@@ -1,6 +1,11 @@
 import QtQuick
 import QtQuick.Shapes
 
+// The island's silhouette: a floating pill / rounded box, or a notch hanging from the screen's top
+// edge with concave "ears" (shoulders). `att` blends the two (0 floating … 1 notch) so switching
+// style morphs instead of jumping: over the first half the top corners square off as the island
+// rises to the edge, over the second half the shoulders grow out of those square corners. At any
+// moment only one of the two top radii is non-zero, so one path describes every step.
 Item {
     id: root
     property real bodyW: 128
@@ -8,6 +13,7 @@ Item {
     property real cornerR: 17
     property real earS: 0
     property bool attached: false
+    property real att: attached ? 1.0 : 0.0
     property bool showFill: true
     property bool showOutline: true
 
@@ -26,9 +32,28 @@ Item {
     width: bodyW + earS * 2
     height: bodyH
 
-    readonly property real safeR: Math.max(0, Math.min(cornerR, bodyW * 0.5, attached ? Math.max(0, bodyH - earS) : bodyH * 0.5))
+    // ---- blended geometry ----------------------------------------------------------------------
+    readonly property real attC: Math.max(0, Math.min(1, att))
+    // the shoulders, grown in over the second half
+    readonly property real ear: earS * Math.max(0, Math.min(1, attC * 2 - 1))
+    // bottom corners: a pill's are at most half the height; a notch's may reach up to the shoulders
+    readonly property real safeR: Math.max(0, Math.min(cornerR, bodyW * 0.5,
+        (1 - attC) * bodyH * 0.5 + attC * Math.max(0, bodyH - ear)))
+    // top corners: round on a pill, squared off over the first half
+    readonly property real topR: safeR * Math.max(0, Math.min(1, 1 - attC * 2))
+    // body edges (the ears live outside them)
+    readonly property real bl: earS
+    readonly property real br: width - earS
+
     readonly property real pad: Math.max(0.5, outlineWidth * 0.5)
-    readonly property real rIn: Math.max(0, safeR - pad)
+    readonly property real sIn: Math.max(0, safeR - pad)
+    readonly property real tIn: Math.max(0, topR - pad)
+    // the outline's top sits on the screen edge once attached
+    readonly property real y0: pad * (1 - attC)
+    readonly property real earX: ear > 0.05 ? ear + pad : 0
+    readonly property bool strokeOn: showOutline && outlineMode !== 0
+
+    function rr(v) { return Math.max(0.01, v) }   // PathArc dislikes a zero radius
 
     property real shineProgress: -0.4
     property bool shineActive: false
@@ -52,11 +77,54 @@ Item {
         ScriptAction { script: root.shineActive = false }
     }
 
+    // Sides, shoulders and bottom, inset by half the stroke, open along the top (the top edge has its
+    // own stroke below, which fades out as the island attaches)
+    component OutlinePath: ShapePath {
+        fillColor: "transparent"
+        capStyle: ShapePath.RoundCap
+        joinStyle: ShapePath.RoundJoin
+        startX: root.br - root.pad + root.earX - root.tIn
+        startY: root.y0
+        PathArc {
+            x: root.br - root.pad - root.tIn; y: root.y0 + root.ear
+            radiusX: root.rr(root.earX); radiusY: root.rr(root.ear)
+            direction: PathArc.Counterclockwise
+        }
+        PathArc {
+            x: root.br - root.pad; y: root.y0 + root.ear + root.tIn
+            radiusX: root.rr(root.tIn); radiusY: root.rr(root.tIn)
+            direction: PathArc.Clockwise
+        }
+        PathLine { x: root.br - root.pad; y: root.height - root.pad - root.sIn }
+        PathArc {
+            x: root.br - root.pad - root.sIn; y: root.height - root.pad
+            radiusX: root.rr(root.sIn); radiusY: root.rr(root.sIn)
+            direction: PathArc.Clockwise
+        }
+        PathLine { x: root.bl + root.pad + root.sIn; y: root.height - root.pad }
+        PathArc {
+            x: root.bl + root.pad; y: root.height - root.pad - root.sIn
+            radiusX: root.rr(root.sIn); radiusY: root.rr(root.sIn)
+            direction: PathArc.Clockwise
+        }
+        PathLine { x: root.bl + root.pad; y: root.y0 + root.ear + root.tIn }
+        PathArc {
+            x: root.bl + root.pad + root.tIn; y: root.y0 + root.ear
+            radiusX: root.rr(root.tIn); radiusY: root.rr(root.tIn)
+            direction: PathArc.Clockwise
+        }
+        PathArc {
+            x: root.bl + root.pad - root.earX + root.tIn; y: root.y0
+            radiusX: root.rr(root.earX); radiusY: root.rr(root.ear)
+            direction: PathArc.Counterclockwise
+        }
+    }
+
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
 
-        // 1. Main Fill Silhouette (Pill or Notch with concave top ears)
+        // 1. Fill: pill, rounded box or notch, and every step between
         ShapePath {
             strokeWidth: -1
             strokeColor: "transparent"
@@ -69,125 +137,61 @@ Item {
                 GradientStop { position: 1.0; color: root.showFill ? root.fillEnd : "transparent" }
             }
 
-            startX: root.earS > 0.05 ? 0 : root.safeR
+            startX: root.bl - root.ear + root.topR
             startY: 0
-
-            PathLine {
-                x: root.earS > 0.05 ? root.width : (root.width - root.safeR)
-                y: 0
+            PathLine { x: root.br + root.ear - root.topR; y: 0 }
+            // right shoulder (concave), then right top corner (convex): one of them is zero-sized
+            PathArc {
+                x: root.br - root.topR; y: root.ear
+                radiusX: root.rr(root.ear); radiusY: root.rr(root.ear)
+                direction: PathArc.Counterclockwise
             }
             PathArc {
-                x: root.earS > 0.05 ? (root.width - root.earS) : root.width
-                y: root.earS > 0.05 ? root.earS : root.safeR
-                radiusX: root.earS > 0.05 ? root.earS : root.safeR
-                radiusY: root.earS > 0.05 ? root.earS : root.safeR
-                direction: root.earS > 0.05 ? PathArc.Counterclockwise : PathArc.Clockwise
-            }
-            PathLine {
-                x: root.width - root.earS
-                y: root.height - root.safeR
-            }
-            PathArc {
-                x: root.width - root.earS - root.safeR
-                y: root.height
-                radiusX: root.safeR
-                radiusY: root.safeR
+                x: root.br; y: root.ear + root.topR
+                radiusX: root.rr(root.topR); radiusY: root.rr(root.topR)
                 direction: PathArc.Clockwise
             }
-            PathLine {
-                x: root.earS + root.safeR
-                y: root.height
-            }
+            PathLine { x: root.br; y: root.height - root.safeR }
             PathArc {
-                x: root.earS
-                y: root.height - root.safeR
-                radiusX: root.safeR
-                radiusY: root.safeR
+                x: root.br - root.safeR; y: root.height
+                radiusX: root.rr(root.safeR); radiusY: root.rr(root.safeR)
                 direction: PathArc.Clockwise
             }
-            PathLine {
-                x: root.earS
-                y: root.earS > 0.05 ? root.earS : root.safeR
+            PathLine { x: root.bl + root.safeR; y: root.height }
+            PathArc {
+                x: root.bl; y: root.height - root.safeR
+                radiusX: root.rr(root.safeR); radiusY: root.rr(root.safeR)
+                direction: PathArc.Clockwise
+            }
+            PathLine { x: root.bl; y: root.ear + root.topR }
+            PathArc {
+                x: root.bl + root.topR; y: root.ear
+                radiusX: root.rr(root.topR); radiusY: root.rr(root.topR)
+                direction: PathArc.Clockwise
             }
             PathArc {
-                x: root.earS > 0.05 ? 0 : root.safeR
-                y: 0
-                radiusX: root.earS > 0.05 ? root.earS : root.safeR
-                radiusY: root.earS > 0.05 ? root.earS : root.safeR
-                direction: root.earS > 0.05 ? PathArc.Counterclockwise : PathArc.Clockwise
+                x: root.bl - root.ear + root.topR; y: 0
+                radiusX: root.rr(root.ear); radiusY: root.rr(root.ear)
+                direction: PathArc.Counterclockwise
             }
         }
 
-        // 2. Crisp Inside Outline Stroke (open top when attached to screen top edge)
-        ShapePath {
-            strokeWidth: (!root.showOutline || root.outlineMode === 0) ? -1 : root.outlineWidth
-            fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
+        // 2. Crisp inside outline
+        OutlinePath {
+            strokeWidth: root.strokeOn ? root.outlineWidth : -1
             strokeGradient: LinearGradient {
                 x1: 0
                 y1: root.height * 0.2
                 x2: root.width
                 y2: root.height * 0.8
-                GradientStop { position: 0.0; color: (!root.showOutline || root.outlineMode === 0) ? "transparent" : root.outlineStart }
-                GradientStop { position: 1.0; color: (!root.showOutline || root.outlineMode === 0) ? "transparent" : root.outlineEnd }
-            }
-
-            startX: root.earS > 0.05 ? root.width : (root.pad + root.rIn)
-            startY: root.earS > 0.05 ? 0 : root.pad
-
-            PathLine {
-                x: root.earS > 0.05 ? root.width : (root.width - root.pad - root.rIn)
-                y: root.earS > 0.05 ? 0 : root.pad
-            }
-            PathArc {
-                x: root.earS > 0.05 ? (root.width - root.earS - root.pad) : (root.width - root.pad)
-                y: root.earS > 0.05 ? root.earS : (root.pad + root.rIn)
-                radiusX: root.earS > 0.05 ? (root.earS + root.pad) : root.rIn
-                radiusY: root.earS > 0.05 ? root.earS : root.rIn
-                direction: root.earS > 0.05 ? PathArc.Counterclockwise : PathArc.Clockwise
-            }
-            PathLine {
-                x: root.width - root.earS - root.pad
-                y: root.height - root.pad - root.rIn
-            }
-            PathArc {
-                x: root.width - root.earS - root.pad - root.rIn
-                y: root.height - root.pad
-                radiusX: root.rIn
-                radiusY: root.rIn
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.earS + root.pad + root.rIn
-                y: root.height - root.pad
-            }
-            PathArc {
-                x: root.earS + root.pad
-                y: root.height - root.pad - root.rIn
-                radiusX: root.rIn
-                radiusY: root.rIn
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.earS + root.pad
-                y: root.earS > 0.05 ? root.earS : (root.pad + root.rIn)
-            }
-            PathArc {
-                x: root.earS > 0.05 ? 0 : (root.pad + root.rIn)
-                y: root.earS > 0.05 ? 0 : root.pad
-                radiusX: root.earS > 0.05 ? (root.earS + root.pad) : root.rIn
-                radiusY: root.earS > 0.05 ? root.earS : root.rIn
-                direction: root.earS > 0.05 ? PathArc.Counterclockwise : PathArc.Clockwise
+                GradientStop { position: 0.0; color: root.strokeOn ? root.outlineStart : "transparent" }
+                GradientStop { position: 1.0; color: root.strokeOn ? root.outlineEnd : "transparent" }
             }
         }
 
-        // 3. Specular Shine Sweep Along Outline
-        ShapePath {
+        // 3. Specular shine sweep along the outline
+        OutlinePath {
             strokeWidth: (root.showOutline && root.shineActive) ? 1.6 : -1
-            fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
             strokeGradient: LinearGradient {
                 x1: 0
                 y1: root.height * 0.3
@@ -197,54 +201,30 @@ Item {
                 GradientStop { position: Math.max(0.0, Math.min(1.0, root.shineProgress)); color: "#d8ffffff" }
                 GradientStop { position: Math.max(0.0, Math.min(1.0, root.shineProgress + 0.16)); color: "transparent" }
             }
+        }
+    }
 
-            startX: root.earS > 0.05 ? root.width : (root.pad + root.rIn)
-            startY: root.earS > 0.05 ? 0 : root.pad
-
-            PathLine {
-                x: root.earS > 0.05 ? root.width : (root.width - root.pad - root.rIn)
-                y: root.earS > 0.05 ? 0 : root.pad
+    // The outline's top edge: a floating island has one, a notch doesn't (the screen edge is its top)
+    Shape {
+        anchors.fill: parent
+        preferredRendererType: Shape.CurveRenderer
+        opacity: Math.max(0, Math.min(1, 1 - root.attC * 2))
+        visible: root.strokeOn && opacity > 0.01
+        ShapePath {
+            strokeWidth: root.outlineWidth
+            fillColor: "transparent"
+            capStyle: ShapePath.RoundCap
+            strokeGradient: LinearGradient {
+                x1: 0
+                y1: root.height * 0.2
+                x2: root.width
+                y2: root.height * 0.8
+                GradientStop { position: 0.0; color: root.outlineStart }
+                GradientStop { position: 1.0; color: root.outlineEnd }
             }
-            PathArc {
-                x: root.earS > 0.05 ? (root.width - root.earS - root.pad) : (root.width - root.pad)
-                y: root.earS > 0.05 ? root.earS : (root.pad + root.rIn)
-                radiusX: root.earS > 0.05 ? (root.earS + root.pad) : root.rIn
-                radiusY: root.earS > 0.05 ? root.earS : root.rIn
-                direction: root.earS > 0.05 ? PathArc.Counterclockwise : PathArc.Clockwise
-            }
-            PathLine {
-                x: root.width - root.earS - root.pad
-                y: root.height - root.pad - root.rIn
-            }
-            PathArc {
-                x: root.width - root.earS - root.pad - root.rIn
-                y: root.height - root.pad
-                radiusX: root.rIn
-                radiusY: root.rIn
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.earS + root.pad + root.rIn
-                y: root.height - root.pad
-            }
-            PathArc {
-                x: root.earS + root.pad
-                y: root.height - root.pad - root.rIn
-                radiusX: root.rIn
-                radiusY: root.rIn
-                direction: PathArc.Clockwise
-            }
-            PathLine {
-                x: root.earS + root.pad
-                y: root.earS > 0.05 ? root.earS : (root.pad + root.rIn)
-            }
-            PathArc {
-                x: root.earS > 0.05 ? 0 : (root.pad + root.rIn)
-                y: root.earS > 0.05 ? 0 : root.pad
-                radiusX: root.earS > 0.05 ? (root.earS + root.pad) : root.rIn
-                radiusY: root.earS > 0.05 ? root.earS : root.rIn
-                direction: root.earS > 0.05 ? PathArc.Counterclockwise : PathArc.Clockwise
-            }
+            startX: root.bl + root.pad + root.tIn
+            startY: root.y0
+            PathLine { x: root.br - root.pad - root.tIn; y: root.y0 }
         }
     }
 }

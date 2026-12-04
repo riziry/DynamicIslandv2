@@ -195,6 +195,10 @@ pub struct AppSettings {
     #[serde(rename = "WeatherFahrenheit")]
     pub weather_fahrenheit: bool,
 
+    /// Remember text copies (in memory only) for the launcher's clipboard history.
+    #[serde(rename = "ClipHistory")]
+    pub clip_history: bool,
+
     #[serde(rename = "TodoMax")]
     pub todo_max: i32,
     #[serde(rename = "ShelfMax")]
@@ -397,6 +401,7 @@ impl Default for AppSettings {
             focus_auto_next: true,
             weather_city: String::new(),
             weather_fahrenheit: false,
+            clip_history: true,
             todo_max: 20,
             shelf_max: 30,
             shelf_keep_after_drag: false,
