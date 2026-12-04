@@ -361,6 +361,15 @@ void IslandBridge::setIslandInteractiveRect(double x, double y, double w, double
     onHitTestTick();
 }
 
+void IslandBridge::setIslandBubbleRect(double x, double y, double w, double h) {
+    const QRectF next = (w > 0.5 && h > 0.5) ? QRectF(x, y, w, h) : QRectF();
+    if (next == m_bubbleRect) {
+        return;
+    }
+    m_bubbleRect = next;
+    onHitTestTick();
+}
+
 void IslandBridge::setKeyboardFocusAllowed(bool allow, bool activateNow) {
     if (!m_islandWin) {
         return;
@@ -419,6 +428,10 @@ void IslandBridge::onHitTestTick() {
             m_cursorInside = false;
             emit cursorInsideChanged();
         }
+        if (m_cursorInsideBubble) {
+            m_cursorInsideBubble = false;
+            emit cursorInsideBubbleChanged();
+        }
         return;
     }
     if (m_menu && m_menu->isVisible()) {
@@ -447,7 +460,10 @@ void IslandBridge::onHitTestTick() {
         return pt.x >= rx && pt.x <= rx + rw && pt.y >= ry && pt.y <= ry + rh;
     };
 
-    bool inside = pointInLogical(m_interactiveRect, 6.0, 10.0, 8.0);
+    // The clock bubble beside the music pill is its own hover zone (it opens Home rather than the
+    // default page). Where the island's hover padding reaches over it, the bubble wins.
+    const bool insideBubble = !m_bubbleRect.isEmpty() && pointInLogical(m_bubbleRect, 3.0, 3.0, 3.0);
+    bool inside = !insideBubble && pointInLogical(m_interactiveRect, 6.0, 10.0, 8.0);
     // Poll fast only while the cursor is on or near the island; far away a slower poll is plenty
     // (the near band switches back to 25 ms long before the pointer can reach the island).
     const bool nearIsland = pointInLogical(m_interactiveRect, 140.0, 40.0, 160.0);
@@ -463,15 +479,19 @@ void IslandBridge::onHitTestTick() {
         m_cursorInside = inside;
         emit cursorInsideChanged();
     }
+    if (insideBubble != m_cursorInsideBubble) {
+        m_cursorInsideBubble = insideBubble;
+        emit cursorInsideBubbleChanged();
+    }
 
     const bool mouseHeld = ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0)
         || ((GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0)
         || ((GetAsyncKeyState(VK_MBUTTON) & 0x8000) != 0);
-    const bool keepSolid = inside || (mouseHeld && !m_isClickThrough);
+    const bool keepSolid = inside || insideBubble || (mouseHeld && !m_isClickThrough);
     updateClickThrough(!keepSolid);
 
     // (the far poll also bounds how long anything can sit on top of the island unnoticed)
-    const int wantInterval = (inside || nearIsland || mouseHeld || m_hasGraceRect) ? 25 : 50;
+    const int wantInterval = (inside || insideBubble || nearIsland || mouseHeld || m_hasGraceRect) ? 25 : 50;
     if (m_hitTimer.interval() != wantInterval) {
         m_hitTimer.setInterval(wantInterval);
     }

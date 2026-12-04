@@ -361,6 +361,8 @@ Window {
         expStageW = targetW
         expStageH = targetH
         syncCarouselTarget(false)
+        // music already playing at start: the bubble is simply there
+        bubbleShow = bubbleWanted ? 1.0 : 0.0
         Backend.registerIslandWindow(islandWin)
         syncInteractiveRect()
     }
@@ -379,6 +381,8 @@ Window {
 
         Backend.setIslandInteractiveRect(sx, sy, effW, effH)
         Backend.dispatch("island:rect", { x: sx, y: sy, w: effW, h: effH })
+        // the bubble rides on the body's edge, so it moves whenever the body does
+        syncBubbleRect()
     }
 
     onUiScaleChanged: syncInteractiveRect()
@@ -387,6 +391,68 @@ Window {
     readonly property bool wantsFocus: isl.wantsFocus || false
     onWantsFocusChanged: {
         Backend.setKeyboardFocusAllowed(wantsFocus, wantsFocus)
+    }
+
+    // ---- Clock bubble: while music has the pill, the clock / date sit in a bubble beside it ----------
+    readonly property bool bubbleWanted: (isl.clockBubble || false) && !isExpanded
+        && overlayMode === "" && closedMode === "media"
+    readonly property bool cursorInBubble: Backend.cursorInsideBubble || false
+    // 0 tucked inside the pill's right end … 1 out beside it. Choreographed rather than one spring
+    // (a spring is too quick to see the liquid): the drop pulls away slowly while the neck between
+    // pill and bubble (ClockBubble) stretches and thins, the neck snaps (the bubble pops), then it
+    // settles into its gap. Merging glides back in and the neck re-forms on the way.
+    property real bubbleShow: 0
+    function bubbleMs(ms) { return Math.round(ms * Math.max(0.3, animScale)) }
+    function stepBubble() {
+        bubbleSplit.stop()
+        bubbleMerge.stop()
+        if (animScale <= 0.01) {
+            bubbleShow = bubbleWanted ? 1.0 : 0.0
+        } else if (bubbleWanted) {
+            bubbleSplit.start()
+        } else {
+            bubbleMerge.start()
+        }
+    }
+    SequentialAnimation {
+        id: bubbleSplit
+        NumberAnimation { target: islandWin; property: "bubbleShow"; to: 0.93; duration: islandWin.bubbleMs(340); easing.type: Easing.InOutSine }
+        NumberAnimation { target: islandWin; property: "bubbleShow"; to: 1.0; duration: islandWin.bubbleMs(220); easing.type: Easing.OutCubic }
+    }
+    NumberAnimation {
+        id: bubbleMerge
+        target: islandWin; property: "bubbleShow"; to: 0.0
+        duration: islandWin.bubbleMs(380); easing.type: Easing.InOutCubic
+    }
+    // hovered: the circle stretches into a capsule that shows the date
+    property real bubblePeek: (cursorInBubble && bubbleWanted) ? 1.0 : 0.0
+    Behavior on bubblePeek {
+        enabled: islandWin.animScale > 0.01
+        SpringAnimation {
+            spring: 4.0 / Math.max(0.3, islandWin.animScale)
+            damping: islandWin.springy ? 0.32 : 0.6
+            epsilon: 0.002
+        }
+    }
+    onBubbleShowChanged: syncBubbleRect()
+    onBubblePeekChanged: syncBubbleRect()
+    onBubbleWantedChanged: {
+        stepBubble()
+        syncBubbleRect()
+    }
+
+    // The bubble is a hover zone of its own (the bridge keeps the window solid over it). Hovering only
+    // stretches it to show the date (bubblePeek); it never opens the island. A click opens Home.
+    // Armed once the drop is out; it follows the bubble's body as the hover capsule widens it.
+    function syncBubbleRect() {
+        if (bubbleWanted && clockBubble.out > 0.85) {
+            var body = clockBubble.body
+            var a = body.mapToItem(null, 0, 0)
+            var b = body.mapToItem(null, body.width, body.height)
+            Backend.setIslandBubbleRect(a.x, a.y, b.x - a.x, b.y - a.y)
+        } else {
+            Backend.setIslandBubbleRect(0, 0, 0, 0)
+        }
     }
 
     // Ground-Truth Win32 Hover -> Open & Leave -> Collapse
@@ -575,6 +641,28 @@ Window {
                 opacity: keyRoot.showShadow ? 1.0 : 0.0
                 Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: 400 } }
+            }
+
+            // Clock bubble beside the music pill (components/ClockBubble.qml). Declared before the body
+            // so it sits *under* it: it separates from the pill's right end like a drop of liquid when
+            // music takes the pill, and merges back when music stops or the island opens.
+            ClockBubble {
+                id: clockBubble
+                out: Math.max(0, islandWin.bubbleShow)
+                peek: Math.max(0, islandWin.bubblePeek)
+                h: islandWin.isl.pillH || 34
+                capR: Math.min(islandWin.bodyH * 0.5, islandWin.cornerR)
+                capCx: islandWin.earS + islandWin.bodyW - capR
+                capCy: islandWin.bodyH * 0.5
+                capsule: islandWin.cornerR >= islandWin.bodyH * 0.45
+                cornerRadius: Math.max(6, islandWin.cornerR)
+                motionOn: islandWin.animScale > 0.01
+                interactive: islandWin.bubbleWanted
+                hour: islandWin.isl.bubbleHour || ""
+                minute: islandWin.isl.bubbleMinute || ""
+                weekday: islandWin.isl.bubbleWeekday || ""
+                day: islandWin.isl.bubbleDay || ""
+                onClicked: Backend.dispatch("island:openPage", "home")
             }
 
             // Right-Click Context Menu & Middle-Click Play/Pause Anywhere on Island

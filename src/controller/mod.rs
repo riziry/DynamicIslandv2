@@ -84,6 +84,10 @@ pub const PRI_SYSTEM: i32 = 70;
 pub const PRI_NOTIFICATION: i32 = 60;
 pub const PRI_TRACK: i32 = 40;
 
+/// How long a pause keeps the music on the closed pill before the island goes back to normal
+/// (long enough to ride out the "paused" blip some players send between tracks).
+pub const MEDIA_PAUSE_GRACE: Duration = Duration::from_secs(2);
+
 #[derive(Clone, Debug)]
 pub enum ToastAction {
     None,
@@ -485,6 +489,9 @@ impl AppController {
         }
     }
 
+    /// Music owns the closed pill only while it plays. Paused or stopped, the island goes back to
+    /// normal after a short grace (some players report a pause for a moment between tracks, which
+    /// shouldn't flicker the pill); the song stays on Home's "Now" card to resume from.
     pub fn music_active_on_pill(&self, now: Instant) -> bool {
         if !self.media.has_session || !self.media.has_media {
             return false;
@@ -493,7 +500,7 @@ impl AppController {
             return true;
         }
         self.media_paused_at
-            .map(|at| now.saturating_duration_since(at) < Duration::from_secs(60))
+            .map(|at| now.saturating_duration_since(at) < MEDIA_PAUSE_GRACE)
             .unwrap_or(false)
     }
 
@@ -826,6 +833,28 @@ impl AppController {
             "empty"
         } else {
             "idle"
+        };
+
+        // While music has the pill, the clock and date don't vanish: they move to a small round
+        // bubble beside it (hours over minutes; the date shows when it's hovered, which then opens
+        // Home). Parts sent separately so the bubble can stack them. No seconds, no AM/PM.
+        let clock_bubble = s.clock_bubble
+            && closed_mode == "media"
+            && (s.idle_clock || s.idle_date)
+            && !self.expanded
+            && self.overlay.is_empty();
+        let (bubble_hour, bubble_minute) = if s.idle_clock {
+            (
+                dt.format(if s.clock_24h { "%H" } else { "%-I" }).to_string(),
+                dt.format("%M").to_string(),
+            )
+        } else {
+            (String::new(), String::new())
+        };
+        let (bubble_weekday, bubble_day) = if s.idle_date {
+            (dt.format("%a").to_string(), dt.format("%-d %b").to_string())
+        } else {
+            (String::new(), String::new())
         };
 
         let hidden_fullscreen =
@@ -1182,6 +1211,11 @@ impl AppController {
                 "attached": attached,
                 "miniPeek": self.mini_peek,
                 "pillClock": pill_clock,
+                "clockBubble": clock_bubble,
+                "bubbleHour": bubble_hour,
+                "bubbleMinute": bubble_minute,
+                "bubbleWeekday": bubble_weekday,
+                "bubbleDay": bubble_day,
                 "shelfCount": s.shelf_items.len(),
                 "caffeine": self.caffeine,
                 "doNotDisturb": s.do_not_disturb,
@@ -3733,6 +3767,15 @@ impl QtHandler for AppController {
         if want_tick != self.tick_ms {
             self.tick_ms = want_tick;
             qt::set_tick_ms(want_tick);
+        }
+
+        // A pause's grace is over: hand the pill back (otherwise it would wait for the next minute
+        // push of the clock to notice)
+        if let Some(at) = self.media_paused_at {
+            if now.saturating_duration_since(at) >= MEDIA_PAUSE_GRACE {
+                self.media_paused_at = None;
+                self.push_island();
+            }
         }
 
         // Clock string check (1s granularity)

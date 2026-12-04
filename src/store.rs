@@ -104,6 +104,9 @@ pub struct AppSettings {
     pub clock_seconds: bool,
     #[serde(rename = "IdleDate")]
     pub idle_date: bool,
+    /// While music has the closed pill, keep the clock / date in a bubble beside it
+    #[serde(rename = "ClockBubble")]
+    pub clock_bubble: bool,
 
     #[serde(rename = "HoverExpand")]
     pub hover_expand: bool,
@@ -335,6 +338,7 @@ impl Default for AppSettings {
             clock_24h: true,
             clock_seconds: false,
             idle_date: true,
+            clock_bubble: true,
             hover_expand: true,
             pause_on_hover: true,
             scroll_volume: true,

@@ -891,7 +891,7 @@ Window {
                         // 4. BEHAVIOR
                         // ----------------------------------------------------
                         ColumnLayout {
-                            visible: settingsWin.showSec("behavior", "visibility smart auto hide fullscreen clock 24h seconds date hover delay scroll volume swipe")
+                            visible: settingsWin.showSec("behavior", "visibility smart auto hide fullscreen clock 24h seconds date bubble music hover delay scroll volume swipe")
                             Layout.fillWidth: true
                             spacing: 14
 
@@ -969,6 +969,15 @@ Window {
                                     ToggleSwitch {
                                         checked: settingsWin.s.IdleDate !== false
                                         onToggled: function(v) { settingsWin.setField("IdleDate", v) }
+                                    }
+                                }
+                                SettingRow {
+                                    visible: settingsWin.s.IdleClock !== false || settingsWin.s.IdleDate !== false
+                                    title: "Keep it beside music"
+                                    desc: "While music plays, the clock splits off into a round bubble beside the island. Hover it to see the date; click it to open Home."
+                                    ToggleSwitch {
+                                        checked: settingsWin.s.ClockBubble !== false
+                                        onToggled: function(v) { settingsWin.setField("ClockBubble", v) }
                                     }
                                 }
                             }

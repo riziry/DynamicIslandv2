@@ -104,8 +104,17 @@ impl AppController {
                         Some(ev) => matches!(ev.kind.as_str(), "system" | "track" | "welcome"),
                     };
                     if can_open {
-                        self.expand(None, false);
+                        // a hover zone may name its page (the clock bubble opens Home)
+                        let page = val_str(&payload);
+                        self.expand(if page.is_empty() { None } else { Some(page.as_str()) }, false);
                     }
+                }
+            }
+            // A click on something that stands for a page (the clock bubble → Home): open there, pinned
+            "island:openPage" => {
+                let page = val_str(&payload);
+                if !page.is_empty() && !self.expanded && self.overlay.is_empty() {
+                    self.expand(Some(page.as_str()), true);
                 }
             }
             "island:leaveCollapse" => {
