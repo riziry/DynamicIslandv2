@@ -1,0 +1,20 @@
+# Build output
+*.exe
+*.pdb
+*.dll
+target/
+
+# Local / editor
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.log
+Thumbs.db
+desktop.ini
+.claude/
+
+# Release packages
+*.zip
+dist/

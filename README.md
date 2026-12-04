@@ -1,0 +1,379 @@
+<div align="center">
+
+# Dynamic Island for Windows
+
+**A living notch for the top of your Windows screen.**
+
+[![Latest release](https://img.shields.io/github/v/release/riziry/DynamicIslandv2?label=release)](https://github.com/riziry/DynamicIslandv2/releases/latest)
+![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D6?logo=windows)
+![Rust](https://img.shields.io/badge/core-Rust-B7410E?logo=rust)
+![Qt 6](https://img.shields.io/badge/UI-Qt%206%20Quick-41CD52?logo=qt)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[**Download**](https://github.com/riziry/DynamicIslandv2/releases/latest) · [What's new in v2](#v2-a-rust-rewrite) · [Build from source](#building-from-source)
+
+</div>
+
+Dynamic Island sits quietly at the top of your screen as a small pill (or a notch hanging from the top edge). It reacts to what's happening on your PC, like the song that's playing, a running timer, volume changes, a charger being plugged in or a message arriving. It opens into a set of pages: music, AI chat, timer, to-dos, a file shelf, system stats, mini games and more.
+
+> **This is v2, a ground-up rewrite of [Dynamic Island v1](https://github.com/riziry/DynamicIsland) in Rust**, with a GPU-rendered Qt 6 Quick interface. Same features and the same look on a new foundation, plus a few new tricks. [Read more](#v2-a-rust-rewrite).
+
+---
+
+## Contents
+
+- [v2: a Rust rewrite](#v2-a-rust-rewrite)
+- [Features](#features)
+- [Requirements](#requirements)
+- [Install](#install)
+- [Using it](#using-it)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Setting up the extras](#setting-up-the-extras)
+- [Settings](#settings)
+- [Building from source](#building-from-source)
+- [Command line (IPC)](#command-line-ipc)
+- [How it's built](#how-its-built)
+- [Troubleshooting](#troubleshooting)
+- [Where your data lives](#where-your-data-lives)
+- [Contributing](#contributing)
+- [Credits](#credits)
+- [License](#license)
+
+---
+
+## v2: a Rust rewrite
+
+[Dynamic Island v1](https://github.com/riziry/DynamicIsland) is a WPF app written in C# and compiled with the C# 5 compiler that ships with Windows. v2 rebuilds it from scratch. It keeps v1's features, settings and look, but splits the app into three layers:
+
+- **A Rust core** that owns the app's state and everything that talks to Windows: media sessions and audio, app notifications, power and battery, Bluetooth and networking, hotkeys, IPC, settings, and the AI and wallpaper services.
+- **A Qt 6 Quick (QML) interface**, drawn by Qt's scene graph on the GPU. Every shape change of the island runs on spring physics at the display's refresh rate.
+- **A small C++ bridge** that publishes the core's state to QML and sends actions back. It also takes care of the Win32 details of an always-on-top overlay: clicks pass through everywhere except the island, it never steals focus, and it stays above the taskbar.
+
+|  | v1 | v2 (this repository) |
+|---|---|---|
+| Language | C# 5, WPF | Rust and QML, with a small C++20 bridge |
+| Runtime | .NET Framework 4.8 (built into Windows) | Self-contained: the Qt 6 runtime ships in the download |
+| Rendering | WPF | Qt Quick on the GPU (a software renderer is available as a fallback) |
+| Download | A single `.exe` | A folder in a `.zip` (about 44 MB) |
+| Data | `%APPDATA%\DynamicIsland` | The same folder and file format |
+| Updates from | [riziry/DynamicIsland](https://github.com/riziry/DynamicIsland/releases) | [this repository's releases](https://github.com/riziry/DynamicIslandv2/releases) |
+
+### New in v2
+
+- **Real audio visualizer**: the Media page's equalizer bars follow what is actually playing (a live spectrum of the system audio), and the page has a volume slider with mute.
+- **Floating To-do**: pop the list out of the island into its own always-on-top window. Push it into a screen edge, or fling it there, and it tucks into a slim "To-do" tab that shows how many tasks are open.
+- **Morphing transitions**: the To-do card leaves from and returns into the island's shape, and the Home clock shrinks into the closed pill as the island closes.
+- **Scripting**: `--install` sets the app up without the wizard, and there are new `--ipc` commands (`todotoggle`, `todoclear`, `closesettings`, `closesetup`, `game`, `gameact`).
+
+### Coming from v1
+
+1. **Quit v1 first** (tray icon → Quit). Both versions use the same single-instance lock, so v2 won't start while v1 is running.
+2. Run v2 and choose **Install** in the setup wizard. It installs into the same place as v1 (`%LOCALAPPDATA%\Programs\DynamicIsland`) and replaces it in Apps & features.
+3. Your settings, to-dos and AI chat carry over: v2 reads the same files in `%APPDATA%\DynamicIsland`.
+
+v1 won't offer v2 as an update, because it follows the v1 repository. From here on, updates come from this repository.
+
+---
+
+## Features
+
+### On the closed island
+- **Live activities**: the playing song (artwork and a waveform that moves with the music), a running timer, or both at once. When nothing is going on, an idle clock and date.
+- **System events**: volume and brightness (drag the bar to change them), charging and battery levels, Wi-Fi/Ethernet, Bluetooth devices, displays, microphone mute, clipboard copies and track changes.
+- **Notifications from other apps**: WhatsApp, Discord, browsers, mail, or anything else that shows a Windows notification. You get the app icon, the sender and two lines of the message. Several messages from the same app are grouped on one card with a counter. Click a card to bring the app forward.
+- **Do not disturb**: holds app notifications and gives you a summary when you turn it off.
+- **Smart visibility**: tucks into a tiny tab over fullscreen video and games, or when a window sits under it.
+
+### Pages (hover or click the island to open)
+| Page | What it does |
+|---|---|
+| **Home** | Greeting, clock, battery, a "Now" card (running timer, playing song or next to-do, with live progress) and up to 5 shortcuts you choose. |
+| **Media** | Artwork, title, artist, the source app, a seek bar that previews the time while you drag, play/pause/skip, a volume slider (click the speaker to mute), blurred ambient artwork, and equalizer bars that follow the actual audio. Works with any app that shows media controls in Windows. |
+| **AI chat** | Claude, Gemini or GPT. Sign in through the official CLIs in your browser, or use an API key. Markdown replies (tables, code blocks with copy, task lists…), with the model name under every answer. |
+| **Timer** | Presets, ± and scroll to adjust, the "ends at" time, pause/resume, +1 min, and a ring countdown. |
+| **To-do** | Add, edit in place, tick off (done items glide to the bottom), with a progress bar. Pop it out into a floating window (see below). |
+| **Shelf** | Drop files on the island to park them, and drag them out later. Choose Copy or Move; see thumbnails, type badges and sizes. |
+| **System** | CPU, memory and disk gauges that change colour under load, a CPU history chart, uptime and process count. |
+| **Games** | Blocks (falling-block puzzle), Sudoku (unique-solution puzzles, three levels), Mines and Merge (slide tiles, equal numbers merge, one-step undo). Best scores are kept. |
+
+You choose which pages appear and in what order (Settings → Pages). A hidden page still opens if you ask for it directly, with a Home shortcut or a hotkey.
+
+### Floating To-do
+- The **pop-out** button on the To-do page lifts the list out of the island into its own window, which stays on top of other apps. Drag it by its header and resize it from its edges. It remembers where it was and comes back when the app starts. While it's out, the island hides its own To-do page; close the window (×) and the list flies back into the island.
+- **Tuck it away**: drag the window into the left or right screen edge and keep pushing a little (it squeezes and shows an accent glow), then let go. Or fling it quickly toward an edge. It becomes a slim tab on that edge showing "To-do" and your open-task count.
+- **Get it back**: click the tab, or pull it out from the edge. Drag the tab up or down to move it along the edge. The To-do hotkey (`Ctrl+Alt+T`) opens it too.
+
+### Launcher
+Press **Alt+Space** to search installed apps, calculate (`12*7`), open websites, or search the web with `?term`.
+
+### Wallpaper picker
+- **Local**: your wallpaper folder, with the current one marked. Shuffle, or switch the folder from the picker.
+- **Online**: Wallhaven, Konachan (safe only), Unsplash and Bing's images of the day. Click one to download and apply it.
+- **Wallhaven filters**: General / Anime / People and SFW / Sketchy / NSFW chips. When NSFW is on together with SFW or Sketchy, every page mixes all of them. A search shows the best matches from everything, not just this month's top list.
+- Fit modes: Fill, Fit, Center, Span.
+
+### Also
+- **Caffeine**: keeps the PC and screen awake while it's on.
+- **Themes**: a dozen palettes, a theme from your wallpaper, or your own colours. Bundled fonts: Inter and JetBrains Mono Nerd Font.
+- **Smooth motion**: spring animations everywhere, with adjustable speed (or off).
+- **Setup wizard** on first start, and a hidden easter egg somewhere in Settings.
+
+---
+
+## Requirements
+
+- Windows 10 (1809 or newer) or Windows 11, 64-bit.
+- Nothing else to install: the download includes the Qt runtime.
+- Optional, for AI sign-in without API keys: the official CLIs (`claude`, `agy`, `codex`). The app can install them for you.
+
+---
+
+## Install
+
+1. Download `DynamicIsland-v<version>.zip` from the [latest release](https://github.com/riziry/DynamicIslandv2/releases/latest) and extract the whole folder. `DynamicIsland.exe` needs the files around it (`di_qt_bridge.dll`, the Qt libraries and plugins, `fonts/`).
+2. Run `DynamicIsland.exe`.
+3. The **setup wizard** opens. Its *Install* step copies the app to `%LOCALAPPDATA%\Programs\DynamicIsland` (no admin needed) and adds a Start menu shortcut, an optional desktop shortcut, *Start with Windows*, and an entry in **Apps & features**.
+4. Pick your name, look, pages, and whether you want notifications and AI. Press **Finish**.
+
+You can run the wizard again from the tray icon menu (**Setup wizard…**) or Settings → About. Installed copies update themselves from this repository's releases (Settings → About, and a check at start).
+
+Upgrading from v1? See [Coming from v1](#coming-from-v1).
+
+### Uninstall
+Windows Settings → **Apps → Installed apps → Dynamic Island → Uninstall**, or run `DynamicIsland.exe --uninstall`. You'll be asked whether to keep your settings, to-dos and chats.
+
+---
+
+## Using it
+
+| Do this | To |
+|---|---|
+| Hover or click the island | Open it |
+| Swipe on the touchpad, scroll over the page dots, or press ← → | Change page |
+| Hover the page dots | See every page as an icon dock; click one to jump there |
+| Right-click the island (or the tray icon) | Open the menu: Settings, Wallpapers, Do not disturb, Setup wizard, Quit |
+| Scroll over the closed island | Change the volume |
+| Middle-click the island | Play / pause |
+| Drop files on the island | Add them to the Shelf |
+| Click an event or notification | Act on it (open the app, the page…) |
+| Esc | Close the island |
+
+---
+
+## Keyboard shortcuts
+
+All of them can be changed in Settings → Shortcuts.
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+Alt+I` | Open / close the island |
+| `Alt+Space` | Launcher |
+| `Ctrl+Alt+C` | AI chat |
+| `Ctrl+Alt+T` | To-do (brings the floating window forward when it's popped out) |
+| `Ctrl+Alt+Y` | Timer |
+| `Ctrl+Alt+P` | Pause / resume the timer |
+| `Ctrl+Alt+M` | System page |
+| `Ctrl+Alt+H` | Shelf |
+| `Ctrl+Alt+W` | Wallpaper picker |
+| `Ctrl+Alt+D` | Dismiss the current event |
+| `Ctrl+Alt+S` | Settings |
+
+Inside the open island: `1`–`8` jump to a page, and `Space` plays/pauses (or pauses the timer). Games have their own keys (Blocks: ← → ↑ ↓ Space P; Sudoku: 1–9, arrows, Backspace).
+
+---
+
+## Setting up the extras
+
+### Notifications from other apps
+The island reads the Windows notification centre. Windows has to allow it once:
+**Windows Settings → Privacy & security → Notifications → Let apps access your notifications** (on). An app only shows up on the island if its own Windows notifications are on.
+In Settings → Notifications → *Other apps* you can hide the message text, set how long cards stay, and mute apps.
+
+### AI chat
+Settings → AI chat:
+- **Browser sign-in** (recommended): uses your own Claude, Google or ChatGPT account through the official CLI. If the CLI is missing, *Sign in* installs it first (for Gemini that's just the standalone `agy` CLI, not the full Antigravity app).
+- **API key**: paste a key instead. Keys are encrypted for your Windows user (DPAPI).
+- **System instructions**: tell the assistant how to answer. They apply to every provider and sign-in method.
+
+### Wallhaven NSFW
+Wallhaven only returns NSFW results to a signed-in account:
+1. On wallhaven.cc → Settings → **Browsing**, allow NSFW.
+2. Copy your API key from Settings → **Account**.
+3. Paste it in Settings → Launcher & Wallpapers → *Wallhaven API key*, then turn on the **NSFW** chip in the picker.
+
+NSFW thumbnails are blurred until you hover them (this can be turned off).
+
+---
+
+## Settings
+
+Open Settings from the island's right-click menu, the tray icon, the Home shortcut, or `Ctrl+Alt+S`. Use the search box (`Ctrl+F`) to find any option.
+
+| Group | Sections |
+|---|---|
+| Personal | General (name, greeting, start with Windows) |
+| Island | Appearance · Size & position · Behavior · Motion · Notifications |
+| Pages | Pages (order, visibility, Home shortcuts, where it opens) · Timer, To-do & Shelf · AI chat · Launcher & Wallpapers |
+| System | Shortcuts · About |
+
+---
+
+## Building from source
+
+### Prerequisites
+
+| Tool | Notes |
+|---|---|
+| **Rust**, GNU toolchain | `rustup toolchain install stable-x86_64-pc-windows-gnu`, then `rustup override set stable-x86_64-pc-windows-gnu` in the repository folder. The Qt bridge is built with MinGW, so the Rust side uses the matching GNU toolchain. |
+| **Qt 6 for MinGW 64-bit** | From the [Qt Online Installer](https://www.qt.io/download-qt-installer-oss): *Qt 6.x → MinGW 64-bit*. It includes Qt Quick, Controls, Layouts, Shapes and Effects; also tick **Qt SVG** if your installer lists it separately. |
+| **MinGW-w64** | The matching *MinGW 64-bit* toolchain from the same installer (*Build Tools*). |
+
+The build finds the newest Qt 6 under `%USERPROFILE%\Qt` or `C:\Qt`, and the MinGW next to it. If yours live elsewhere, set `QT_DIR` (e.g. `D:\Qt\6.12.1\mingw_64`) and `MINGW_BIN` (e.g. `D:\Qt\Tools\mingw1510_64\bin`).
+
+### Build
+
+```bat
+git clone https://github.com/riziry/DynamicIslandv2.git
+cd DynamicIslandv2
+build.bat
+```
+
+`build.bat` closes a running island, builds the release binary, deploys the Qt runtime into `target\release`, and copies `DynamicIsland.exe` to the repository root (where it finds the runtime in `target\release`). If the app is already installed, the installed copy is updated too.
+
+For other modes, call the script directly:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 check         # just type-check
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 build         # debug build
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 deploy-debug  # debug build + Qt runtime
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 release       # what build.bat runs
+```
+
+`build.rs` does the native part: it bundles `qml/` into a Qt resource, runs `moc`, `rcc` and `g++` to build `di_qt_bridge.dll` (cached in `target\qt_cache` until the C++, QML or version changes), and embeds the icon, version and Per-Monitor-V2 manifest in the exe.
+
+**QML without rebuilding:** set `DI_DEV_QML=1` and start the app from the repository folder. It then loads `qml/Main.qml` from disk instead of the built-in copy, so a restart picks up your QML edits.
+
+### Releasing
+
+1. Bump `version` in `Cargo.toml`. It's the only place: the app, the exe's version resource and the Qt bridge all read it from there.
+2. Run `release.bat`. It closes a running island, does a release build, checks that the exe reports the new version, and writes `dist\DynamicIsland-v<version>.zip` (with `LICENSE.txt` and the third-party notices).
+3. On GitHub, create a release tagged `v<version>` and attach that zip. Installed copies find it through the updater, which reads the `REPO` constant in `src/app_info.rs` (`riziry/DynamicIslandv2`).
+
+---
+
+## Command line (IPC)
+
+A running island accepts commands from a second instance:
+
+```bat
+DynamicIsland.exe --ipc <command> [args]
+```
+
+Handy ones:
+
+| Command | Does |
+|---|---|
+| `toggle` · `expand [page]` · `collapse` | Open / close |
+| `page <home\|media\|ai\|timer\|todo\|shelf\|system\|games>` | Show a page |
+| `launcher [text]` · `wallpaper [local\|online]` · `wallsearch <words>` | Launcher / wallpaper picker |
+| `settings [section]` · `settings-search <words>` · `closesettings` | Settings |
+| `timer <seconds\|toggle\|cancel>` · `todo <text>` · `todotoggle <n>` · `todoclear` · `shelf <path…\|clear>` | Tools (`todoclear` removes completed to-dos) |
+| `ai send <text>` · `ai new` | AI chat |
+| `game [blocks\|sudoku\|mines\|merge\|menu]` · `gameact <action> [right]` | Open a game · run a game action as the UI would (`blocks:drop`, `merge:move:1`, `mines:cell:40`, `sd:pad:5`, …) |
+| `caffeine [on\|off]` · `theme <palette>` · `dismiss` | Misc |
+| `simulate <volume\|brightness\|charging\|track\|notify\|urgent\|drop>` | Show a sample event |
+| `setup [step]` · `closesetup` | Open / close the setup wizard (closing does not mark setup as done) |
+| `update [check\|install]` · `quit` | Check GitHub for a newer release (the result goes to `error.log`), or update and restart · Quit |
+
+Other flags:
+- `--silent`: start without the hello event.
+- `--install [--desktop] [--no-startup]`: the setup wizard's Install step without the UI. It copies the app to `%LOCALAPPDATA%\Programs\DynamicIsland`, adds the Start menu and Apps & features entries, and points start-with-Windows at the installed copy.
+- `--uninstall`.
+
+---
+
+## How it's built
+
+```
+ Windows (media, audio, notifications, power, Bluetooth, network, hotkeys…)
+        │
+        ▼
+ ┌──────────────────────────┐   state as JSON "slices"   ┌───────────────────┐
+ │ Rust core                │ ─────────────────────────▶ │ C++ bridge        │
+ │ src/controller, services │ ◀───────────────────────── │ cpp/qt_bridge.*   │
+ └──────────────────────────┘   actions ("todo:add", …)   └─────────┬─────────┘
+                                                                    │ Backend.*
+                                                                    ▼
+                                                          ┌───────────────────┐
+                                                          │ Qt Quick UI (QML) │
+                                                          │ qml/              │
+                                                          └───────────────────┘
+```
+
+The core keeps the app's state and publishes it to the UI in "slices" (island, media, todos, settings, …). QML binds to them through the `Backend` object and sends user actions back as named actions. The bridge loads at runtime as `di_qt_bridge.dll`.
+
+| Path | Contents |
+|---|---|
+| `src/main.rs` · `src/win_msg.rs` · `src/ipc.rs` | Entry point, single-instance guard, the hidden Win32 window for hotkeys, clipboard, power and IPC |
+| `src/controller/` | The central state machine: event queue, background tasks, slice publishing and the action dispatcher |
+| `src/services/` | Media sessions (GSMTC), CoreAudio and the audio visualizer, brightness, battery, Bluetooth, network, system stats, notification listener, hotkeys |
+| `src/ai.rs` · `src/markdown.rs` | Claude / Gemini / GPT through their CLIs or APIs, DPAPI key storage, usage limits, Markdown parsing |
+| `src/launcher.rs` · `src/dragdrop.rs` | App index, calculator, local and online wallpapers (Wallhaven, Konachan, Picsum, Bing), file drag-and-drop |
+| `src/games.rs` | Blocks, Sudoku, Mines, Merge |
+| `src/store.rs` · `src/theme.rs` · `src/physics.rs` | Settings, to-dos and chats on disk; theme palettes and wallpaper colours; spring physics |
+| `src/installer.rs` · `src/updater.rs` · `src/app_info.rs` | Per-user install / uninstall, the GitHub release updater, version and repository |
+| `cpp/qt_bridge.h` · `cpp/qt_bridge.cpp` · `src/qt.rs` | The Qt bridge: `Backend` object, `image://di/` provider, tray, window plumbing (click-through, no-activate focus, topmost) |
+| `qml/` | The UI: `IslandWindow.qml`, `ClosedPill.qml`, `EventToast.qml`, `PageDock.qml`, `SettingsWindow.qml`, `WizardWindow.qml`, the floating To-do (`TodoFloatWindow.qml`, `TodoCard.qml`, `TodoTabWindow.qml`, `TodoTabFace.qml`, `TodoMorphOverlay.qml`), and `pages/`, `overlays/`, `components/` |
+| `build.rs` · `build.ps1` · `build.bat` · `release.bat` | Native build (bridge, resources), Qt runtime deployment, release packaging |
+| `fonts/` · `third-party/` | Bundled fonts with their licenses · license notices for what ships in the release |
+
+---
+
+## Troubleshooting
+
+| Problem | Try |
+|---|---|
+| The island shows as a black box | Settings → Motion → Renderer → **Compatible**, then restart. |
+| Starting v2 does nothing, or opens the old island | v1 is still running. Quit it from its tray icon and start v2 again. |
+| App notifications don't appear | Allow notification access (see [above](#notifications-from-other-apps)), check that the app's own notifications are on in Windows, and that the app isn't muted and Do not disturb is off. |
+| A hotkey doesn't work | Another app owns it. Settings → Shortcuts shows it in red; pick another combination. |
+| AI says "not signed in" | Settings → AI chat → Sign in, or *Check status again* after signing in. |
+| Wallhaven NSFW shows nothing | Add the API key and allow NSFW in your Wallhaven account. |
+| The build can't find Qt | Set `QT_DIR` and `MINGW_BIN` (see [Prerequisites](#prerequisites)). |
+| Something else | Set `DI_DEBUG=1`, reproduce it, and look at `%APPDATA%\DynamicIsland\error.log`. For UI problems, also set `DI_QML_LOG` to a file path to capture every QML message. |
+
+---
+
+## Where your data lives
+
+`%APPDATA%\DynamicIsland\` (shared with v1):
+- `settings.json`: all settings. API keys are DPAPI-encrypted.
+- `todos.json`: your to-dos.
+- `ai-chat.json`: the current AI conversation.
+- `error.log`: errors, plus debug logs when `DI_DEBUG=1`.
+
+Downloaded wallpapers go to your wallpaper folder (by default `Pictures\Wallpapers`).
+
+---
+
+## Contributing
+
+Issues and pull requests are welcome. Before opening a PR:
+- Run `powershell -File build.ps1 check` (or `build.bat`) and make sure it builds cleanly.
+- Keep the island cheap when idle: it's an always-on overlay, so avoid effects that repaint every frame (endless animations, live blurs) unless something is actually moving.
+- Say what you tested, and on which Windows version.
+
+---
+
+## Credits
+
+- **Inter** by Rasmus Andersson, and **JetBrains Mono** (Nerd Font build) by JetBrains, both under the SIL Open Font License; see `fonts/`.
+- Built on **[Qt 6](https://www.qt.io)** (LGPL v3) and the Rust crates listed in `Cargo.toml`; see [`third-party/NOTICES.md`](third-party/NOTICES.md).
+- Wallpapers come from [Wallhaven](https://wallhaven.cc), [Konachan](https://konachan.net), [Lorem Picsum](https://picsum.photos) (Unsplash photos) and Bing. Each image belongs to its author; respect their licences.
+- AI chat talks to Anthropic, Google and OpenAI through their official CLIs or APIs, with your own account.
+
+---
+
+## License
+
+[MIT](LICENSE). The bundled fonts keep their SIL Open Font License, and Qt and the other bundled runtime libraries keep their own licenses; see [`third-party/NOTICES.md`](third-party/NOTICES.md).

@@ -1,0 +1,367 @@
+import QtQuick
+import "components"
+
+Item {
+    id: pill
+    property string mode: Backend.island.closedMode || "idle"
+    property real pillH: Backend.island.pillH || 34
+    property bool miniPeek: Backend.island.miniPeek || false
+    property color pingColor: "transparent"
+    property real pingScaleX: 1.0
+
+    // Centre-outward "ears in" choreography: content glides in from the pill's ends
+    property real earsSpread: 1.0
+    readonly property bool motionOn: (Backend.theme.contentMotion !== false)
+        && (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0) > 0.05
+
+    onModeChanged: {
+        if (motionOn && mode !== "mini" && visible) {
+            earsAnim.restart()
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible && motionOn && mode !== "mini") {
+            earsAnim.restart()
+        }
+    }
+
+    NumberAnimation {
+        id: earsAnim
+        target: pill
+        property: "earsSpread"
+        from: 0.0
+        to: 1.0
+        duration: Math.max(180, Math.round(440 * (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0)))
+        easing.type: Easing.OutQuint
+    }
+
+    function triggerMiniPing(colHex) {
+        pingColor = colHex
+        pingAnim.restart()
+    }
+
+    SequentialAnimation {
+        id: pingAnim
+        NumberAnimation { target: pill; property: "pingScaleX"; from: 1.0; to: 1.9; duration: 220; easing.type: Easing.OutBack }
+        PauseAnimation { duration: 680 }
+        NumberAnimation { target: pill; property: "pingScaleX"; to: 1.0; duration: 500; easing.type: Easing.OutCubic }
+        ScriptAction { script: pill.pingColor = "transparent" }
+    }
+
+    // 1. Mini Tuck Tab (`vMini`)
+    Item {
+        anchors.fill: parent
+        visible: pill.mode === "mini"
+
+        Rectangle {
+            id: handle
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: 0.5
+            height: pill.miniPeek ? 4 : 3
+            radius: height * 0.5
+            width: {
+                if (Backend.timer.running) return pill.miniPeek ? 52 : 38
+                return pill.miniPeek ? 34 : 24
+            }
+            transform: Scale {
+                origin.x: handle.width * 0.5
+                origin.y: handle.height * 0.5
+                xScale: pill.pingScaleX
+            }
+            color: {
+                if (pill.pingColor !== "transparent") return pill.pingColor
+                if (Backend.timer.running) return Backend.theme.hairline || "#28ffffff"
+                if (Backend.media.playing) return Backend.media.artColor || "#ffffff"
+                return pill.miniPeek ? "#8cf5f5f7" : "#4df5f5f7"
+            }
+
+            Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+            // (No endless "breathing" here: the mini tab shows during fullscreen video and games, where
+            // a 60 fps overlay repaint would cost the very frames you are watching. The art-coloured
+            // handle already says "music is playing".)
+
+            Rectangle {
+                visible: Backend.timer.running || false
+                width: parent.width * Math.max(0, Math.min(1, Backend.timer.progress || 0))
+                height: parent.height
+                radius: parent.radius
+                color: Backend.theme.orange || "#ff9f0a"
+            }
+        }
+    }
+
+    // Shared-element collapse: the Home page's big clock shrinks and glides into the pill's clock.
+    // `flyFrom` measures both at the moment the island starts closing; `fly` then runs 1 -> 0.
+    readonly property string pillClock: Backend.island.pillClock || ""
+    readonly property int clockSep: pillClock.indexOf("  ·  ")
+    readonly property string clockDate: clockSep >= 0 ? pillClock.substring(0, clockSep + 5)
+        : (pillClock.indexOf(":") >= 0 ? "" : pillClock)
+    readonly property string clockTime: clockSep >= 0 ? pillClock.substring(clockSep + 5)
+        : (pillClock.indexOf(":") >= 0 ? pillClock : "")
+
+    // The flight rides the island's own height spring (set by IslandWindow), so the clock lands on
+    // exactly the same beat as the body closing around it, at whatever speed/springiness is set.
+    property real springH: 0     // live body height
+    property real restH: 0       // closed body height the spring is heading to
+    property bool flyActive: false
+    property real flyStartH: 0
+    readonly property real fly: {
+        if (!flyActive) return 0.0
+        var span = flyStartH - restH
+        if (span <= 1) return 0.0
+        return Math.max(0.0, Math.min(1.0, (springH - restH) / span))
+    }
+    property real flyDX: 0
+    property real flyDY: 0
+    property real flyS: 1.0
+
+    function endFly() { flyActive = false }
+
+    function flyFrom(hero) {
+        if (!hero || !motionOn || (Backend.island.closedMode || "idle") !== "idle" || clockTime.length === 0) return
+        idleRow.forceLayout()
+        clockRow.forceLayout()
+        var h0 = hero.mapToItem(pill, 0, 0)
+        var h1 = hero.mapToItem(pill, 0, hero.height)
+        var t0 = timeText.mapToItem(pill, 0, 0)
+        var heroH = h1.y - h0.y
+        if (heroH <= 1 || timeText.height <= 1) return
+        // the Row's own entrance offset is part of t0; it fades out as the ears settle, close enough
+        flyS = heroH / timeText.height
+        flyDX = h0.x - t0.x
+        flyDY = h0.y - t0.y
+        // normalise against where the spring is right now (it may already have moved a frame)
+        flyStartH = springH
+        flyActive = flyStartH - restH > 1
+    }
+
+    // 2. Idle Clock + Date + Shelf Badge (`vIdle`)
+    Row {
+        id: idleRow
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: (1.0 - pill.earsSpread) * 4.0 * (1.0 - pill.fly)
+        spacing: 10
+        visible: pill.mode === "idle"
+        opacity: 0.35 + 0.65 * Math.max(pill.earsSpread, pill.fly)
+
+        Row {
+            id: clockRow
+            visible: pill.pillClock.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+
+            RollingText {
+                visible: pill.clockDate.length > 0
+                text: pill.clockDate
+                pixelSize: 13
+                weight: Font.DemiBold
+                color: Backend.theme.text || "#f5f5f7"
+                // the date has no counterpart on Home, so it holds back until the clock has mostly landed
+                opacity: 1.0 - pill.fly
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            RollingText {
+                id: timeText
+                visible: pill.clockTime.length > 0
+                text: pill.clockTime
+                pixelSize: 13
+                weight: Font.DemiBold
+                color: Backend.theme.text || "#f5f5f7"
+                anchors.verticalCenter: parent.verticalCenter
+                transform: [
+                    Scale {
+                        origin.x: 0
+                        origin.y: 0
+                        xScale: 1.0 + (pill.flyS - 1.0) * pill.fly
+                        yScale: 1.0 + (pill.flyS - 1.0) * pill.fly
+                    },
+                    Translate {
+                        x: pill.flyDX * pill.fly
+                        y: pill.flyDY * pill.fly
+                    }
+                ]
+            }
+        }
+
+        Row {
+            visible: (Backend.island.shelfCount || 0) > 0
+            spacing: 4
+            anchors.verticalCenter: parent.verticalCenter
+
+            FluentIcon {
+                glyph: "\uE8B7"
+                iconSize: 12
+                iconColor: Backend.theme.accent || "#0a84ff"
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Text {
+                text: (Backend.island.shelfCount || 0).toString()
+                font.family: Backend.theme.fontFamily || "Segoe UI"
+                font.pixelSize: 12
+                font.weight: Font.Bold
+                color: Backend.theme.accent || "#0a84ff"
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+
+    // 3. Single Live Activity: Music (`vMusic`)
+    Item {
+        anchors.fill: parent
+        visible: pill.mode === "media"
+
+        Rectangle {
+            id: artBox
+            x: 7 + (1.0 - pill.earsSpread) * 16.0
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(18, pill.pillH - 12)
+            height: width
+            radius: 6
+            color: Backend.theme.raised || "#17171b"
+            border.width: 1
+            border.color: "#1affffff"
+            clip: true
+
+            RoundedImage {
+                anchors.fill: parent
+                radius: 6
+                source: Backend.media.artUrl || ""
+                fillMode: Image.PreserveAspectCrop
+                visible: (Backend.media.artUrl || "").length > 0
+                cache: false
+            }
+            // hairline on top of the artwork so it sits crisply on the dark island
+            Rectangle {
+                anchors.fill: parent
+                radius: 6
+                color: "transparent"
+                border.width: 1
+                border.color: "#1fffffff"
+            }
+
+            FluentIcon {
+                anchors.centerIn: parent
+                visible: (Backend.media.artUrl || "").length === 0
+                glyph: "\uE8D6"
+                iconSize: 11
+                iconColor: Backend.theme.text2 || "#99f5f5f7"
+            }
+        }
+
+        EqualizerBars {
+            anchors.right: parent.right
+            anchors.rightMargin: 13 + (1.0 - pill.earsSpread) * 16.0
+            anchors.verticalCenter: parent.verticalCenter
+            barCount: 5
+            barWidth: 3
+            maxBarHeight: pill.pillH * 0.45
+            barColor: Backend.media.artColor || "#ffffff"
+            playing: Backend.media.playing || false
+            mode: Backend.media.waveformMode !== undefined ? Backend.media.waveformMode : 1
+        }
+    }
+
+    // 4. Single Live Activity: Timer (`vTimer`)
+    Item {
+        anchors.fill: parent
+        visible: pill.mode === "timer"
+
+        ProgressRing {
+            x: 10 + (1.0 - pill.earsSpread) * 14.0
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(16, pill.pillH - 14)
+            height: width
+            strokeWidth: 2.6
+            progress: Backend.timer.progress || 0
+            ringColor: Backend.theme.orange || "#ff9f0a"
+        }
+
+        RollingText {
+            anchors.right: parent.right
+            anchors.rightMargin: 14 + (1.0 - pill.earsSpread) * 14.0
+            anchors.verticalCenter: parent.verticalCenter
+            text: Backend.timer.remText || "0:00"
+            pixelSize: 14
+            weight: Font.DemiBold
+            direction: -1
+            duration: 320
+            color: (Backend.timer.paused || false)
+                ? (Backend.theme.text2 || "#99f5f5f7")
+                : (Backend.theme.orange || "#ff9f0a")
+        }
+    }
+
+    // 5. Dual Live Activity: Music + Timer (`vMusicTimer`)
+    Item {
+        anchors.fill: parent
+        visible: pill.mode === "dual"
+
+        Rectangle {
+            x: 7 + (1.0 - pill.earsSpread) * 16.0
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(18, pill.pillH - 12)
+            height: width
+            radius: 6
+            color: Backend.theme.raised || "#17171b"
+            border.width: 1
+            border.color: "#1affffff"
+            clip: true
+
+            RoundedImage {
+                anchors.fill: parent
+                radius: 6
+                source: Backend.media.artUrl || ""
+                fillMode: Image.PreserveAspectCrop
+                visible: (Backend.media.artUrl || "").length > 0
+                cache: false
+            }
+            // hairline on top of the artwork so it sits crisply on the dark island
+            Rectangle {
+                anchors.fill: parent
+                radius: 6
+                color: "transparent"
+                border.width: 1
+                border.color: "#1fffffff"
+            }
+
+            FluentIcon {
+                anchors.centerIn: parent
+                visible: (Backend.media.artUrl || "").length === 0
+                glyph: "\uE8D6"
+                iconSize: 11
+                iconColor: Backend.theme.text2 || "#99f5f5f7"
+            }
+        }
+
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: 13 + (1.0 - pill.earsSpread) * 16.0
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+
+            ProgressRing {
+                width: Math.max(15, pill.pillH - 16)
+                height: width
+                strokeWidth: 2.4
+                progress: Backend.timer.progress || 0
+                ringColor: Backend.theme.orange || "#ff9f0a"
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            RollingText {
+                text: Backend.timer.remText || "0:00"
+                pixelSize: 13
+                weight: Font.DemiBold
+                direction: -1
+                duration: 320
+                color: (Backend.timer.paused || false)
+                    ? (Backend.theme.text2 || "#99f5f5f7")
+                    : (Backend.theme.orange || "#ff9f0a")
+                anchors.verticalCenter: parent.verticalCenter
+            }
+        }
+    }
+}

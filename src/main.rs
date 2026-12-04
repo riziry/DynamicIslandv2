@@ -1,0 +1,113 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![allow(dead_code)]
+#![recursion_limit = "512"]
+
+mod ai;
+mod app_info;
+mod controller;
+mod dragdrop;
+mod games;
+mod gfx;
+mod installer;
+mod ipc;
+mod launcher;
+mod markdown;
+mod physics;
+mod qt;
+mod services;
+mod store;
+mod theme;
+mod updater;
+mod win_msg;
+
+use controller::AppController;
+use std::env;
+use std::thread;
+use std::time::Duration;
+use store::Store;
+use windows::core::w;
+use windows::Win32::Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS};
+use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
+use windows::Win32::System::Threading::CreateMutexW;
+
+fn main() {
+    let args: Vec<String> = env::args().skip(1).collect();
+
+    // 1. `--uninstall`
+    if args.iter().any(|a| a.eq_ignore_ascii_case("--uninstall")) {
+        installer::uninstall();
+        return;
+    }
+
+    // 1b. `--install [--desktop] [--no-startup]`: the setup wizard's Install step without the UI.
+    // Copies this build (exe + Qt runtime + fonts) to %LOCALAPPDATA%\Programs\DynamicIsland, adds the
+    // Start menu entry and "Apps & features" entry, and (unless --no-startup) points start-with-Windows
+    // at the installed copy, which also replaces an older build's start-up entry (same Run value).
+    if args.iter().any(|a| a.eq_ignore_ascii_case("--install")) {
+        let desktop = args.iter().any(|a| a.eq_ignore_ascii_case("--desktop"));
+        let startup = !args.iter().any(|a| a.eq_ignore_ascii_case("--no-startup"));
+        match installer::install(desktop) {
+            Ok(()) => {
+                if startup {
+                    store::set_startup(true, Some(&installer::installed_exe()));
+                }
+                app_info::log_write(&format!(
+                    "installed to {} (startup: {})",
+                    installer::install_dir().display(),
+                    startup
+                ));
+                std::process::exit(0);
+            }
+            Err(e) => {
+                app_info::log_write(&format!("install failed: {}", e));
+                std::process::exit(1);
+            }
+        }
+    }
+
+    // 2. `--ipc <cmd> [args...]`
+    if let Some(pos) = args.iter().position(|a| a.eq_ignore_ascii_case("--ipc")) {
+        let payload: Vec<String> = args[pos + 1..].to_vec();
+        if payload.is_empty() {
+            std::process::exit(1);
+        }
+        let ok = ipc::send(&payload);
+        std::process::exit(if ok { 0 } else { 1 });
+    }
+
+    let is_restart = args.iter().any(|a| a.eq_ignore_ascii_case("--restart"));
+    let silent = args.iter().any(|a| a.eq_ignore_ascii_case("--silent"));
+    if is_restart {
+        thread::sleep(Duration::from_millis(800));
+    }
+
+    // 3. Single-instance mutex (`DynIsland_SingleInstance`)
+    let mutex_handle = unsafe {
+        let h = CreateMutexW(None, true, w!("DynIsland_SingleInstance")).unwrap_or_default();
+        if GetLastError() == ERROR_ALREADY_EXISTS {
+            let _ = ipc::send(&["expand".to_string()]);
+            if !h.0.is_null() {
+                let _ = CloseHandle(h);
+            }
+            return;
+        }
+        h
+    };
+
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    }
+
+    let store = Store::load();
+    let renderer_mode = store.s.renderer;
+    let mut ctrl = AppController::new(store, silent);
+
+    let code = qt::run_qt_app(&mut ctrl, renderer_mode);
+
+    if !mutex_handle.0.is_null() {
+        unsafe {
+            let _ = CloseHandle(mutex_handle);
+        }
+    }
+    std::process::exit(code);
+}
