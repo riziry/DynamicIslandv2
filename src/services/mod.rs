@@ -151,8 +151,6 @@ pub enum AppEvent {
     UpdaterStateChanged,
     UpdaterAutoFound(String),
     UpdaterRestart,
-    /// A copied picture, decoded off the main thread for the clipboard history
-    ClipImageDecoded(crate::clipboard::ClipImage),
     WeatherLoaded {
         gen: u32,
         res: Result<crate::weather::WeatherNow, String>,

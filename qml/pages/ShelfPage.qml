@@ -94,7 +94,7 @@ Item {
                     Layout.fillWidth: true
                     text: shelfPage.clips.length === 0
                         ? "Nothing copied yet"
-                        : shelfPage.clips.length + (shelfPage.clips.length === 1 ? " copy" : " copies") + " · click to paste"
+                        : shelfPage.clips.length + (shelfPage.clips.length === 1 ? " copy" : " copies") + " · click to copy"
                     font.family: Backend.theme.fontFamily || "Segoe UI"
                     font.pixelSize: 11
                     color: Backend.theme.text2 || "#99f5f5f7"
@@ -602,7 +602,7 @@ Item {
                         }
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
-                            text: "Copy some text or a picture"
+                            text: "Copy some text"
                             font.family: Backend.theme.fontFamily || "Segoe UI"
                             font.pixelSize: 13
                             font.weight: Font.DemiBold
@@ -661,7 +661,10 @@ Item {
 
                     delegate: Rectangle {
                         id: clipCard
-                        readonly property bool isImage: model.kind === "image"
+                        // a password (marked private by the app that copied it): dots until the eye
+                        // is pressed; Rust only sends its text while revealed
+                        readonly property bool secret: model.secret || false
+                        readonly property bool shown: !secret || (model.revealed || false)
                         width: 150
                         height: 124
                         radius: 15
@@ -677,34 +680,45 @@ Item {
                         Behavior on color { ColorAnimation { duration: 130 } }
                         Behavior on border.color { ColorAnimation { duration: 130 } }
 
-                        // picture
-                        RoundedImage {
-                            visible: clipCard.isImage
-                            x: 6
-                            y: 6
-                            width: parent.width - 12
-                            height: parent.height - 32
-                            radius: 10
-                            source: model.imgUrl || ""
-                            fillMode: Image.PreserveAspectCrop
-                            cache: false
+                        // the text (a password: dots, or the password itself while revealed)
+                        Text {
+                            x: 11
+                            y: clipCard.secret ? 30 : 10
+                            width: parent.width - 22
+                            height: parent.height - (clipCard.secret ? 58 : 38)
+                            text: model.text || ""
+                            wrapMode: clipCard.shown ? Text.Wrap : Text.NoWrap
+                            elide: Text.ElideRight
+                            maximumLineCount: clipCard.secret ? 2 : 6
+                            lineHeight: 1.05
+                            font.family: clipCard.secret && clipCard.shown
+                                ? (Backend.theme.monoFontFamily || "JetBrainsMono Nerd Font")
+                                : (Backend.theme.fontFamily || "Segoe UI")
+                            font.pixelSize: clipCard.shown ? 11 : 15
+                            font.letterSpacing: clipCard.shown ? 0 : 1.5
+                            color: Backend.theme.text || "#f5f5f7"
                         }
 
-                        // text
-                        Text {
-                            visible: !clipCard.isImage
+                        // password badge
+                        Row {
+                            visible: clipCard.secret
                             x: 11
                             y: 10
-                            width: parent.width - 22
-                            height: parent.height - 38
-                            text: model.text || ""
-                            wrapMode: Text.Wrap
-                            elide: Text.ElideRight
-                            maximumLineCount: 6
-                            lineHeight: 1.05
-                            font.family: Backend.theme.fontFamily || "Segoe UI"
-                            font.pixelSize: 11
-                            color: Backend.theme.text || "#f5f5f7"
+                            spacing: 5
+                            FluentIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                glyph: "lock"
+                                iconSize: 11
+                                iconColor: Backend.theme.orange || "#ff9f0a"
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: clipCard.shown ? "Password · visible" : "Password"
+                                font.family: Backend.theme.fontFamily || "Segoe UI"
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                                color: Backend.theme.orange || "#ff9f0a"
+                            }
                         }
 
                         Row {
@@ -715,14 +729,14 @@ Item {
                             spacing: 6
                             FluentIcon {
                                 anchors.verticalCenter: parent.verticalCenter
-                                glyph: clipCard.isImage ? "walls" : "copy"
+                                glyph: "copy"
                                 iconSize: 10
-                                iconColor: Backend.theme.text3 || "#66f5f5f7"
+                                iconColor: clipCard.hot ? (Backend.theme.accent || "#0a84ff") : (Backend.theme.text3 || "#66f5f5f7")
                             }
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: clipCard.hot ? "Click to paste"
-                                    : ((model.info || "").length > 0 ? model.info + " · " + (model.ago || "") : (model.ago || ""))
+                                text: clipCard.hot ? "Click to copy"
+                                    : ((!clipCard.secret && (model.info || "").length > 0) ? model.info + " · " + (model.ago || "") : (model.ago || ""))
                                 font.family: Backend.theme.fontFamily || "Segoe UI"
                                 font.pixelSize: 10
                                 font.weight: clipCard.hot ? Font.DemiBold : Font.Normal
@@ -740,26 +754,40 @@ Item {
                                 dragged = false
                             }
                             onPositionChanged: function(mouse) {
-                                if ((mouse.buttons & Qt.LeftButton) && !dragged
+                                // drag out as a .txt file (never a password)
+                                if (!clipCard.secret && (mouse.buttons & Qt.LeftButton) && !dragged
                                         && (Math.abs(mouse.x - downPt.x) > 6 || Math.abs(mouse.y - downPt.y) > 6)) {
                                     dragged = true
                                     Backend.dispatch("clip:dragOut", model.id)
                                 }
                             }
                             onClicked: {
-                                if (!dragged) Backend.dispatch("clip:paste", model.id)
+                                if (!dragged) Backend.dispatch("clip:copy", model.id)
                             }
                         }
 
-                        // keep it on the Shelf (as a file) / forget it
+                        // show / hide a password · keep it on the Shelf as a file · forget it
                         Row {
-                            visible: clipCard.hot
+                            visible: clipCard.hot || clipCard.secret
                             anchors.right: parent.right
                             anchors.top: parent.top
                             anchors.margins: 4
                             spacing: 3
                             z: 3
                             IconButton {
+                                visible: clipCard.secret
+                                size: 20
+                                glyph: clipCard.shown ? "eye-off" : "eye"
+                                iconSize: 11
+                                normalBg: clipCard.shown ? (Backend.theme.orangeSoft || "#2eff9f0a") : (Backend.theme.surface || "#121216")
+                                iconColor: clipCard.shown ? (Backend.theme.orange || "#ff9f0a") : (Backend.theme.text2 || "#99f5f5f7")
+                                hoverBg: Backend.theme.orange || "#ff9f0a"
+                                hoverIconColor: "#000000"
+                                tooltipText: clipCard.shown ? "Hide" : "Show"
+                                onClicked: Backend.dispatch("clip:reveal", model.id)
+                            }
+                            IconButton {
+                                visible: !clipCard.secret && clipCard.hot
                                 size: 20
                                 glyph: "pin"
                                 iconSize: 9
@@ -770,6 +798,7 @@ Item {
                                 onClicked: Backend.dispatch("clip:toShelf", model.id)
                             }
                             IconButton {
+                                visible: clipCard.hot
                                 size: 20
                                 glyph: "close"
                                 iconSize: 9

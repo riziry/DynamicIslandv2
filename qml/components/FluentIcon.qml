@@ -92,6 +92,13 @@ Item {
         // System OSD & Hardware Events
         case "\uE706": case "sun":
             return { d: "M16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12ZM12 2.5V5M12 19V21.5M4.9 4.9L6.7 6.7M17.3 17.3L19.1 19.1M2.5 12H5M19 12H21.5M4.9 19.1L6.7 17.3M17.3 6.7L19.1 4.9", filled: false }
+        // Passwords in the clipboard history
+        case "lock":
+            return { d: "M6 10.5H18A1.5 1.5 0 0 1 19.5 12V19.5A1.5 1.5 0 0 1 18 21H6A1.5 1.5 0 0 1 4.5 19.5V12A1.5 1.5 0 0 1 6 10.5ZM8 10.5V7.5A4 4 0 0 1 16 7.5V10.5M12 14.5V17", filled: false }
+        case "eye":
+            return { d: "M2.5 12C4.5 7.8 8 5.5 12 5.5C16 5.5 19.5 7.8 21.5 12C19.5 16.2 16 18.5 12 18.5C8 18.5 4.5 16.2 2.5 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12Z", filled: false }
+        case "eye-off":
+            return { d: "M3 3L21 21M10.6 5.6A9.6 9.6 0 0 1 12 5.5C16 5.5 19.5 7.8 21.5 12C20.9 13.3 20.1 14.4 19.2 15.4M16.2 17.4C14.9 18.1 13.5 18.5 12 18.5C8 18.5 4.5 16.2 2.5 12C3.4 10.1 4.7 8.5 6.2 7.3M9.9 9.9A3 3 0 0 0 14.1 14.1", filled: false }
         // Weather (Home)
         case "cloud":
             return { d: "M7 18.5H17.5A4 4 0 0 0 17.9 10.5A6 6 0 0 0 6.3 11.6A3.5 3.5 0 0 0 7 18.5Z", filled: false }

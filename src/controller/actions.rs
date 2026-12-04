@@ -1007,11 +1007,15 @@ impl AppController {
             // Clipboard history (launcher): paste an entry, forget one, forget all
             // Clipboard history (Shelf page). Entries are addressed by id: indices shift with
             // every copy.
-            "clip:paste" => {
+            "clip:copy" => {
                 let id = val_i64(&payload, -1) as u64;
-                if let Some(e) = self.clips.by_id(id) {
-                    let data = e.data.clone();
-                    self.paste_clip(data);
+                self.copy_clip(id);
+            }
+            // a password's eye: show / hide it (all hidden again when the island closes)
+            "clip:reveal" => {
+                let id = val_i64(&payload, -1) as u64;
+                if self.clips.toggle_reveal(id) {
+                    self.publish_shelf();
                 }
             }
             "clip:remove" => {
@@ -1024,7 +1028,7 @@ impl AppController {
                 self.clips.clear();
                 self.publish_shelf();
             }
-            // keep it: a .png / .txt file on the Shelf (saved in the data folder)
+            // keep it: a .txt file on the Shelf (saved in the data folder). Never a password.
             "clip:toShelf" => {
                 let id = val_i64(&payload, -1) as u64;
                 let max = self.store.s.shelf_max.max(1) as usize;
@@ -1041,7 +1045,7 @@ impl AppController {
                     self.push_island();
                 }
             }
-            // drag a clip out as a file (pictures as PNG, text as .txt) into any app or folder
+            // drag a clip out as a .txt file into any app or folder. Never a password.
             "clip:dragOut" => {
                 let id = val_i64(&payload, -1) as u64;
                 let dir = std::env::temp_dir().join("DynamicIsland clips");
@@ -1695,29 +1699,47 @@ impl AppController {
         self.push_windows();
     }
 
-    /// Puts a clip back on the clipboard and pastes it into the app the island was opened over: the
-    /// island closes (handing focus back to that app), then Ctrl+V goes to it. If focus didn't get
-    /// back there (or there was no app), the text simply stays on the clipboard.
-    pub fn paste_clip(&mut self, data: crate::clipboard::ClipData) {
-        self.suppress_clip_until = Instant::now() + Duration::from_millis(1200);
-        crate::clipboard::write(&data);
-        let target = self.prev_foreground.0 as isize;
-        let island = self.island_hwnd.0 as isize;
-        self.collapse();
-        if target == 0 || target == island {
+    /// Copies a history entry again; the user pastes it where they like. The island closes, which
+    /// hands focus back to the app it was opened over (so Ctrl+V works right away), and says what
+    /// was copied (dots for a password).
+    pub fn copy_clip(&mut self, id: u64) {
+        let Some(e) = self.clips.by_id(id) else {
             return;
+        };
+        let (text, secret) = (e.text.clone(), e.secret);
+        // our own write: no second "Copied" note from the clipboard listener
+        self.suppress_clip_until = Instant::now() + Duration::from_millis(1200);
+        crate::clipboard::write(&text, secret);
+        // it's the newest copy now
+        if self.clips.push(text.clone(), secret, chrono::Local::now()) {
+            self.publish_shelf();
         }
-        thread::spawn(move || {
-            use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
-            // give the focus switch a moment to land
-            for _ in 0..8 {
-                thread::sleep(Duration::from_millis(40));
-                if unsafe { GetForegroundWindow() }.0 as isize == target {
-                    thread::sleep(Duration::from_millis(30));
-                    crate::clipboard::send_paste();
-                    return;
-                }
-            }
+        self.collapse();
+        let acc = self.tokens().accent.to_qml();
+        self.post_toast(ToastEvent {
+            key: "clip".into(),
+            kind: "system".into(),
+            priority: PRI_NOTIFICATION,
+            queueable: false,
+            duration_ms: 1800,
+            glyph: "\u{E8C8}".into(),
+            accent: acc,
+            title: if secret { "Password copied".into() } else { "Copied from history".into() },
+            subtitle: if secret {
+                format!("{}  ·  hidden", crate::clipboard::MASK)
+            } else {
+                crate::clipboard::summary(&text, false, 48)
+            },
+            body: String::new(),
+            app_name: String::new(),
+            value: 0.0,
+            value_text: String::new(),
+            interactive_slider: String::new(),
+            icon_url: String::new(),
+            count: 1,
+            started_at: Instant::now(),
+            remain_ms: 1800,
+            click_action: ToastAction::None,
         });
     }
 
@@ -2582,13 +2604,13 @@ fn copy_utf16_clipboard(text: &str) {
     }
 }
 
-/// Writes a clipboard-history entry to a file in `dir` ("Clipboard 2026-12-05 19.42.07.png" or
-/// ".txt"), for the Shelf or a drag-out. Returns its path.
+/// Writes a clipboard-history entry to "Clipboard 2026-12-05 19.42.07.txt" in `dir`, for the Shelf
+/// or a drag-out. Returns its path. Never for a password: those stay off the disk.
 fn clip_to_file(e: &crate::clipboard::ClipEntry, dir: &Path) -> Option<String> {
-    let (bytes, ext) = match e.image() {
-        Some(img) => (crate::clipboard::image_png(img)?, "png"),
-        None => (e.text()?.replace('\n', "\r\n").into_bytes(), "txt"),
-    };
+    if e.secret {
+        return None;
+    }
+    let (bytes, ext) = (e.text.replace('\n', "\r\n").into_bytes(), "txt");
     std::fs::create_dir_all(dir).ok()?;
     let stem = format!("Clipboard {}", e.at.format("%Y-%m-%d %H.%M.%S"));
     let mut path = dir.join(format!("{}.{}", stem, ext));

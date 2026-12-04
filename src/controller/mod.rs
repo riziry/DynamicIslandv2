@@ -333,8 +333,6 @@ pub struct AppController {
     pub launcher_results: Vec<LaunchResult>,
     /// Recent text copies, newest first (memory only; the launcher shows and pastes them)
     pub clips: crate::clipboard::ClipHistory,
-    /// clip ids whose thumbnails are registered with the image provider ("clip/<id>/t")
-    pub clip_img_ids: std::collections::HashSet<u64>,
     /// the Shelf slice's file part, rebuilt only when the files change (thumbnails are slow)
     pub shelf_files: Value,
     pub wall: WallpaperState,
@@ -457,7 +455,6 @@ impl AppController {
             launcher_sel: 0,
             launcher_results: Vec::new(),
             clips: crate::clipboard::ClipHistory::new(),
-            clip_img_ids: std::collections::HashSet::new(),
             shelf_files: json!({}),
             wall: WallpaperState {
                 tab: "local".to_string(),
@@ -1722,49 +1719,27 @@ impl AppController {
     pub fn publish_shelf(&mut self) {
         let now_l = Local::now();
         let on = self.store.s.clip_history;
-
-        // thumbnails for the pictures in the history; drop the ones that left it
-        let live: std::collections::HashSet<u64> = self
-            .clips
-            .iter()
-            .filter(|e| e.image().is_some())
-            .map(|e| e.id)
-            .collect();
-        for gone in self.clip_img_ids.difference(&live).copied().collect::<Vec<_>>() {
-            qt::remove_images_with_prefix(&format!("clip/{}/", gone));
-            self.clip_img_ids.remove(&gone);
-        }
-        for e in self.clips.iter() {
-            if let Some(img) = e.image() {
-                if self.clip_img_ids.insert(e.id) {
-                    qt::set_image(format!("clip/{}/t", e.id), Arc::clone(&img.thumb));
-                }
-            }
-        }
-
         let clips: Vec<Value> = if on {
             self.clips
                 .iter()
-                .map(|e| match e.image() {
-                    Some(img) => json!({
+                .map(|e| {
+                    let lines = e.line_count();
+                    json!({
                         "key": format!("c{}", e.id),
                         "id": e.id,
-                        "kind": "image",
-                        "imgUrl": format!("image://di/clip/{}/t", e.id),
-                        "info": format!("{} × {}", img.width, img.height),
+                        // a hidden secret's text never leaves Rust: dots until revealed
+                        "text": e.preview(220, 7),
+                        "secret": e.secret,
+                        "revealed": e.revealed,
+                        "info": if lines > 1 && (!e.secret || e.revealed) {
+                            format!("{} lines", lines)
+                        } else if e.secret {
+                            "Password".to_string()
+                        } else {
+                            String::new()
+                        },
                         "ago": e.ago(now_l),
-                    }),
-                    None => {
-                        let lines = e.line_count();
-                        json!({
-                            "key": format!("c{}", e.id),
-                            "id": e.id,
-                            "kind": "text",
-                            "text": e.preview(220, 7),
-                            "info": if lines > 1 { format!("{} lines", lines) } else { String::new() },
-                            "ago": e.ago(now_l),
-                        })
-                    }
+                    })
                 })
                 .collect()
         } else {
@@ -2539,6 +2514,10 @@ impl AppController {
         if self.current_page == "games" {
             self.games.on_page_hidden();
         }
+        // a password the user revealed goes back to dots once the island closes
+        if self.clips.hide_all() {
+            self.publish_shelf();
+        }
         self.expanded = false;
         self.pinned = false;
         self.overlay.clear();
@@ -2832,36 +2811,15 @@ impl AppController {
                 }
             }
             AppEvent::ClipboardUpdated => {
-                // history first: it keeps everything (including our own pastes, which move the
-                // entry back to the front), whatever the "Copied" event setting
+                // read once: the history and the "Copied" notification both use it
+                let copied = crate::clipboard::read_text();
+                // history first, whatever the notification setting. A password (marked private by
+                // the app that copied it) is kept too, but only ever shown as dots until revealed.
                 if self.store.s.clip_history {
-                    use crate::clipboard::{decode_image, hash_bytes, read_raw, RawClip};
-                    match read_raw() {
-                        Some(RawClip::Text(text)) => {
-                            if self.clips.push_text(text, Local::now()) {
-                                self.publish_shelf();
-                            }
+                    if let Some((text, secret)) = &copied {
+                        if self.clips.push(text.clone(), *secret, Local::now()) {
+                            self.publish_shelf();
                         }
-                        Some(RawClip::Image { dib, png }) => {
-                            let hash = hash_bytes(&dib);
-                            match self.clips.touch_image(hash, Local::now()) {
-                                Some(changed) => {
-                                    if changed {
-                                        self.publish_shelf();
-                                    }
-                                }
-                                None => {
-                                    // new picture: decode and shrink it off the main thread
-                                    let sink = self.sink.clone();
-                                    thread::spawn(move || {
-                                        if let Some(img) = decode_image(dib, png, hash) {
-                                            sink.send(AppEvent::ClipImageDecoded(img));
-                                        }
-                                    });
-                                }
-                            }
-                        }
-                        None => {}
                     }
                 }
                 if self.store.s.ev_clipboard
@@ -2870,7 +2828,18 @@ impl AppController {
                         >= Duration::from_millis(160)
                 {
                     self.last_clip_at = now;
-                    if let Some(sub) = read_clipboard_summary() {
+                    let shown = match &copied {
+                        Some((_, true)) => Some((
+                            "Password copied".to_string(),
+                            format!("{}  ·  hidden", crate::clipboard::MASK),
+                        )),
+                        Some((text, false)) => Some((
+                            "Copied".to_string(),
+                            crate::clipboard::summary(text, false, 48),
+                        )),
+                        None => read_clipboard_summary().map(|s| ("Copied".to_string(), s)),
+                    };
+                    if let Some((title, sub)) = shown {
                         let acc = self.tokens().accent.to_qml();
                         self.post_toast(ToastEvent {
                             key: "clip".into(),
@@ -2880,7 +2849,7 @@ impl AppController {
                             duration_ms: 1800,
                             glyph: "\u{E8C8}".into(),
                             accent: acc,
-                            title: "Copied".into(),
+                            title,
                             subtitle: sub,
                             body: String::new(),
                             app_name: String::new(),
@@ -3559,11 +3528,6 @@ impl AppController {
             }
             AppEvent::UpdaterRestart => {
                 self.restart_app();
-            }
-            AppEvent::ClipImageDecoded(img) => {
-                if self.store.s.clip_history && self.clips.push_image(img, Local::now()) {
-                    self.publish_shelf();
-                }
             }
             AppEvent::WeatherLoaded { gen, res } => {
                 if gen != self.weather_gen {
