@@ -11,7 +11,7 @@
 ![Qt 6](https://img.shields.io/badge/UI-Qt%206%20Quick-41CD52?logo=qt)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[**Download**](https://github.com/riziry/DynamicIslandv2/releases/latest) · [What's new in v2](#v2-a-rust-rewrite) · [Build from source](#building-from-source)
+[**Download**](https://github.com/riziry/DynamicIslandv2/releases/latest) · [What's new in v2](#v2-a-rust-rewrite) · [Changelog](CHANGELOG.md) · [Build from source](#building-from-source)
 
 <br>
 
