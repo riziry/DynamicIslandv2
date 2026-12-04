@@ -159,7 +159,7 @@ dependencies = [
 
 [[package]]
 name = "dynamic-island"
-version = "2.1.0"
+version = "2.3.5"
 dependencies = [
  "base64",
  "chrono",
