@@ -72,6 +72,64 @@ The first release of v2: [Dynamic Island v1](https://github.com/riziry/DynamicIs
 - Updates now come from this repository's releases ([riziry/DynamicIslandv2](https://github.com/riziry/DynamicIslandv2/releases)). v1 won't offer v2 as an update.
 - The download is self-contained (it includes the Qt 6 runtime) instead of a single `.exe` that relied on .NET Framework.
 
+---
+
+## v1 (C# / WPF)
+
+Dynamic Island v1 is the original app: native WPF, a single `.exe` that runs on the .NET Framework built into Windows. It lives in its own repository, [riziry/DynamicIsland](https://github.com/riziry/DynamicIsland), and is no longer developed; v2 replaces it and reads the same settings, to-dos and chats. Its releases are listed here for the full history.
+
+### [1.2.0] - 2026-11-26
+
+#### Added
+
+- **Images in AI chat.** Attach photos to a message by dropping them on the open chat or pasting them from the clipboard; they show as thumbnails above the message box. Photos dropped on the open AI page become attachments instead of Shelf items.
+- **Content motion.** Content glides out from the centre with the pill, and rows cascade in as the island opens. Toggle it with *Content motion* in Settings.
+- **Blocks: swap with Next.** Trade the falling block for the next one, once per block (the Next preview dims once the swap is used).
+- `--ipc show <page>` opens the island without taking keyboard focus (for screenshots while the PC is in use).
+
+#### Changed
+
+- Scrolling areas and panels lay out better on the pages.
+
+### [1.1.0] - 2026-11-20
+
+#### Added
+
+- **Linux-style Win keys** (Settings → Shortcuts, off by default): Win+1…9 switch workspaces (virtual desktops, created on demand), Win+Shift+1…9 send the window there, Win+Enter opens a terminal, Win+F files, Win+B the browser, Win+Q closes the window, and Win+Space or Win+/ opens the launcher. The terminal, file manager and browser can be changed, and *Follow the moved window* switches along with it. Nothing in Windows is changed: turning it off gives the keys straight back.
+- Search in Settings (Ctrl+F).
+- An *Open on GitHub* card in Settings → About.
+- A new app icon: a dark rounded tile with the island pill and a green "live" dot.
+
+#### Changed
+
+- The Settings window has a frosted-glass look: translucent tints over the acrylic backdrop.
+
+#### Fixed
+
+- Some app icons (Firefox's, for one) came out upside down.
+
+### [1.0.1] - 2026-11-19
+
+#### Added
+
+- **Self-updater.** Settings → About shows the version and checks this app's GitHub releases; *Update* downloads the new version and restarts. A check also runs at start (it can be turned off), and a new version is announced on the island once.
+- After an update, the island says *Updated to v…* (or that the update didn't apply).
+- `--ipc update [check|install]` and `--ipc quit` for scripts.
+
+### [1.0.0] - 2026-11-19
+
+The first release.
+
+- **On the closed island:** live activities (the playing song with artwork and an animated waveform, a running timer, or both), an idle clock and date, system events (volume and brightness with a draggable bar, charging and battery, Wi-Fi / Ethernet, Bluetooth, displays, microphone mute, clipboard copies, track changes), notifications from other apps (grouped per app, click to bring the app forward), Do not disturb with a summary afterwards, and smart visibility (a tiny tab over fullscreen video and games, or when a window sits under the island).
+- **Pages:** Home, Media, AI chat (Claude, Gemini or GPT, through the official CLIs or an API key, with Markdown replies), Timer, To-do, Shelf, System, and Games (Blocks, Sudoku, Mines, Merge). Choose which pages show and in what order.
+- **Launcher** (Alt+Space): apps, a calculator, websites, and web search with `?term`.
+- **Wallpaper picker:** your local folder, plus Wallhaven, Konachan, Unsplash and Bing's images of the day, with Wallhaven filters and four fit modes.
+- **Also:** Caffeine, a dozen themes (or one from your wallpaper, or your own colours), the bundled Inter and JetBrainsMono Nerd Font, spring animations with adjustable speed, global hotkeys, a setup wizard that can install the app for your user (Start menu, *Start with Windows*, Apps & features), an uninstaller, and a hidden easter egg in Settings.
+
 [2.3.5]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.3.5
 [2.1.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.1.0
 [2.0.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.0.0
+[1.2.0]: https://github.com/riziry/DynamicIsland/releases/tag/v1.2.0
+[1.1.0]: https://github.com/riziry/DynamicIsland/releases/tag/v1.1.0
+[1.0.1]: https://github.com/riziry/DynamicIsland/releases/tag/v1.0.1
+[1.0.0]: https://github.com/riziry/DynamicIsland/releases/tag/v1.0.0
