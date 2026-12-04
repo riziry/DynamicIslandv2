@@ -83,8 +83,8 @@ class IslandBridge : public QObject {
     Q_PROPERTY(QVariantMap wallpapers READ wallpapers NOTIFY wallpapersChanged)
     Q_PROPERTY(QVariantMap windows READ windows NOTIFY windowsChanged)
     Q_PROPERTY(bool cursorInside READ cursorInside NOTIFY cursorInsideChanged)
-    // over the clock bubble beside the music pill (a hover zone of its own: it opens Home)
-    Q_PROPERTY(bool cursorInsideBubble READ cursorInsideBubble NOTIFY cursorInsideBubbleChanged)
+    // which bubble beside the pill the cursor is on (0 clock, right · 1 timer, left), or -1
+    Q_PROPERTY(int cursorBubble READ cursorBubble NOTIFY cursorBubbleChanged)
     // Live audio spectrum for the equalizer bars (posted from the visualizer thread)
     Q_PROPERTY(QVariantList vizLevels READ vizLevels NOTIFY vizChanged)
     Q_PROPERTY(bool vizLive READ vizLive NOTIFY vizChanged)
@@ -108,7 +108,7 @@ public:
     QVariantMap wallpapers() const { return m_wallpapers; }
     QVariantMap windows() const { return m_windows; }
     bool cursorInside() const { return m_cursorInside; }
-    bool cursorInsideBubble() const { return m_cursorInsideBubble; }
+    int cursorBubble() const { return m_cursorBubble; }
     QVariantList vizLevels() const { return m_vizLevels; }
     bool vizLive() const { return m_vizLive; }
     void setViz(const QVariantList& levels, bool live);
@@ -133,9 +133,9 @@ public:
     // edges are outer edges (no other monitor beyond them at that height).
     Q_INVOKABLE QVariantMap screenInfoAt(double x, double y) const;
     Q_INVOKABLE void setIslandInteractiveRect(double x, double y, double w, double h);
-    // The clock bubble beside the music pill: also solid to the mouse, reported as its own hover zone.
+    // The bubbles beside the pill (0 clock, 1 timer): also solid to the mouse, each its own hover zone.
     // An empty rect (w or h 0) means no bubble.
-    Q_INVOKABLE void setIslandBubbleRect(double x, double y, double w, double h);
+    Q_INVOKABLE void setIslandBubbleRect(int index, double x, double y, double w, double h);
     Q_INVOKABLE void setKeyboardFocusAllowed(bool allow, bool activateNow = false);
     Q_INVOKABLE void startWindowDrag(QQuickWindow* win);
     Q_INVOKABLE void openContextMenu();
@@ -172,7 +172,7 @@ signals:
     void wallpapersChanged();
     void windowsChanged();
     void cursorInsideChanged();
-    void cursorInsideBubbleChanged();
+    void cursorBubbleChanged();
     void vizChanged();
 
     void partyTriggered(int seed);
@@ -209,8 +209,8 @@ private:
     QRectF m_graceRect;
     bool m_hasGraceRect = false;
     bool m_cursorInside = false;
-    QRectF m_bubbleRect;
-    bool m_cursorInsideBubble = false;
+    QRectF m_bubbleRects[2];
+    int m_cursorBubble = -1;
     bool m_isClickThrough = false;
     bool m_focusAllowed = false;
 

@@ -823,24 +823,28 @@ impl AppController {
             "mini"
         } else if self.active_toast.is_some() {
             "event"
-        } else if self.timer.running && music_on {
-            "dual"
+        } else if music_on {
+            // music keeps the pill even while a timer runs: the timer moves to a bubble on the left
+            "media"
         } else if self.timer.running {
             "timer"
-        } else if music_on {
-            "media"
         } else if !s.show_when_idle {
             "empty"
         } else {
             "idle"
         };
 
-        // While music has the pill, the clock and date don't vanish: they move to a small round
-        // bubble beside it (hours over minutes; the date shows when it's hovered, which then opens
-        // Home). Parts sent separately so the bubble can stack them. No seconds, no AM/PM.
+        // While an activity (music, a timer) has the pill, the clock and date don't vanish: they move
+        // to a small round bubble on its right (hours over minutes; hovered, it shows the date).
+        // Parts sent separately so the bubble can stack them. No seconds, no AM/PM.
         let clock_bubble = s.clock_bubble
-            && closed_mode == "media"
+            && matches!(closed_mode, "media" | "timer")
             && (s.idle_clock || s.idle_date)
+            && !self.expanded
+            && self.overlay.is_empty();
+        // A timer running under music: its own bubble, on the pill's left
+        let timer_bubble = self.timer.running
+            && closed_mode == "media"
             && !self.expanded
             && self.overlay.is_empty();
         let (bubble_hour, bubble_minute) = if s.idle_clock {
@@ -908,7 +912,7 @@ impl AppController {
                     (idle_w, ph)
                 }
             }
-            "dual" | "media" => (act_w, ph),
+            "media" => (act_w, ph),
             "timer" => ((act_w * 0.78).round(), ph),
             "empty" => (60.0, 6.0),
             _ => {
@@ -1212,6 +1216,7 @@ impl AppController {
                 "miniPeek": self.mini_peek,
                 "pillClock": pill_clock,
                 "clockBubble": clock_bubble,
+                "timerBubble": timer_bubble,
                 "bubbleHour": bubble_hour,
                 "bubbleMinute": bubble_minute,
                 "bubbleWeekday": bubble_weekday,
@@ -1379,12 +1384,21 @@ impl AppController {
         } else {
             0.0
         };
+        // just the time, for the timer bubble's hover capsule ("Ends" / "18:45")
+        let ends_clock = if self.timer.running && !self.timer.paused {
+            (Local::now() + chrono::Duration::seconds(self.timer.rem_secs.ceil() as i64))
+                .format("%H:%M")
+                .to_string()
+        } else {
+            String::new()
+        };
 
         qt::set_slice(
             SliceId::Timer,
             &json!({
                 "running": self.timer.running,
                 "paused": self.timer.paused,
+                "endsClock": ends_clock,
                 "setupMins": self.timer.setup_mins,
                 "setupText": fmt_seconds(setup_secs),
                 "setupEnds": setup_ends,

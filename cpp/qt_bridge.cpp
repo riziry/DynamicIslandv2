@@ -361,12 +361,15 @@ void IslandBridge::setIslandInteractiveRect(double x, double y, double w, double
     onHitTestTick();
 }
 
-void IslandBridge::setIslandBubbleRect(double x, double y, double w, double h) {
-    const QRectF next = (w > 0.5 && h > 0.5) ? QRectF(x, y, w, h) : QRectF();
-    if (next == m_bubbleRect) {
+void IslandBridge::setIslandBubbleRect(int index, double x, double y, double w, double h) {
+    if (index < 0 || index > 1) {
         return;
     }
-    m_bubbleRect = next;
+    const QRectF next = (w > 0.5 && h > 0.5) ? QRectF(x, y, w, h) : QRectF();
+    if (next == m_bubbleRects[index]) {
+        return;
+    }
+    m_bubbleRects[index] = next;
     onHitTestTick();
 }
 
@@ -428,9 +431,9 @@ void IslandBridge::onHitTestTick() {
             m_cursorInside = false;
             emit cursorInsideChanged();
         }
-        if (m_cursorInsideBubble) {
-            m_cursorInsideBubble = false;
-            emit cursorInsideBubbleChanged();
+        if (m_cursorBubble != -1) {
+            m_cursorBubble = -1;
+            emit cursorBubbleChanged();
         }
         return;
     }
@@ -460,9 +463,16 @@ void IslandBridge::onHitTestTick() {
         return pt.x >= rx && pt.x <= rx + rw && pt.y >= ry && pt.y <= ry + rh;
     };
 
-    // The clock bubble beside the music pill is its own hover zone (it opens Home rather than the
-    // default page). Where the island's hover padding reaches over it, the bubble wins.
-    const bool insideBubble = !m_bubbleRect.isEmpty() && pointInLogical(m_bubbleRect, 3.0, 3.0, 3.0);
+    // The bubbles beside the pill (clock, timer) are hover zones of their own: hovering one stretches
+    // it, it never opens the island. Where the island's hover padding reaches over one, the bubble wins.
+    int hitBubble = -1;
+    for (int i = 0; i < 2; ++i) {
+        if (!m_bubbleRects[i].isEmpty() && pointInLogical(m_bubbleRects[i], 3.0, 3.0, 3.0)) {
+            hitBubble = i;
+            break;
+        }
+    }
+    const bool insideBubble = hitBubble >= 0;
     bool inside = !insideBubble && pointInLogical(m_interactiveRect, 6.0, 10.0, 8.0);
     // Poll fast only while the cursor is on or near the island; far away a slower poll is plenty
     // (the near band switches back to 25 ms long before the pointer can reach the island).
@@ -479,9 +489,9 @@ void IslandBridge::onHitTestTick() {
         m_cursorInside = inside;
         emit cursorInsideChanged();
     }
-    if (insideBubble != m_cursorInsideBubble) {
-        m_cursorInsideBubble = insideBubble;
-        emit cursorInsideBubbleChanged();
+    if (hitBubble != m_cursorBubble) {
+        m_cursorBubble = hitBubble;
+        emit cursorBubbleChanged();
     }
 
     const bool mouseHeld = ((GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0)

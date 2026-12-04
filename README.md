@@ -84,7 +84,7 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 ## Features
 
 ### On the closed island
-- **Live activities**: the playing song (artwork and a waveform that moves with the music), a running timer, or both at once. When nothing is going on, an idle clock and date. While music plays, the clock splits off into a round bubble beside the island (hours over minutes). Hover it to see the date; click it to open Home.
+- **Live activities**: the playing song (artwork and a waveform that moves with the music), a running timer, or both at once. When nothing is going on, an idle clock and date. While music or a timer has the island, the clock splits off into a round bubble on its right (hours over minutes); hover it to see the date, click it to open Home. A timer running under music gets its own bubble on the left, with its ring and the time left; hover it to see when it ends, click it to open the timer.
 - **System events**: volume and brightness (drag the bar to change them), charging and battery levels, Wi-Fi/Ethernet, Bluetooth devices, displays, microphone mute, clipboard copies and track changes.
 - **Notifications from other apps**: WhatsApp, Discord, browsers, mail, or anything else that shows a Windows notification. You get the app icon, the sender and two lines of the message. Several messages from the same app are grouped on one card with a counter. Click a card to bring the app forward.
 - **Do not disturb**: holds app notifications and gives you a summary when you turn it off.
