@@ -2245,10 +2245,13 @@ impl AppController {
                     }
                 }
                 _ => {
-                    if self.timer.running {
-                        "timer".to_string()
-                    } else if self.media.playing && self.media.has_session {
+                    // The page of whatever has the pill, by the pill's own rule: music while it
+                    // plays (a running timer then waits in its bubble, which opens the timer
+                    // itself), else a running timer.
+                    if self.music_active_on_pill(Instant::now()) {
                         "media".to_string()
+                    } else if self.timer.running {
+                        "timer".to_string()
                     } else {
                         "home".to_string()
                     }
