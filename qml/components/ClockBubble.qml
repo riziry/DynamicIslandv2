@@ -20,7 +20,7 @@ LiquidBubble {
             Column {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: 0.5
-                spacing: -Math.round(cb.h * 0.13)
+                spacing: -Math.round(cb.h * 0.1)
 
                 RollingText {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -29,11 +29,12 @@ LiquidBubble {
                     weight: Font.Bold
                     color: Backend.theme.text || "#f5f5f7"
                 }
+                // minutes a step smaller than the hour, so the hour leads
                 RollingText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: cb.hasTime ? cb.minute : cb.day.split(" ")[0]
-                    pixelSize: Math.round(cb.h * (cb.hasTime ? 0.385 : 0.36))
-                    weight: Font.Bold
+                    pixelSize: Math.round(cb.h * (cb.hasTime ? 0.31 : 0.36))
+                    weight: cb.hasTime ? Font.DemiBold : Font.Bold
                     color: cb.hasTime ? (Backend.theme.text2 || "#99f5f5f7") : (Backend.theme.text || "#f5f5f7")
                 }
             }

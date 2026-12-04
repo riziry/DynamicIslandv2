@@ -29,13 +29,14 @@ LiquidBubble {
             Column {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: 0.5
-                spacing: -Math.round(tb.h * 0.14)
+                spacing: -Math.round(tb.h * 0.12)
 
-                // a countdown: digits drop in, but +1 min rolls them back up
+                // a countdown: digits drop in, but +1 min rolls them back up. The lower line is a step
+                // smaller, like the clock bubble's minutes.
                 RollingText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: tb.upper
-                    pixelSize: Math.round(tb.h * 0.32)
+                    pixelSize: Math.round(tb.h * 0.34)
                     weight: Font.Bold
                     direction: -1
                     autoDirection: true
@@ -45,8 +46,8 @@ LiquidBubble {
                 RollingText {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: tb.lower
-                    pixelSize: Math.round(tb.h * 0.32)
-                    weight: Font.Bold
+                    pixelSize: Math.round(tb.h * 0.28)
+                    weight: Font.DemiBold
                     direction: -1
                     autoDirection: true
                     duration: 320

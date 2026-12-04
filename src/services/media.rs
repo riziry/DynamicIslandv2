@@ -485,7 +485,8 @@ fn demo_media_enabled() -> bool {
 }
 
 /// A fictional track that keeps playing, with generated artwork (a sunset-like gradient).
-/// `DI_DEMO_MEDIA=none`: nothing playing at all.
+/// `DI_DEMO_MEDIA=none`: nothing playing at all. `DI_DEMO_MEDIA_PAUSE=<file>`: the track is paused
+/// while that file exists (to shoot what happens when the music stops).
 fn run_demo_media(sink: &EventSink) {
     if std::env::var("DI_DEMO_MEDIA").map(|v| v.eq_ignore_ascii_case("none")).unwrap_or(false) {
         sink.send(AppEvent::MediaUpdated(MediaSnapshot::default()));
@@ -497,15 +498,17 @@ fn run_demo_media(sink: &EventSink) {
     let art_color = art.as_ref().map(|a| a.art_accent()).unwrap_or(Color::WHITE);
     let ambient = art.as_ref().map(|a| Arc::new(a.blurred(18)));
     let art = art.map(Arc::new);
+    let pause_marker = std::env::var_os("DI_DEMO_MEDIA_PAUSE").map(std::path::PathBuf::from);
     let started = Instant::now();
     let duration = 214.0;
     loop {
         let position = (63.0 + started.elapsed().as_secs_f64()) % duration;
+        let playing = !pause_marker.as_ref().is_some_and(|p| p.exists());
         sink.send(AppEvent::MediaUpdated(MediaSnapshot {
             has_session: true,
             session_count: 1,
             has_media: true,
-            playing: true,
+            playing,
             title: "Midnight Avenue".to_string(),
             artist: "Neon Harbor".to_string(),
             source_name: "Spotify".to_string(),
