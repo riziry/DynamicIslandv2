@@ -210,7 +210,8 @@ fn check_github_latest() -> Result<(String, String, String, String), String> {
     {
         Ok(r) => r,
         Err(ureq::Error::Status(404, _)) => {
-            return Err("No published release found on GitHub yet.".to_string())
+            // (also what a repository that isn't public yet answers)
+            return Err(format!("No release published on github.com/{} yet.", REPO))
         }
         Err(ureq::Error::Status(403, _)) => {
             return Err("GitHub rate limit reached. Try again in a while.".to_string())

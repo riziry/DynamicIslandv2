@@ -222,6 +222,8 @@ __declspec(dllexport) void di_qt_emit_mini_ping(const char* color_utf8, size_t l
 __declspec(dllexport) void di_qt_emit_shake();
 __declspec(dllexport) void di_qt_emit_focus(const char* target_utf8, size_t len);
 __declspec(dllexport) void di_qt_emit_settings_search(const char* query_utf8, size_t len);
+// Saves every visible app window to <dir>/<prefix>-<window>.png (alpha kept, cropped to what is drawn).
+__declspec(dllexport) void di_qt_snap(const char* dir_utf8, size_t dir_len, const char* prefix_utf8, size_t prefix_len);
 __declspec(dllexport) void di_qt_sync_tray(bool dnd_on, bool caffeine_on);
 __declspec(dllexport) void di_qt_set_fast_tick(bool fast_16ms);
 __declspec(dllexport) void di_qt_set_tick_ms(int32_t ms);

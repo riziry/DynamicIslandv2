@@ -10,7 +10,11 @@ Window {
     readonly property var winState: Backend.windows || ({})
     readonly property var upd: winState.updater || ({})
 
-    property string currentSection: winState.settingsSection || "general"
+    // Starts at the section Settings was opened at; after that it is local (sidebar clicks) unless
+    // the backend asks for a different section (see onWindowsChanged).
+    property string currentSection: "general"
+    // the section the backend asked for last
+    property string requestedSection: ""
     property string searchQuery: ""
     property string recordingHotkeyId: ""
     property int logoTaps: 0
@@ -43,10 +47,17 @@ Window {
     // the transient parent and defers showing this window forever.
     transientParent: null
 
+    function openAtRequestedSection() {
+        requestedSection = winState.settingsSection || "general"
+        currentSection = requestedSection
+    }
+
+    Component.onCompleted: openAtRequestedSection()
+
     onVisibleChanged: {
         if (visible) {
             Backend.registerAuxWindow("settings", settingsWin)
-            currentSection = winState.settingsSection || "general"
+            openAtRequestedSection()
             settingsWin.requestActivate()
         } else {
             recordingHotkeyId = ""
@@ -55,9 +66,16 @@ Window {
 
     Connections {
         target: Backend
+        // Follow the backend only when it asks for a *different* section than last time (a hotkey,
+        // IPC, "open Settings at…"). The windows data is re-sent for unrelated reasons too (the
+        // updater reports its progress while About checks for updates), and following every re-send
+        // threw people out of the section they had just clicked.
         function onWindowsChanged() {
-            if (Backend.windows.settingsSection && Backend.windows.settingsSection !== settingsWin.currentSection && settingsWin.searchQuery.length === 0) {
-                settingsWin.currentSection = Backend.windows.settingsSection
+            var sec = Backend.windows.settingsSection || ""
+            if (!sec || sec === settingsWin.requestedSection) return
+            settingsWin.requestedSection = sec
+            if (sec !== settingsWin.currentSection && settingsWin.searchQuery.length === 0) {
+                settingsWin.currentSection = sec
             }
         }
         function onSettingsSearchRequested(q) {
@@ -410,6 +428,8 @@ Window {
                                             onClicked: {
                                                 settingsSearchInput.text = ""
                                                 settingsWin.currentSection = modelData.key
+                                                // keep the backend's idea of the open section in step
+                                                Backend.dispatch("settings:section", modelData.key)
                                                 if (modelData.key === "about") {
                                                     Backend.dispatch("updater:check")
                                                 }

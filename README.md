@@ -12,6 +12,12 @@
 
 [**Download**](https://github.com/riziry/DynamicIslandv2/releases/latest) · [What's new in v2](#v2-a-rust-rewrite) · [Build from source](#building-from-source)
 
+<br>
+
+<img src="docs/screenshots/home.png" width="460" alt="The island open on its Home page: greeting, clock, battery, the song that's playing and five shortcuts">
+
+<img src="docs/screenshots/pill-music.png" alt="Closed, while music plays: artwork and equalizer"> &nbsp;&nbsp; <img src="docs/screenshots/pill-idle.png" alt="Closed and idle: date and time">
+
 </div>
 
 Dynamic Island sits quietly at the top of your screen as a small pill (or a notch hanging from the top edge). It reacts to what's happening on your PC, like the song that's playing, a running timer, volume changes, a charger being plugged in or a message arriving. It opens into a set of pages: music, AI chat, timer, to-dos, a file shelf, system stats, mini games and more.
@@ -54,7 +60,7 @@ Dynamic Island sits quietly at the top of your screen as a small pill (or a notc
 | Language | C# 5, WPF | Rust and QML, with a small C++20 bridge |
 | Runtime | .NET Framework 4.8 (built into Windows) | Self-contained: the Qt 6 runtime ships in the download |
 | Rendering | WPF | Qt Quick on the GPU (a software renderer is available as a fallback) |
-| Download | A single `.exe` | A folder in a `.zip` (about 44 MB) |
+| Download | A single `.exe` | A folder in a `.zip` (about 45 MB) |
 | Data | `%APPDATA%\DynamicIsland` | The same folder and file format |
 | Updates from | [riziry/DynamicIsland](https://github.com/riziry/DynamicIsland/releases) | [this repository's releases](https://github.com/riziry/DynamicIslandv2/releases) |
 
@@ -84,6 +90,14 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 - **Do not disturb**: holds app notifications and gives you a summary when you turn it off.
 - **Smart visibility**: tucks into a tiny tab over fullscreen video and games, or when a window sits under it.
 
+<p align="center">
+  <img src="docs/screenshots/event-volume.png" width="330" alt="Volume event with a draggable bar">
+  <img src="docs/screenshots/event-charging.png" width="330" alt="Charging event with the battery level">
+  <br>
+  <img src="docs/screenshots/event-notify.png" width="400" alt="A Discord message shown on the island">
+  <img src="docs/screenshots/event-track.png" width="360" alt="Track change">
+</p>
+
 ### Pages (hover or click the island to open)
 | Page | What it does |
 |---|---|
@@ -98,13 +112,36 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 
 You choose which pages appear and in what order (Settings → Pages). A hidden page still opens if you ask for it directly, with a Home shortcut or a hotkey.
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/media.png" width="400" alt="Media page: artwork, title, artist, seek bar, controls and volume over blurred artwork"><br><sub>Media</sub></td>
+    <td align="center"><img src="docs/screenshots/todo.png" width="400" alt="To-do page with open and completed tasks"><br><sub>To-do</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ai.png" width="400" alt="AI chat page with provider tabs, model picker and suggestions"><br><sub>AI chat</sub></td>
+    <td align="center"><img src="docs/screenshots/timer.png" width="400" alt="Timer page counting down with a ring"><br><sub>Timer</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/system.png" width="400" alt="System page: CPU, memory and disk gauges and a CPU history chart"><br><sub>System</sub></td>
+    <td align="center"><img src="docs/screenshots/sudoku.png" width="400" alt="Sudoku in the Games page"><br><sub>Games</sub></td>
+  </tr>
+</table>
+
 ### Floating To-do
 - The **pop-out** button on the To-do page lifts the list out of the island into its own window, which stays on top of other apps. Drag it by its header and resize it from its edges. It remembers where it was and comes back when the app starts. While it's out, the island hides its own To-do page; close the window (×) and the list flies back into the island.
 - **Tuck it away**: drag the window into the left or right screen edge and keep pushing a little (it squeezes and shows an accent glow), then let go. Or fling it quickly toward an edge. It becomes a slim tab on that edge showing "To-do" and your open-task count.
 - **Get it back**: click the tab, or pull it out from the edge. Drag the tab up or down to move it along the edge. The To-do hotkey (`Ctrl+Alt+T`) opens it too.
 
+<p align="center">
+  <img src="docs/screenshots/todo-float.png" width="300" alt="The floating To-do window">
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/screenshots/todo-tab.png" alt="Tucked into a screen edge: a slim tab with the To-do label and the open-task count">
+</p>
+
 ### Launcher
 Press **Alt+Space** to search installed apps, calculate (`12*7`), open websites, or search the web with `?term`.
+
+<p align="center"><img src="docs/screenshots/launcher.png" width="520" alt="The launcher answering 12*7 = 84"></p>
 
 ### Wallpaper picker
 - **Local**: your wallpaper folder, with the current one marked. Shuffle, or switch the folder from the picker.
@@ -209,6 +246,8 @@ NSFW thumbnails are blurred until you hover them (this can be turned off).
 
 Open Settings from the island's right-click menu, the tray icon, the Home shortcut, or `Ctrl+Alt+S`. Use the search box (`Ctrl+F`) to find any option.
 
+<p align="center"><img src="docs/screenshots/settings.png" width="640" alt="Settings, Appearance section: theme palettes, typeface, island style and shape"></p>
+
 | Group | Sections |
 |---|---|
 | Personal | General (name, greeting, start with Windows) |
@@ -252,6 +291,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 release       # wh
 `build.rs` does the native part: it bundles `qml/` into a Qt resource, runs `moc`, `rcc` and `g++` to build `di_qt_bridge.dll` (cached in `target\qt_cache` until the C++, QML or version changes), and embeds the icon, version and Per-Monitor-V2 manifest in the exe.
 
 **QML without rebuilding:** set `DI_DEV_QML=1` and start the app from the repository folder. It then loads `qml/Main.qml` from disk instead of the built-in copy, so a restart picks up your QML edits.
+
+**Screenshots:** the pictures in `docs/screenshots/` are rendered by the app itself, so they keep their transparency and never include what's behind the windows.
+1. Start the app with `DI_DEBUG=1`, and with `APPDATA` pointing to a folder that holds sample data, so none of your own shows up.
+2. Add `DI_DEMO_MEDIA=1` for a made-up song with generated artwork, or `DI_DEMO_MEDIA=none` for no music at all. Your real media sessions are never read either way.
+3. Put the island in the state you want with `--ipc` commands, then run `DynamicIsland.exe --ipc snap <folder> <name>`. It saves every visible window as a cropped PNG.
 
 ### Releasing
 
@@ -326,6 +370,7 @@ The core keeps the app's state and publishes it to the UI in "slices" (island, m
 | `qml/` | The UI: `IslandWindow.qml`, `ClosedPill.qml`, `EventToast.qml`, `PageDock.qml`, `SettingsWindow.qml`, `WizardWindow.qml`, the floating To-do (`TodoFloatWindow.qml`, `TodoCard.qml`, `TodoTabWindow.qml`, `TodoTabFace.qml`, `TodoMorphOverlay.qml`), and `pages/`, `overlays/`, `components/` |
 | `build.rs` · `build.ps1` · `build.bat` · `release.bat` | Native build (bridge, resources), Qt runtime deployment, release packaging |
 | `fonts/` · `third-party/` | Bundled fonts with their licenses · license notices for what ships in the release |
+| `docs/screenshots/` | The pictures in this README |
 
 ---
 

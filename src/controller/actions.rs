@@ -1190,6 +1190,14 @@ impl AppController {
                 self.store.save_settings();
                 self.push_windows();
             }
+            // The sidebar changed the open section: remember it, so the next push of the windows
+            // data carries it (no push of its own, the window already shows it).
+            "settings:section" => {
+                let sec = val_str(&payload);
+                if !sec.is_empty() {
+                    self.settings_section = sec;
+                }
+            }
             "settings:set" => {
                 let key = payload
                     .get("key")
@@ -2034,6 +2042,14 @@ impl AppController {
                     remain_ms: dur,
                     click_action: ToastAction::None,
                 });
+            }
+            // `snap <dir> [prefix]`: README screenshots of every visible window, alpha kept.
+            // Only with DI_DEBUG=1, so a normal install never writes files on request.
+            "snap" => {
+                if crate::app_info::debug_enabled() && !arg1.is_empty() {
+                    let prefix = parts.get(2).map(|s| s.as_str()).unwrap_or("");
+                    qt::snap(arg1, prefix);
+                }
             }
             "welcome" => self.preview_welcome(),
             "party" => self.trigger_party(),

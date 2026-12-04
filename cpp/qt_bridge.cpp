@@ -20,6 +20,7 @@
 #include <QQmlContext>
 #include <QQmlError>
 #include <QQuickStyle>
+#include <QRegularExpression>
 #include <QScreen>
 #include <QSGRendererInterface>
 #include <QUrl>
@@ -930,6 +931,59 @@ void di_qt_emit_focus(const char* target_utf8, size_t len) {
 void di_qt_emit_settings_search(const char* query_utf8, size_t len) {
     if (g_bridge && query_utf8) {
         emit g_bridge->settingsSearchRequested(QString::fromUtf8(query_utf8, static_cast<qsizetype>(len)));
+    }
+}
+
+// Screenshots for docs (`--ipc snap <dir> <prefix>`, debug builds of the session only): renders each
+// visible window of the app offscreen, so transparency survives and nothing behind the window (the
+// desktop, other apps) is captured, then crops to the drawn pixels plus room for the soft shadows.
+void di_qt_snap(const char* dir_utf8, size_t dir_len, const char* prefix_utf8, size_t prefix_len) {
+    if (!dir_utf8) {
+        return;
+    }
+    const QString dir = QString::fromUtf8(dir_utf8, static_cast<qsizetype>(dir_len));
+    const QString prefix = prefix_utf8 ? QString::fromUtf8(prefix_utf8, static_cast<qsizetype>(prefix_len)) : QString();
+    QDir().mkpath(dir);
+    for (QWindow* w : QGuiApplication::topLevelWindows()) {
+        auto* qw = qobject_cast<QQuickWindow*>(w);
+        if (!qw || !qw->isVisible() || qw->width() < 4 || qw->height() < 4) {
+            continue;
+        }
+        const QString title = qw->title();
+        QString name;
+        if (title == QStringLiteral("Dynamic Island Overlay")) {
+            name = QStringLiteral("island");
+        } else if (title == QStringLiteral("Dynamic Island Settings")) {
+            name = QStringLiteral("settings");
+        } else if (title == QStringLiteral("Dynamic Island Motion")) {
+            continue; // the hand-off surface: empty between hand-offs
+        } else {
+            name = title.toLower();
+            name.replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("-"));
+        }
+        QImage img = qw->grabWindow().convertToFormat(QImage::Format_ARGB32);
+        if (img.isNull()) {
+            continue;
+        }
+        int left = img.width(), top = img.height(), right = -1, bottom = -1;
+        for (int y = 0; y < img.height(); ++y) {
+            const QRgb* row = reinterpret_cast<const QRgb*>(img.constScanLine(y));
+            for (int x = 0; x < img.width(); ++x) {
+                if (qAlpha(row[x]) > 6) {
+                    left = qMin(left, x);
+                    right = qMax(right, x);
+                    top = qMin(top, y);
+                    bottom = qMax(bottom, y);
+                }
+            }
+        }
+        if (right < left || bottom < top) {
+            continue;
+        }
+        const int pad = qRound(12 * img.devicePixelRatio());
+        const QRect box = QRect(QPoint(left, top), QPoint(right, bottom)).adjusted(-pad, -pad, pad, pad) & img.rect();
+        const QString file = dir + QStringLiteral("/") + (prefix.isEmpty() ? name : prefix + QStringLiteral("-") + name) + QStringLiteral(".png");
+        img.copy(box).save(file, "PNG");
     }
 }
 
