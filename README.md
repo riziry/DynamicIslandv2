@@ -6,6 +6,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/riziry/DynamicIslandv2?label=release)](https://github.com/riziry/DynamicIslandv2/releases/latest)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D6?logo=windows)
+[![Arch Linux: in development](https://img.shields.io/badge/Arch%20Linux-in%20development-lightgrey?logo=archlinux)](#linux-arch)
 ![Rust](https://img.shields.io/badge/core-Rust-B7410E?logo=rust)
 ![Qt 6](https://img.shields.io/badge/UI-Qt%206%20Quick-41CD52?logo=qt)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -16,7 +17,7 @@
 
 <img src="docs/screenshots/home.png" width="460" alt="The island open on its Home page: greeting, clock, battery, the song that's playing and five shortcuts">
 
-<img src="docs/screenshots/pill-music.png" alt="Closed, while music plays: artwork and equalizer, with the clock and date in a bubble beside it"> &nbsp;&nbsp; <img src="docs/screenshots/pill-idle.png" alt="Closed and idle: date and time">
+<img src="docs/screenshots/pill-music.png" alt="Closed, while music plays: artwork and equalizer, with the clock in a round bubble beside it"> &nbsp;&nbsp; <img src="docs/screenshots/pill-idle.png" alt="Closed and idle: date and time">
 
 </div>
 
@@ -31,6 +32,7 @@ Dynamic Island sits quietly at the top of your screen as a small pill (or a notc
 - [v2: a Rust rewrite](#v2-a-rust-rewrite)
 - [Features](#features)
 - [Requirements](#requirements)
+- [Linux (Arch)](#linux-arch)
 - [Install](#install)
 - [Using it](#using-it)
 - [Keyboard shortcuts](#keyboard-shortcuts)
@@ -68,6 +70,7 @@ Dynamic Island sits quietly at the top of your screen as a small pill (or a notc
 
 - **Real audio visualizer**: the Media page's equalizer bars follow what is actually playing (a live spectrum of the system audio), and the page has a volume slider with mute.
 - **Floating To-do**: pop the list out of the island into its own always-on-top window. Push it into a screen edge, or fling it there, and it tucks into a slim "To-do" tab that shows how many tasks are open.
+- **Bubbles beside the pill**: while music or a timer has the island, the clock moves into a round bubble beside it, and a timer running under music gets its own bubble on the other side. They split off and merge back like drops of liquid. Hover one to see more; click it to open its page.
 - **Morphing transitions**: the To-do card leaves from and returns into the island's shape, and the Home clock shrinks into the closed pill as the island closes.
 - **Scripting**: `--install` sets the app up without the wizard, and there are new `--ipc` commands (`todotoggle`, `todoclear`, `closesettings`, `closesetup`, `game`, `gameact`).
 
@@ -84,13 +87,18 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 ## Features
 
 ### On the closed island
-- **Live activities**: the playing song (artwork and a waveform that moves with the music), a running timer, or both at once. When nothing is going on, an idle clock and date. While music or a timer has the island, the clock splits off into a round bubble on its right (hours over minutes); hover it to see the date, click it to open Home. A timer running under music gets its own bubble on the left, with its ring and the time left; hover it to see when it ends, click it to open the timer.
+- **Live activities**: the playing song (artwork and a waveform that moves with the music), a running timer, or both at once. When nothing is going on, an idle clock and date.
+  - While music or a timer has the island, the clock splits off into a round bubble on its right (hours over minutes). Hover it to see the date; click it to open Home.
+  - A timer running under music gets its own bubble on the left, with its ring and the time left. Hover it to see when it ends; click it to open the timer.
+  - Music keeps the island only while it plays. A couple of seconds after it stops, the island goes back to normal (resume it from Home).
 - **System events**: volume and brightness (drag the bar to change them), charging and battery levels, Wi-Fi/Ethernet, Bluetooth devices, displays, microphone mute, clipboard copies and track changes.
 - **Notifications from other apps**: WhatsApp, Discord, browsers, mail, or anything else that shows a Windows notification. You get the app icon, the sender and two lines of the message. Several messages from the same app are grouped on one card with a counter. Click a card to bring the app forward.
 - **Do not disturb**: holds app notifications and gives you a summary when you turn it off.
 - **Smart visibility**: tucks into a tiny tab over fullscreen video and games, or when a window sits under it.
 
 <p align="center">
+  <img src="docs/screenshots/pill-music-timer.png" alt="Music with a timer running: the timer in a bubble on the left, the clock in a bubble on the right">
+  <br>
   <img src="docs/screenshots/event-volume.png" width="330" alt="Volume event with a draggable bar">
   <img src="docs/screenshots/event-charging.png" width="330" alt="Charging event with the battery level">
   <br>
@@ -165,6 +173,12 @@ Press **Alt+Space** to search installed apps, calculate (`12*7`), open websites,
 
 ---
 
+## Linux (Arch)
+
+An Arch Linux version is in development. It isn't ready to try yet, so for now Dynamic Island runs on Windows only. This section will say when there's something to install.
+
+---
+
 ## Install
 
 ### With the installer (recommended)
@@ -196,6 +210,8 @@ Windows Settings → **Apps → Installed apps → Dynamic Island → Uninstall*
 | Do this | To |
 |---|---|
 | Hover or click the island | Open it |
+| Hover the clock or timer bubble | See the date, or when the timer ends |
+| Click the clock or timer bubble | Open Home, or the Timer page |
 | Swipe on the touchpad, scroll over the page dots, or press ← → | Change page |
 | Hover the page dots | See every page as an icon dock; click one to jump there |
 | Right-click the island (or the tray icon) | Open the menu: Settings, Wallpapers, Do not disturb, Setup wizard, Quit |
