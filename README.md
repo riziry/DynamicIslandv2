@@ -11,7 +11,7 @@
 ![Qt 6](https://img.shields.io/badge/UI-Qt%206%20Quick-41CD52?logo=qt)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[**Download**](https://github.com/riziry/DynamicIslandv2/releases/latest) · [What's new in v2](#v2-a-rust-rewrite) · [Changelog](CHANGELOG.md) · [Build from source](#building-from-source)
+[**Download**](https://github.com/riziry/DynamicIslandv2/releases/latest) · [What's new in v2](#v2-a-rust-rewrite) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Build from source](#building-from-source)
 
 <br>
 
@@ -47,6 +47,8 @@ Dynamic Island sits quietly at the top of your screen as a small pill (or a notc
 - [Contributing](#contributing)
 - [Credits](#credits)
 - [License](#license)
+
+Going deeper: the [documentation](docs/README.md) has the full [config file reference](docs/config.md), every [command line](docs/ipc.md) command, the [architecture](docs/architecture.md) and the [development guide](docs/development.md).
 
 ---
 
@@ -340,6 +342,8 @@ source = ~/island-themes/night.conf   # read another file here
 
 What stays out of the file: API keys (they stay DPAPI-encrypted in `settings.json`), and things the app keeps track of by itself (window positions, launch counts, game scores, the Shelf's files).
 
+The full guide, with every key, its values and its default, is in [docs/config.md](docs/config.md).
+
 ---
 
 ## Building from source
@@ -375,6 +379,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 setup         # th
 ```
 
 `build.rs` does the native part: it bundles `qml/` into a Qt resource, runs `moc`, `rcc` and `g++` to build `di_qt_bridge.dll` (cached in `target\qt_cache` until the C++, QML or version changes), and embeds the icon, version and Per-Monitor-V2 manifest in the exe.
+
+For day-to-day work (debug switches, logs, the tests and live probes, QML sims, known traps), see [docs/development.md](docs/development.md).
 
 **QML without rebuilding:** set `DI_DEV_QML=1` and start the app from the repository folder. It then loads `qml/Main.qml` from disk instead of the built-in copy, so a restart picks up your QML edits.
 
@@ -419,6 +425,8 @@ Handy ones:
 | `setup [step]` · `closesetup` | Open / close the setup wizard (closing does not mark setup as done) |
 | `update [check\|install]` · `quit` | Check GitHub for a newer release (the result goes to `error.log`), or update and restart · Quit |
 
+Every command, with examples for scripts and AutoHotkey: [docs/ipc.md](docs/ipc.md).
+
 Other flags:
 - `--silent`: start without the hello event.
 - `--install [--desktop] [--no-startup]`: the setup wizard's Install step without the UI. It copies the app to `%LOCALAPPDATA%\Programs\DynamicIsland`, adds the Start menu and Apps & features entries, and points start-with-Windows at the installed copy.
@@ -434,7 +442,7 @@ Other flags:
         ▼
  ┌──────────────────────────┐   state as JSON "slices"   ┌───────────────────┐
  │ Rust core                │ ─────────────────────────▶ │ C++ bridge        │
- │ src/controller, services │ ◀───────────────────────── │ cpp/              │
+ │ src/features, controller │ ◀───────────────────────── │ cpp/              │
  └──────────────────────────┘   actions ("todo:add", …)   └─────────┬─────────┘
                                                                     │ Backend.*
                                                                     ▼
@@ -446,10 +454,15 @@ Other flags:
 
 The core keeps the app's state and publishes it to the UI in "slices" (island, media, todos, settings, …). QML binds to them through the `Backend` object and sends user actions back as named actions. The bridge loads at runtime as `di_qt_bridge.dll`.
 
+More in [docs/architecture.md](docs/architecture.md): threads, every slice and action, one change followed end to end, and how to add a setting, a subsystem or a command.
+
+Inside the core, each subsystem (toasts, media, lyrics, timer, weather, AI chat, launcher, wallpapers, …) lives in `src/features/` and owns its state: its fields are private, and it never sees the rest of the app. What it needs comes in as arguments (settings, the time, whether the island is open); what it wants done elsewhere goes back as a return value (a toast to show, "re-publish me"). `src/controller/` is the coordinator that holds one of each, routes actions and service events to them, and composes the views that span several (the island, Settings). So a subsystem can be read, changed and unit-tested on its own.
+
 | Path | Contents |
 |---|---|
 | `src/main.rs` · `src/win_msg.rs` · `src/ipc.rs` | Entry point, single-instance guard, the hidden Win32 window for hotkeys, clipboard, power and IPC |
-| `src/controller/` | The central state machine, one file per feature: slice publishing (`island.rs`, `media.rs`, `theme.rs`, …), background events (`events/`, one file per domain), QML actions and `--ipc` (`actions/`, one file per page), the config file's hot reload (`config_sync.rs`) |
+| `src/features/` | The subsystems, one file each, each owning its state and building its slice: toasts and their queue, the mini tab, media, lyrics, timer and Focus, weather, battery, privacy dots, notifications, AI chat, launcher, wallpapers, clipboard, Shelf, windows, System stats, pages, to-dos, theme |
+| `src/controller/` | The coordinator: holds the subsystems and the island's navigation (`shell.rs`), routes background events (`events/`, one file per domain) and QML actions / `--ipc` (`actions/`, one file per page) to them, publishes slices (`publish.rs`, `island_view.rs`), runs the adaptive tick (`tick.rs`) and the config file's hot reload (`config_sync.rs`) |
 | `src/services/` | Media sessions (GSMTC), CoreAudio and the audio visualizer, brightness, battery, Bluetooth, network, system stats, notification listener, hotkeys, camera / microphone use (privacy dots) |
 | `src/weather.rs` · `src/lyrics.rs` | Home weather (Open-Meteo) and Media page lyrics (LRCLIB), both off until you turn them on |
 | `src/ai/` · `src/markdown.rs` | Claude / Gemini / GPT through their CLIs or APIs, DPAPI key storage, usage limits, Markdown parsing |
@@ -462,7 +475,7 @@ The core keeps the app's state and publishes it to the UI in "slices" (island, m
 | `build.rs` · `build.ps1` · `build.bat` · `release.bat` | Native build (bridge, resources), Qt runtime deployment, release packaging |
 | `setup/` | The single-file installer (`DynamicIsland-Setup.exe`): the release zip built in, handed to the app's own `--install` |
 | `fonts/` · `third-party/` | Bundled fonts with their licenses · license notices for what ships in the release |
-| `docs/screenshots/` | The pictures in this README |
+| `docs/` | The [documentation](docs/README.md), and the pictures in this README (`docs/screenshots/`) |
 
 ---
 
@@ -497,8 +510,8 @@ Downloaded wallpapers go to your wallpaper folder (by default `Pictures\Wallpape
 
 ## Contributing
 
-Issues and pull requests are welcome. Before opening a PR:
-- Run `powershell -File build.ps1 check` (or `build.bat`) and make sure it builds cleanly.
+Issues and pull requests are welcome. [docs/architecture.md](docs/architecture.md) and [docs/development.md](docs/development.md) are the place to start. Before opening a PR:
+- Run `powershell -File build.ps1 check` (or `build.bat`) and make sure it builds cleanly, and `cargo test --bin DynamicIsland` passes.
 - Keep the island cheap when idle: it's an always-on overlay, so avoid effects that repaint every frame (endless animations, live blurs) unless something is actually moving.
 - Say what you tested, and on which Windows version.
 

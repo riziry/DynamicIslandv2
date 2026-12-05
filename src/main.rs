@@ -8,6 +8,7 @@ mod clipboard;
 mod config;
 mod controller;
 mod dragdrop;
+mod features;
 mod games;
 mod gfx;
 mod installer;

@@ -5,6 +5,7 @@
 //! - `parse.rs` reads the syntax: sections, `section:key` lines, `$variables`, `source = file`.
 //! - `template.rs` writes the first, fully commented file (from the current settings).
 //! - `watch.rs` notices the file (or a sourced one) changing and asks for a reload.
+//! - `docs.rs` (tests only) generates the key reference in docs/config.md from the schema.
 //!
 //! How it fits with settings.json: settings.json still holds everything (also the app's own state,
 //! like window positions and launch counts). On load, the config file's values are laid over it.
@@ -13,6 +14,8 @@
 //! file stays the place to look. The app writes back only values *it* changed since the file was
 //! last read, so an edit in the file is never overwritten by an old value.
 
+#[cfg(test)]
+mod docs;
 pub mod parse;
 pub mod schema;
 mod template;

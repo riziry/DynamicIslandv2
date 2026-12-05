@@ -1,184 +1,60 @@
 //! Settings window.
 
 use super::*;
+use crate::app_info::data_dir;
+use crate::installer;
+use crate::launcher::{purity_from_choice, shell_open};
+use crate::store::{protect, set_startup, DEFAULT_HOTKEYS};
+use std::process::Command;
 
 impl AppController {
-    #[allow(unused_variables)]
     pub(super) fn act_settings(&mut self, action: &str, payload: Value, now: Instant) {
         match action {
-            // ================================================================
-            // Settings Window Actions
-            // ================================================================
             "settings:open" => {
                 let sec = val_str(&payload);
                 self.open_settings(if sec.is_empty() { None } else { Some(&sec) });
             }
             "settings:close" => {
-                self.settings_open = false;
+                self.windows.close_settings();
                 self.store.save_settings();
                 self.push_windows();
             }
             // The sidebar changed the open section: remember it, so the next push of the windows
             // data carries it (no push of its own, the window already shows it).
-            "settings:section" => {
-                let sec = val_str(&payload);
-                if !sec.is_empty() {
-                    self.settings_section = sec;
-                }
-            }
+            "settings:section" => self.windows.set_section(val_str(&payload)),
             "settings:set" => {
-                let key = payload
-                    .get("key")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
+                let key = payload.get("key").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let raw_v = match payload.get("value") {
                     Some(Value::String(s)) => s.clone(),
                     Some(Value::Bool(b)) => b.to_string(),
                     Some(Value::Number(n)) => n.to_string(),
                     _ => String::new(),
                 };
-                if key == "WallhavenKeyPlain" {
-                    self.store.s.wallhaven_key_enc = protect(&raw_v);
-                    self.store.save_settings();
-                    self.push_settings();
-                    self.invalidate_online_wallpapers();
-                    return;
-                }
-                if key == "WallhavenPurity" {
-                    if let Ok(ch) = raw_v.parse::<i32>() {
-                        self.store.s.wallhaven_purity = ch;
-                        self.store.s.wallhaven_purity_bits = purity_from_choice(ch).to_string();
-                        self.store.save_settings();
-                        self.push_settings();
-                        self.invalidate_online_wallpapers();
-                        return;
-                    }
-                }
-                if key == "DoNotDisturb" {
-                    let on = matches!(raw_v.as_str(), "true" | "1");
-                    self.set_do_not_disturb(on);
-                    return;
-                }
-                if self.store.s.set_by_name(&key, &raw_v) {
-                    // Geometry sliders fire on every mouse move while dragged: refreshing every
-                    // slice (shelf re-extracts shell thumbnails, wallpapers, AI...) and writing
-                    // settings.json each time froze the main thread. Only the island and the
-                    // settings page depend on these, and the disk write is debounced.
-                    if matches!(
-                        key.to_ascii_lowercase().as_str(),
-                        "offsetx" | "offsety" | "scale" | "expandedwidth" | "size"
-                    ) {
-                        self.settings_save_due = Some(now + Duration::from_millis(500));
-                        self.push_settings();
-                        self.push_island();
-                        self.update_topology();
-                        return;
-                    }
-                    if matches!(
-                        key.to_ascii_lowercase().as_str(),
-                        "weathercity" | "weatherfahrenheit"
-                    ) {
-                        // only Home and the settings page show it; fetch for the new city now
-                        self.store.save_settings();
-                        self.reset_weather();
-                        return;
-                    }
-                    if key.eq_ignore_ascii_case("Lyrics") {
-                        self.store.save_settings();
-                        self.reset_lyrics();
-                        self.push_settings();
-                        return;
-                    }
-                    if key.eq_ignore_ascii_case("LyricsDelay") {
-                        // clicked a few times in a row: one write; only lyrics depend on it
-                        self.settings_save_due = Some(now + Duration::from_millis(600));
-                        self.push_settings();
-                        self.push_lyrics();
-                        self.update_pill_lyric(now);
-                        return;
-                    }
-                    if key.eq_ignore_ascii_case("ClipHistory") && !self.store.s.clip_history {
-                        // off means forgotten, not hidden
-                        self.clips.clear();
-                        self.publish_shelf();
-                    }
-                    if key.eq_ignore_ascii_case("LinuxWinKeys") {
-                        if let (Some(host), Some(wk)) = (&self.msg_host, &mut self.winkeys) {
-                            wk.apply(host.hwnd, self.store.s.linux_win_keys);
-                        }
-                    }
-                    let online_changed = matches!(
-                        key.to_ascii_lowercase().as_str(),
-                        "onlineprovider"
-                            | "onlinesort"
-                            | "wallhavenpuritybits"
-                            | "wallhavencategories"
-                            | "wallhavenatleast"
-                    );
-                    if key.eq_ignore_ascii_case("OnlineProvider") {
-                        self.wall.online_query.clear();
-                    }
-                    self.store.save_settings();
-                    self.push_theme();
-                    self.push_settings();
-                    self.push_timer();
-                    self.push_shelf();
-                    self.push_ai();
-                    if online_changed {
-                        self.invalidate_online_wallpapers();
-                    } else {
-                        self.push_wallpapers();
-                    }
-                    self.push_island();
-                    self.update_topology();
-                }
+                self.set_setting(&key, &raw_v, now);
             }
             "settings:setStartup" => {
                 let on = val_bool(&payload, false);
-                let exe = if installer::is_installed() {
-                    Some(installer::installed_exe())
-                } else {
-                    None
-                };
+                let exe = if installer::is_installed() { Some(installer::installed_exe()) } else { None };
                 set_startup(on, exe.as_deref());
                 self.push_settings();
                 self.push_windows();
             }
-            "settings:previewWelcome" => {
-                self.preview_welcome();
-            }
+            "settings:previewWelcome" => self.preview_welcome(),
             "settings:sampleEvent" => {
-                let acc = self.tokens().accent.to_qml();
-                let dur = self.store.s.system_ms.max(1500) as u64;
-                self.post_toast(ToastEvent {
-                    key: "sample".into(),
-                    kind: "system".into(),
-                    priority: PRI_SYSTEM,
-                    queueable: false,
-                    duration_ms: dur,
-                    glyph: "\u{E945}".into(),
-                    accent: acc,
-                    title: "Motion preview".into(),
-                    subtitle: "Spring physics & transitions live".into(),
-                    body: String::new(),
-                    app_name: String::new(),
-                    value: 0.0,
-                    value_text: String::new(),
-                    interactive_slider: String::new(),
-                    icon_url: String::new(),
-                    count: 1,
-                    started_at: now,
-                    remain_ms: dur,
-                    click_action: ToastAction::None,
-                });
+                let sample = ToastEvent::system("sample", PRI_SYSTEM, self.store.s.system_ms.max(1500) as u64)
+                    .glyph("\u{E945}")
+                    .accent(self.accent())
+                    .title("Motion preview")
+                    .subtitle("Spring physics & transitions live");
+                self.post_toast(sample);
             }
             "settings:resetCustomTheme" => {
-                self.store.s.custom_accent = "#7aa2f7".into();
-                self.store.s.custom_accent2 = "#bb9af7".into();
-                self.store.s.tint_hue = 0.64;
-                self.store.s.tint_strength = 0.25;
-                self.store.s.depth = 0.4;
+                let s = &mut self.store.s;
+                s.custom_accent = "#7aa2f7".into();
+                s.custom_accent2 = "#bb9af7".into();
+                s.tint_hue = 0.64;
+                s.tint_strength = 0.25;
+                s.depth = 0.4;
                 self.store.save_settings();
                 self.push_theme();
                 self.push_settings();
@@ -186,7 +62,7 @@ impl AppController {
             "settings:resetPos" => {
                 self.store.s.offset_x = 0;
                 self.store.s.offset_y = 0;
-                self.settings_save_due = None;
+                self.sched.save_due = None;
                 self.store.save_settings();
                 self.push_settings();
                 self.push_island();
@@ -201,35 +77,30 @@ impl AppController {
                     if next >= 0 && (next as usize) < order.len() {
                         order.swap(pos, next as usize);
                         self.store.s.page_order = order;
-                        self.store.save_settings();
-                        self.push_settings();
-                        self.push_island();
+                        self.pages_changed();
                     }
                 }
             }
             "settings:togglePageVis" => {
                 let k = val_str(&payload);
                 if k != "home" && ALL_PAGES.contains(&k.as_str()) {
-                    if let Some(pos) = self.store.s.hidden_pages.iter().position(|x| x == &k) {
-                        self.store.s.hidden_pages.remove(pos);
+                    let hidden = &mut self.store.s.hidden_pages;
+                    if let Some(pos) = hidden.iter().position(|x| x == &k) {
+                        hidden.remove(pos);
                     } else {
-                        self.store.s.hidden_pages.push(k);
+                        hidden.push(k);
                     }
-                    self.store.save_settings();
-                    self.push_settings();
-                    self.push_island();
+                    self.pages_changed();
                 }
             }
             "settings:resetPages" => {
                 self.store.s.page_order.clear();
                 self.store.s.hidden_pages.clear();
-                self.store.save_settings();
-                self.push_settings();
-                self.push_island();
+                self.pages_changed();
             }
             "settings:toggleHomeTile" => {
                 let id = val_str(&payload);
-                let mut tiles = self.active_home_shortcuts();
+                let mut tiles = crate::features::pages::home_shortcuts(&self.store.s);
                 if let Some(pos) = tiles.iter().position(|x| x == &id) {
                     if tiles.len() > 1 {
                         tiles.remove(pos);
@@ -238,33 +109,33 @@ impl AppController {
                     tiles.push(id);
                 }
                 self.store.s.home_tiles = tiles;
-                self.store.save_settings();
-                self.push_settings();
-                self.push_island();
+                self.pages_changed();
             }
             "settings:resetHomeTiles" => {
                 self.store.s.home_tiles.clear();
-                self.store.save_settings();
-                self.push_settings();
-                self.push_island();
+                self.pages_changed();
             }
             "settings:toggleSystemEventsMaster" => {
                 let on = val_bool(&payload, true);
-                self.store.s.ev_volume = on;
-                self.store.s.ev_brightness = on;
-                self.store.s.ev_charging = on;
-                self.store.s.ev_low_battery = on;
-                self.store.s.ev_network = on;
-                self.store.s.ev_bluetooth = on;
-                self.store.s.ev_display = on;
-                self.store.s.ev_mic = on;
-                self.store.s.ev_clipboard = on;
+                let s = &mut self.store.s;
+                for flag in [
+                    &mut s.ev_volume,
+                    &mut s.ev_brightness,
+                    &mut s.ev_charging,
+                    &mut s.ev_low_battery,
+                    &mut s.ev_network,
+                    &mut s.ev_bluetooth,
+                    &mut s.ev_display,
+                    &mut s.ev_mic,
+                    &mut s.ev_clipboard,
+                ] {
+                    *flag = on;
+                }
                 self.store.save_settings();
                 self.push_settings();
             }
             "settings:setMutedCsv" => {
-                let csv = val_str(&payload);
-                self.store.s.notify_muted = csv
+                self.store.s.notify_muted = val_str(&payload)
                     .split(',')
                     .map(|s| s.trim().to_string())
                     .filter(|s| !s.is_empty())
@@ -276,65 +147,38 @@ impl AppController {
                 let app = val_str(&payload);
                 if !app.is_empty() {
                     let low = app.to_ascii_lowercase();
-                    if let Some(pos) = self
-                        .store
-                        .s
-                        .notify_muted
-                        .iter()
-                        .position(|m| low.contains(&m.to_ascii_lowercase()))
-                    {
-                        self.store.s.notify_muted.remove(pos);
+                    let muted = &mut self.store.s.notify_muted;
+                    if let Some(pos) = muted.iter().position(|m| low.contains(&m.to_ascii_lowercase())) {
+                        muted.remove(pos);
                     } else {
-                        self.store.s.notify_muted.push(app);
+                        muted.push(app);
                     }
                     self.store.save_settings();
                     self.push_settings();
                 }
             }
             "settings:setHotkey" => {
-                let id = payload
-                    .get("id")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                let combo = payload
-                    .get("combo")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
+                let id = payload.get("id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let combo = payload.get("combo").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 if !id.is_empty() {
                     self.store.s.hotkeys.insert(id, combo);
-                    if let Some(host) = &self.msg_host {
-                        self.hotkeys.apply(host.hwnd, &self.store.s.hotkeys);
-                    }
-                    self.store.save_settings();
-                    self.push_settings();
+                    self.hotkeys_changed();
                 }
             }
             "settings:resetHotkey" => {
                 let id = val_str(&payload);
                 if let Some(&(_, def_c, _)) = DEFAULT_HOTKEYS.iter().find(|&&(k, _, _)| k == id) {
                     self.store.s.hotkeys.insert(id, def_c.to_string());
-                    if let Some(host) = &self.msg_host {
-                        self.hotkeys.apply(host.hwnd, &self.store.s.hotkeys);
-                    }
-                    self.store.save_settings();
-                    self.push_settings();
+                    self.hotkeys_changed();
                 }
             }
             "settings:resetAllHotkeys" => {
                 for &(id, def_c, _) in DEFAULT_HOTKEYS {
                     self.store.s.hotkeys.insert(id.to_string(), def_c.to_string());
                 }
-                if let Some(host) = &self.msg_host {
-                    self.hotkeys.apply(host.hwnd, &self.store.s.hotkeys);
-                }
-                self.store.save_settings();
-                self.push_settings();
+                self.hotkeys_changed();
             }
-            "settings:reindexApps" => {
-                self.apps.reindex(self.sink.clone());
-            }
+            "settings:reindexApps" => self.launcher.apps_mut().reindex(self.sink.clone()),
             "settings:resetLaunchCounts" => {
                 self.store.s.launch_counts.clear();
                 self.store.save_settings();
@@ -349,48 +193,122 @@ impl AppController {
                     shell_open(&u);
                 }
             }
-            "settings:restart" => {
-                self.restart_app();
-            }
-            "settings:party" => {
-                self.trigger_party();
-            }
-
+            "settings:restart" => self.restart_app(),
+            "settings:party" => self.trigger_party(),
             _ => {}
         }
     }
 
-    pub fn open_settings(&mut self, section: Option<&str>) {
-        if let Some(sec) = section {
-            let low = sec.to_ascii_lowercase();
-            // Section keys are the ones in SettingsWindow.qml's sidebar; older names and the
-            // words people use still lead to the right one.
-            let norm = match low.as_str() {
-                "island" | "position" => "size",
-                "appearance" | "theme" => "look",
-                "notifications" | "notify" => "events",
-                "behavior" | "behaviour" | "clock" => "visibility",
-                "motion" | "animation" | "mouse" => "mouse",
-                "lyrics" | "music" => "media",
-                "home" | "weather" => "pages",
-                "timer" | "todo" | "shelf" => "tools",
-                "wallpaper" | "wallpapers" => "launcher",
-                "hotkeys" | "keys" => "shortcuts",
-                "config" | "renderer" | "data" => "advanced",
-                other => other,
-            };
-            self.settings_section = norm.to_string();
-            if norm == "about" {
-                if let Some(u) = &self.updater {
-                    if !u.is_busy() {
-                        u.check_async(false);
-                    }
+    /// One setting changed in the Settings window (`key` = settings.json name). Most settings
+    /// refresh every page that could show them; the ones changed by dragging a slider or clicking
+    /// repeatedly take a cheap path with a debounced write.
+    fn set_setting(&mut self, key: &str, raw_v: &str, now: Instant) {
+        let low = key.to_ascii_lowercase();
+        match low.as_str() {
+            "wallhavenkeyplain" => {
+                self.store.s.wallhaven_key_enc = protect(raw_v);
+                self.store.save_settings();
+                self.push_settings();
+                self.invalidate_online_wallpapers();
+                return;
+            }
+            "wallhavenpurity" => {
+                if let Ok(ch) = raw_v.parse::<i32>() {
+                    self.store.s.wallhaven_purity = ch;
+                    self.store.s.wallhaven_purity_bits = purity_from_choice(ch).to_string();
+                    self.store.save_settings();
+                    self.push_settings();
+                    self.invalidate_online_wallpapers();
+                    return;
                 }
             }
+            "donotdisturb" => {
+                self.set_do_not_disturb(matches!(raw_v, "true" | "1"));
+                return;
+            }
+            _ => {}
         }
-        self.settings_open = true;
+        if !self.store.s.set_by_name(key, raw_v) {
+            return;
+        }
+        match low.as_str() {
+            // Geometry sliders fire on every mouse move while dragged: refreshing every slice
+            // (shelf re-extracts shell thumbnails, wallpapers, AI...) and writing settings.json each
+            // time froze the main thread. Only the island and the settings page depend on these,
+            // and the disk write is debounced.
+            "offsetx" | "offsety" | "scale" | "expandedwidth" | "size" => {
+                self.sched.save_due = Some(now + Duration::from_millis(500));
+                self.push_settings();
+                self.push_island();
+                self.update_topology();
+                return;
+            }
+            // only Home and the settings page show it; fetch for the new city now
+            "weathercity" | "weatherfahrenheit" => {
+                self.store.save_settings();
+                self.reset_weather();
+                return;
+            }
+            "lyrics" => {
+                self.store.save_settings();
+                self.reset_lyrics();
+                self.push_settings();
+                return;
+            }
+            // clicked a few times in a row: one write; only lyrics depend on it
+            "lyricsdelay" => {
+                self.sched.save_due = Some(now + Duration::from_millis(600));
+                self.push_settings();
+                self.push_lyrics();
+                self.update_pill_lyric(now);
+                return;
+            }
+            // off means forgotten, not hidden
+            "cliphistory" if !self.store.s.clip_history => {
+                self.clip.history_mut().clear();
+                self.publish_shelf();
+            }
+            "linuxwinkeys" => self.svc.apply_winkeys(&self.store.s),
+            "onlineprovider" => self.walls.clear_query(),
+            _ => {}
+        }
+        let online_changed = matches!(
+            low.as_str(),
+            "onlineprovider" | "onlinesort" | "wallhavenpuritybits" | "wallhavencategories" | "wallhavenatleast"
+        );
+        self.store.save_settings();
+        self.push_theme();
+        self.push_settings();
+        self.push_timer();
+        self.push_shelf();
+        self.push_ai();
+        if online_changed {
+            self.invalidate_online_wallpapers();
+        } else {
+            self.push_wallpapers();
+        }
+        self.push_island();
+        self.update_topology();
+    }
+
+    /// Page order, hidden pages or Home's tiles changed.
+    fn pages_changed(&mut self) {
+        self.store.save_settings();
+        self.push_settings();
+        self.push_island();
+    }
+
+    fn hotkeys_changed(&mut self) {
+        self.svc.apply_hotkeys(&self.store.s);
+        self.store.save_settings();
+        self.push_settings();
+    }
+
+    pub fn open_settings(&mut self, section: Option<&str>) {
+        if self.windows.open_settings(section).as_deref() == Some("about") {
+            self.svc.check_updates_if_idle();
+        }
         self.push_settings();
         self.push_windows();
     }
-
 }

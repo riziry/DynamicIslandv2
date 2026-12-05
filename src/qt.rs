@@ -247,10 +247,18 @@ unsafe extern "C" fn cb_get_image(
 // Safe Bridge Helper Functions
 // ============================================================================
 
-// Tests capture what would go to QML (see controller::sim_dump).
+// Tests capture what would go to QML (see controller::sim_dump): the last value of each slice,
+// and (`TRACE`) every slice and signal in the order they were sent, for before / after checks of
+// refactors (controller::scenario).
 #[cfg(test)]
 thread_local! {
     pub static CAPTURED_SLICES: std::cell::RefCell<HashMap<i32, Value>> = std::cell::RefCell::new(HashMap::new());
+    pub static TRACE: std::cell::RefCell<Vec<String>> = std::cell::RefCell::new(Vec::new());
+}
+
+#[cfg(test)]
+fn trace(line: String) {
+    TRACE.with(|t| t.borrow_mut().push(line));
 }
 
 pub fn set_slice(slice: SliceId, val: &Value) {
@@ -258,6 +266,8 @@ pub fn set_slice(slice: SliceId, val: &Value) {
     CAPTURED_SLICES.with(|c| {
         c.borrow_mut().insert(slice as i32, val.clone());
     });
+    #[cfg(test)]
+    trace(format!("slice {} {}", slice as i32, val));
     if let Some(api) = BRIDGE.get() {
         if let Ok(s) = serde_json::to_string(val) {
             unsafe {
@@ -268,6 +278,8 @@ pub fn set_slice(slice: SliceId, val: &Value) {
 }
 
 pub fn emit_party(seed: i32) {
+    #[cfg(test)]
+    trace(format!("party {}", seed));
     if let Some(api) = BRIDGE.get() {
         unsafe {
             (api.emit_party)(seed);
@@ -276,6 +288,8 @@ pub fn emit_party(seed: i32) {
 }
 
 pub fn emit_mini_ping(color_hex: &str) {
+    #[cfg(test)]
+    trace(format!("miniPing {}", color_hex));
     if let Some(api) = BRIDGE.get() {
         unsafe {
             (api.emit_mini_ping)(color_hex.as_ptr(), color_hex.len());
@@ -284,6 +298,8 @@ pub fn emit_mini_ping(color_hex: &str) {
 }
 
 pub fn emit_shake() {
+    #[cfg(test)]
+    trace("shake".to_string());
     if let Some(api) = BRIDGE.get() {
         unsafe {
             (api.emit_shake)();
@@ -292,6 +308,8 @@ pub fn emit_shake() {
 }
 
 pub fn emit_focus(target: &str) {
+    #[cfg(test)]
+    trace(format!("focus {}", target));
     if let Some(api) = BRIDGE.get() {
         unsafe {
             (api.emit_focus)(target.as_ptr(), target.len());
@@ -300,6 +318,8 @@ pub fn emit_focus(target: &str) {
 }
 
 pub fn emit_settings_search(query: &str) {
+    #[cfg(test)]
+    trace(format!("settingsSearch {}", query));
     if let Some(api) = BRIDGE.get() {
         unsafe {
             (api.emit_settings_search)(query.as_ptr(), query.len());
@@ -317,6 +337,8 @@ pub fn snap(dir: &str, prefix: &str) {
 }
 
 pub fn sync_tray(dnd_on: bool, caffeine_on: bool) {
+    #[cfg(test)]
+    trace(format!("tray dnd={} caffeine={}", dnd_on, caffeine_on));
     if let Some(api) = BRIDGE.get() {
         unsafe {
             (api.sync_tray)(dnd_on, caffeine_on);
@@ -326,6 +348,8 @@ pub fn sync_tray(dnd_on: bool, caffeine_on: bool) {
 
 /// How often the bridge calls back into `on_tick` (events still wake it immediately).
 pub fn set_tick_ms(ms: i32) {
+    #[cfg(test)]
+    trace(format!("tick {}", ms));
     if let Some(api) = BRIDGE.get() {
         unsafe {
             (api.set_tick_ms)(ms);
@@ -360,6 +384,8 @@ pub fn wake_main_thread() {
 }
 
 pub fn quit_app() {
+    #[cfg(test)]
+    trace("quit".to_string());
     if let Some(api) = BRIDGE.get() {
         unsafe {
             (api.quit)();

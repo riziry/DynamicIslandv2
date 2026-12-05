@@ -1,52 +1,39 @@
 //! AI chat page.
 
 use super::*;
+use crate::ai::save_image_file;
+use crate::dragdrop::pick_images_dialog;
+use crate::launcher::shell_open;
+use crate::store::protect;
+
+const PROVIDERS: [&str; 3] = ["claude", "gemini", "gpt"];
 
 impl AppController {
-    #[allow(unused_variables)]
-    pub(super) fn act_ai(&mut self, action: &str, payload: Value, now: Instant) {
+    pub(super) fn act_ai(&mut self, action: &str, payload: Value) {
         match action {
-            // ================================================================
-            // AI Chat
-            // ================================================================
             "ai:setProvider" => {
                 let p = val_str(&payload);
-                if ["claude", "gemini", "gpt"].contains(&p.as_str()) {
+                if PROVIDERS.contains(&p.as_str()) {
                     self.store.s.ai_provider = p.clone();
                     self.store.save_settings();
-                    self.ai_error.clear();
-                    if let Some(ai) = &self.ai {
-                        ai.fetch_models(&p, &self.store.s);
-                    }
+                    self.ai.clear_error();
+                    self.ai.fetch_models(&p, &self.store.s);
                     self.push_ai();
                     self.push_settings();
                 }
             }
             "ai:cycleMethod" => {
-                self.store.s.ai_method = match self.store.s.ai_method.as_str() {
-                    "auto" => "cli".into(),
-                    "cli" => "key".into(),
-                    _ => "auto".into(),
+                let next = match self.store.s.ai_method.as_str() {
+                    "auto" => "cli",
+                    "cli" => "key",
+                    _ => "auto",
                 };
-                self.store.save_settings();
-                let p = self.store.s.ai_provider.clone();
-                if let Some(ai) = &self.ai {
-                    ai.fetch_models(&p, &self.store.s);
-                }
-                self.push_ai();
-                self.push_settings();
+                self.set_ai_method(next.to_string());
             }
             "ai:setMethod" => {
                 let m = val_str(&payload);
                 if ["auto", "cli", "key"].contains(&m.as_str()) {
-                    self.store.s.ai_method = m;
-                    self.store.save_settings();
-                    let p = self.store.s.ai_provider.clone();
-                    if let Some(ai) = &self.ai {
-                        ai.fetch_models(&p, &self.store.s);
-                    }
-                    self.push_ai();
-                    self.push_settings();
+                    self.set_ai_method(m);
                 }
             }
             "ai:setModel" => {
@@ -60,52 +47,24 @@ impl AppController {
                 self.store.save_settings();
                 self.push_ai();
             }
-            "ai:fetchModels" => {
-                let p = self.store.s.ai_provider.clone();
-                if let Some(ai) = &self.ai {
-                    ai.fetch_models(&p, &self.store.s);
-                }
-            }
-            "ai:fetchUsage" => {
-                let p = self.store.s.ai_provider.clone();
-                if let Some(ai) = &self.ai {
-                    ai.fetch_usage(&p, &self.store.s);
-                }
-            }
+            "ai:fetchModels" => self.ai.fetch_models(&self.store.s.ai_provider, &self.store.s),
+            "ai:fetchUsage" => self.ai.fetch_usage(&self.store.s.ai_provider, &self.store.s),
             "ai:toggleBig" => {
-                self.ai_big = !self.ai_big;
+                self.ai.toggle_big();
                 self.push_island();
             }
             "ai:newChat" => {
-                self.ai_thinking = false;
-                self.ai_stream_buf.clear();
-                self.ai_error.clear();
-                self.ai_pending_images.clear();
-                if let Some(ai) = &mut self.ai {
-                    ai.new_chat();
-                }
+                self.ai.new_chat();
                 self.push_ai();
             }
             "ai:send" => {
                 let text = val_str(&payload).trim().to_string();
-                if text.is_empty() && self.ai_pending_images.is_empty() {
-                    return;
+                if self.ai.send(text, &self.store.s) {
+                    self.push_ai();
                 }
-                self.ai_error.clear();
-                self.ai_stream_buf.clear();
-                self.ai_thinking = true;
-                let imgs = std::mem::take(&mut self.ai_pending_images);
-                if let Some(ai) = &mut self.ai {
-                    ai.send(text, imgs, &self.store.s);
-                }
-                self.push_ai();
             }
             "ai:cancel" => {
-                if let Some(ai) = &mut self.ai {
-                    ai.cancel();
-                }
-                self.ai_thinking = false;
-                self.ai_stream_buf.clear();
+                self.ai.cancel();
                 self.push_ai();
             }
             "ai:signIn" => {
@@ -115,70 +74,40 @@ impl AppController {
                 }
                 if self.store.s.ai_method == "key" {
                     self.open_settings(Some("ai"));
-                } else if let Some(ai) = &self.ai {
-                    ai.sign_in(&p, &self.store.s);
+                } else {
+                    self.ai.sign_in(&p, &self.store.s);
                 }
             }
-            "ai:updateCli" => {
-                let p = val_str(&payload);
-                if let Some(ai) = &self.ai {
-                    ai.update_cli(&p, &self.store.s);
-                }
-            }
+            "ai:updateCli" => self.ai.update_cli(&val_str(&payload), &self.store.s),
             "ai:setApiKey" => {
-                let prov = payload
-                    .get("provider")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .to_string();
-                let key = payload
-                    .get("key")
-                    .and_then(|v| v.as_str())
-                    .unwrap_or("")
-                    .trim()
-                    .to_string();
-                if ["claude", "gemini", "gpt"].contains(&prov.as_str()) {
+                let prov = payload.get("provider").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let key = payload.get("key").and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
+                if PROVIDERS.contains(&prov.as_str()) {
                     if key.is_empty() {
                         self.store.s.ai_keys.remove(&prov);
                     } else {
                         self.store.s.ai_keys.insert(prov.clone(), protect(&key));
                     }
                     self.store.save_settings();
-                    if let Some(ai) = &self.ai {
-                        ai.refresh_status(&self.store.s);
-                    }
+                    self.ai.refresh_status(&self.store.s);
                     self.push_ai();
                     self.push_settings();
                 }
             }
             "ai:pickImages" => {
-                let files = pick_images_dialog(self.island_hwnd);
-                for f in files {
-                    if self.ai_pending_images.len() >= 6 {
-                        break;
-                    }
-                    if let Some(saved) = save_image_file(&f) {
-                        self.ai_pending_images.push(saved);
-                    }
-                }
+                let files = pick_images_dialog(self.shell.island_hwnd);
+                self.ai.attach(files, save_image_file);
                 self.push_ai();
             }
             "ai:removeImage" => {
                 let idx = val_i64(&payload, -1) as usize;
-                if idx < self.ai_pending_images.len() {
-                    self.ai_pending_images.remove(idx);
+                if self.ai.remove_image(idx) {
                     self.push_ai();
                 }
             }
             "ai:checkStatus" => {
-                if self.ai_status_checking {
-                    return;
-                }
-                if let Some(ai) = &self.ai {
-                    // the probes run each CLI and can take a few seconds: show that it's working
-                    self.ai_status_checking = true;
+                if self.ai.begin_status_check(&self.store.s) {
                     self.push_ai();
-                    ai.refresh_status(&self.store.s);
                 }
             }
             "ai:openUrl" => {
@@ -187,8 +116,16 @@ impl AppController {
                     shell_open(&u);
                 }
             }
-
             _ => {}
         }
+    }
+
+    /// "auto" | "cli" | "key": how the chat signs in (fresh models for it).
+    fn set_ai_method(&mut self, m: String) {
+        self.store.s.ai_method = m;
+        self.store.save_settings();
+        self.ai.fetch_models(&self.store.s.ai_provider, &self.store.s);
+        self.push_ai();
+        self.push_settings();
     }
 }

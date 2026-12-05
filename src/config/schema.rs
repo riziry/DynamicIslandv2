@@ -174,7 +174,7 @@ pub const KEYS: &[Key] = &[
     k!("ai", "effort", "Effort", Str, "low | medium | high"),
     k!("ai", "system_prompt", "SystemPrompt", Str, "What the assistant is told before every chat"),
     // wallpaper
-    k!("wallpaper", "dir", "WallpaperDir", Str, "Folder of local wallpapers"),
+    k!("wallpaper", "dir", "WallpaperDir", Str, "Folder of local wallpapers (empty = Pictures\\Wallpapers, or Pictures)"),
     k!("wallpaper", "fit", "WallpaperFit", Enum(&["fill", "fit", "center", "span"]), "fill | fit | center | span"),
     k!("wallpaper", "online_provider", "OnlineProvider", Str, "wallhaven | konachan | picsum | bing"),
     k!("wallpaper", "online_sort", "OnlineSort", Int, "Sort order of the online provider (its index in the picker)"),

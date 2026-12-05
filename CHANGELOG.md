@@ -16,6 +16,7 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
   - The Settings window, the tray and `--ipc set` write their changes into the file too, on the line that set it, keeping your comments. Only values the app itself changed are written, so your edits stay.
   - A line the island can't read is skipped, and a note on the island names it (click it to open the file); Settings → Advanced shows it too.
 - `--ipc config` reloads the config file; `--ipc set` also takes its names (`set island:scale 1.2`, `set appearance:style notch`).
+- **Documentation** in [`docs/`](docs/README.md): the config file in full, with every key, its values and its default ([config.md](docs/config.md), generated from the code so it always matches), every command line command with examples ([ipc.md](docs/ipc.md)), how the app is built inside ([architecture.md](docs/architecture.md)), and a guide for working on it ([development.md](docs/development.md)).
 
 ### Changed
 
@@ -27,10 +28,12 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
   - Plainer words throughout, sliders show their value beside them, the window scrolls with a scroll bar, and a search that finds nothing says so.
   - New in Settings: the Focus session lengths and rounds, how long new songs and app notifications stay, and the commands for Win+F and Win+B.
   - The greeting's *Once per login* was really once per PC start; it's now called that.
-- The code is reorganised for easier debugging: the files of several thousand lines are split by feature (the controller, its actions and events, AI, games, launcher, media, settings storage, the C++ bridge, and the Settings window, Games page and island window in QML). Nothing changes in how the island works.
+- The code is reorganised for easier debugging: the files of several thousand lines are split by feature (the controller, its actions and events, AI, games, launcher, media, settings storage, the C++ bridge, and the Settings window, Games page and island window in QML). Each part of the island (toasts, the mini tab, media, lyrics, the timer, weather, battery, AI chat, the launcher, wallpapers, …) now also keeps its own state in its own file under `src/features/`, with its own tests, instead of everything living in one central controller. Nothing changes in how the island works.
 
 ### Fixed
 
+- The soft chime between Focus phases now plays. It never did: the path to its sound file was broken.
+- `--ipc timer cancel` resets the timer the way the Cancel button does. It used to leave a paused timer's time on the Timer page.
 - The thin highlight along the island's top no longer shows as a lone white line while the island opens or closes: it steps aside while the island changes size and comes back once it has settled.
 - With a border on (Subtle, Accent or Gradient), the island's top edge no longer looks like an extra line laid on it, most visibly at the thickest border: the top of the border had bright knots at both ends where it joined the rest, and on a thick border the top highlight ran along it as a line of its own. The border is now one even line all round, and the highlight shows only on a thin border or none.
 - The light sweep when the island opens crosses its top edge again, not just the corners and sides.

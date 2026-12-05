@@ -1,86 +1,53 @@
-//! Media slice: the playing song, its interpolated position, and the resume point.
+//! The song ↔ lyrics glue: lyrics follow the song the media subsystem reports, the pill's line
+//! follows its position, and nudges re-time both views.
 
 use super::*;
 
 impl AppController {
-    pub fn interpolated_media_pos(&self, now: Instant) -> f64 {
-        if !self.media.playing {
-            return self.media.position_secs.max(0.0);
-        }
-        let el = now
-            .saturating_duration_since(self.media.timeline_at)
-            .as_secs_f64();
-        let pos = self.media.position_secs + el;
-        if self.media.duration_secs > 0.0 {
-            pos.min(self.media.duration_secs).max(0.0)
-        } else {
-            pos.max(0.0)
+    /// Lyrics follow the song that's on (a new song drops the old lyrics, a lookup starts later).
+    pub(super) fn follow_song(&mut self, now: Instant) {
+        let f = self.lyrics.follow(self.media.snap(), self.store.s.lyrics, now, &self.sink);
+        if f.song_changed {
+            self.push_lyrics();
+            // the pill drops (or, from the cache, takes) its lyrics width with the song
+            self.push_island();
+        } else if f.loading {
+            self.push_lyrics();
         }
     }
 
-    pub fn push_media(&self) {
-        let now = Instant::now();
-        let pos = self.interpolated_media_pos(now);
-        let dur = self.media.duration_secs.max(0.0);
-        let frac = if dur > 0.5 {
-            (pos / dur).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        // No reported length, but we timed this track from its start: show the running time.
-        let estimated = dur <= 0.5 && self.media.position_estimated;
-        let elapsed_txt = if dur > 0.5 || estimated {
-            fmt_seconds(pos)
-        } else {
-            "--:--".to_string()
-        };
-        let remain_txt = if dur > 0.5 {
-            format!("-{}", fmt_seconds((dur - pos).max(0.0)))
-        } else {
-            "--:--".to_string()
-        };
-
-        qt::set_slice(
-            SliceId::Media,
-            &json!({
-                "hasSession": self.media.has_session,
-                "sessionCount": self.media.session_count,
-                "hasMedia": self.media.has_media,
-                "playing": self.media.playing,
-                "title": if self.media.title.is_empty() { "Untitled".to_string() } else { self.media.title.clone() },
-                "artist": self.media.artist,
-                "sourceName": if self.media.source_name.is_empty() { "Media".to_string() } else { self.media.source_name.clone() },
-                "artUrl": if self.media.art.is_some() { format!("image://di/media_art?v={}", self.media_art_rev) } else { String::new() },
-                "ambientUrl": if self.media.ambient_art.is_some() { format!("image://di/media_ambient?v={}", self.media_art_rev) } else { String::new() },
-                "artColor": self.media.art_color.to_qml(),
-                "durationSecs": dur,
-                "positionSecs": pos,
-                "progress": frac,
-                "elapsedText": elapsed_txt,
-                "remainText": remain_txt,
-                "timelineKnown": dur > 0.5,
-                "volume": self.audio.as_ref().map(|a| a.level as f64).unwrap_or(0.5),
-                "muted": self.audio.as_ref().map(|a| a.muted).unwrap_or(false),
-                "volumeAvailable": self.audio.as_ref().map(|a| a.available).unwrap_or(false),
-                "timelineEstimated": estimated,
-                "waveformMode": self.store.s.waveform,
-            }),
-        );
-    }
-
-    /// On quit: where the song is, so a restart mid-song carries on from there while the player
-    /// reports no timeline (see `media::ResumePoint`).
-    pub fn save_media_resume(&self) {
-        let m = &self.media;
-        if m.has_session && m.has_media && !m.title.is_empty() && m.duration_secs > 1.0 {
-            crate::services::media::save_resume(
-                &m.title,
-                &m.artist,
-                self.interpolated_media_pos(Instant::now()),
-                m.duration_secs,
-                m.playing,
-            );
+    /// Picks the pill's line for this moment; re-publishes the island only when it changes.
+    /// Followed while the pill (or the open island, so it's ready the moment it closes) could show
+    /// it; not while the island is tucked into the tab, where it would only re-publish for nothing.
+    pub(super) fn update_pill_lyric(&mut self, now: Instant) {
+        let show = self.lyrics_on_pill(now) && !self.in_tab();
+        let pos = self.media.position(now);
+        if self.lyrics.follow_pill(show, pos, &self.store.s) {
+            self.push_island();
         }
     }
 
+    /// The Lyrics setting changed: start over for the song that's on.
+    pub(super) fn reset_lyrics(&mut self) {
+        self.lyrics.restart(self.store.s.lyrics);
+        self.follow_song(Instant::now());
+    }
+
+    /// Moves this song's lyrics `delta` seconds later (or earlier); `reset` puts them back on time.
+    pub(super) fn nudge_lyrics(&mut self, delta: f64, reset: bool) {
+        if !self.lyrics.nudge(&mut self.store.s.lyrics_offsets, delta, reset) {
+            return;
+        }
+        // several clicks in a row are one write
+        self.save_soon(800);
+        self.push_lyrics();
+        self.update_pill_lyric(Instant::now());
+    }
+
+    /// The city or unit changed: the old reading goes, a new one is fetched now.
+    pub(super) fn reset_weather(&mut self) {
+        self.weather.reset(Instant::now());
+        self.push_island();
+        self.push_settings();
+    }
 }

@@ -6,6 +6,8 @@
 //! APPDATA points at the copy, so the real data folder is never read or written.
 
 use super::*;
+use crate::app_info::data_dir;
+use std::fs;
 
 #[test]
 #[ignore]

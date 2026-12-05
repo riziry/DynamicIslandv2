@@ -4,6 +4,8 @@
 use super::*;
 use crate::app_info::log_write;
 use crate::config;
+use crate::features::toasts::{ToastAction, ToastEvent, PRI_SYSTEM};
+use serde_json::Value;
 
 impl AppController {
     /// Starts watching the config file; shows what the file had wrong at startup, if anything.
@@ -69,24 +71,20 @@ impl AppController {
             self.update_pill_lyric(now);
         }
         if has("cliphistory") && !self.store.s.clip_history {
-            self.clips.clear(); // off means forgotten, not hidden
+            self.clip.history_mut().clear(); // off means forgotten, not hidden
         }
         if has("linuxwinkeys") {
-            if let (Some(host), Some(wk)) = (&self.msg_host, &mut self.winkeys) {
-                wk.apply(host.hwnd, self.store.s.linux_win_keys);
-            }
+            self.svc.apply_winkeys(&self.store.s);
         }
         if has("hotkeys") {
-            if let Some(host) = &self.msg_host {
-                self.hotkeys.apply(host.hwnd, &self.store.s.hotkeys);
-            }
+            self.svc.apply_hotkeys(&self.store.s);
         }
         if has("donotdisturb") {
             let on = self.store.s.do_not_disturb;
             self.set_do_not_disturb(on);
         }
         if has("onlineprovider") {
-            self.wall.online_query.clear();
+            self.walls.clear_query();
         }
         let online = [
             "onlineprovider",
@@ -100,28 +98,13 @@ impl AppController {
             self.invalidate_online_wallpapers();
         }
         if has("renderer") {
-            let acc = self.tokens().accent.to_qml();
-            self.post_toast(ToastEvent {
-                key: "config-restart".into(),
-                kind: "system".into(),
-                priority: PRI_SYSTEM,
-                queueable: true,
-                duration_ms: 4000,
-                glyph: "\u{E72C}".into(),
-                accent: acc,
-                title: "Restart to switch the renderer".into(),
-                subtitle: "The config file changed it; it applies at the next start".into(),
-                body: String::new(),
-                app_name: String::new(),
-                value: 0.0,
-                value_text: String::new(),
-                interactive_slider: String::new(),
-                icon_url: String::new(),
-                count: 1,
-                started_at: Instant::now(),
-                remain_ms: 4000,
-                click_action: ToastAction::None,
-            });
+            let note = ToastEvent::system("config-restart", PRI_SYSTEM, 4000)
+                .queueable()
+                .glyph("\u{E72C}")
+                .accent(self.accent())
+                .title("Restart to switch the renderer")
+                .subtitle("The config file changed it; it applies at the next start");
+            self.post_toast(note);
         }
         self.push_all_slices();
         self.update_topology();
@@ -129,37 +112,22 @@ impl AppController {
 
     fn show_config_problems(&mut self, problems: &[String]) {
         self.config_problem_shown = true;
-        let red = self.tokens().red.to_qml();
         let more = if problems.len() > 1 {
             format!(" (+{} more in error.log)", problems.len() - 1)
         } else {
             String::new()
         };
-        self.post_toast(ToastEvent {
-            key: "config-error".into(),
-            kind: "system".into(),
-            priority: PRI_SYSTEM,
-            queueable: false,
-            duration_ms: 7000,
-            glyph: "\u{E7BA}".into(),
-            accent: red,
-            title: "Config file".into(),
-            subtitle: format!("{}{}", problems[0], more),
-            body: String::new(),
-            app_name: String::new(),
-            value: 0.0,
-            value_text: String::new(),
-            interactive_slider: String::new(),
-            icon_url: String::new(),
-            count: 1,
-            started_at: Instant::now(),
-            remain_ms: 7000,
-            click_action: ToastAction::OpenConfig,
-        });
+        let note = ToastEvent::system("config-error", PRI_SYSTEM, 7000)
+            .glyph("\u{E7BA}")
+            .accent(self.tokens().red.to_qml())
+            .title("Config file")
+            .subtitle(format!("{}{}", problems[0], more))
+            .on_click(ToastAction::OpenConfig);
+        self.post_toast(note);
     }
 
     fn dismiss_config_note(&mut self) {
-        if self.active_toast.as_ref().map(|t| t.key == "config-error").unwrap_or(false) {
+        if self.toasts.showing_key("config-error") {
             self.dismiss_toast();
         }
     }
