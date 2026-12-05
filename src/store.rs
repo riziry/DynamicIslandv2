@@ -149,6 +149,15 @@ pub struct AppSettings {
     pub ev_mic: bool,
     #[serde(rename = "EvTrack")]
     pub ev_track: bool,
+    /// A note when an app starts using the camera or the microphone.
+    #[serde(rename = "EvPrivacy")]
+    pub ev_privacy: bool,
+    /// Green (camera) / orange (microphone) dot on the island while an app uses them.
+    #[serde(rename = "PrivacyDots")]
+    pub privacy_dots: bool,
+    /// Synced lyrics on the Media page (LRCLIB). Off = nothing is sent anywhere.
+    #[serde(rename = "Lyrics")]
+    pub lyrics: bool,
     #[serde(rename = "EvClipboard")]
     pub ev_clipboard: bool,
 
@@ -382,6 +391,9 @@ impl Default for AppSettings {
             ev_display: true,
             ev_mic: true,
             ev_track: true,
+            ev_privacy: true,
+            privacy_dots: true,
+            lyrics: false,
             ev_clipboard: true,
             low_battery: 20,
             critical_battery: 10,

@@ -1351,6 +1351,12 @@ impl AppController {
                         self.reset_weather();
                         return;
                     }
+                    if key.eq_ignore_ascii_case("Lyrics") {
+                        self.store.save_settings();
+                        self.reset_lyrics();
+                        self.push_settings();
+                        return;
+                    }
                     if key.eq_ignore_ascii_case("ClipHistory") && !self.store.s.clip_history {
                         // off means forgotten, not hidden
                         self.clips.clear();

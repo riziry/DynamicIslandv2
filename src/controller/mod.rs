@@ -358,6 +358,18 @@ pub struct AppController {
     pub weather_error: String,
     pub weather_gen: u32,
     pub weather_fetched_at: Option<std::time::SystemTime>,
+    /// Apps using the camera / microphone right now (privacy dots); None until the first reading
+    pub privacy: Option<crate::services::privacy::PrivacyState>,
+    /// Media page lyrics: the song they're for ("title|artist"), what was found, fetch bookkeeping
+    pub lyrics_key: String,
+    pub lyrics: Option<crate::lyrics::Lyrics>,
+    pub lyrics_state: &'static str,
+    pub lyrics_error: String,
+    pub lyrics_gen: u32,
+    pub lyrics_loading: bool,
+    pub lyrics_due: Option<Instant>,
+    /// songs already looked up this session (a replayed song isn't asked for again)
+    pub lyrics_cache: HashMap<String, Option<crate::lyrics::Lyrics>>,
     /// Current bridge tick interval (adaptive: fast while something is on screen, slow when idle)
     pub tick_ms: i32,
     /// Countdown push throttle: last whole second shown and when the timer was last pushed
@@ -487,6 +499,15 @@ impl AppController {
             weather_error: String::new(),
             weather_gen: 0,
             weather_fetched_at: None,
+            privacy: None,
+            lyrics_key: String::new(),
+            lyrics: None,
+            lyrics_state: "off",
+            lyrics_error: String::new(),
+            lyrics_gen: 0,
+            lyrics_loading: false,
+            lyrics_due: None,
+            lyrics_cache: HashMap::new(),
             tick_ms: 50,
             timer_shown_sec: -1,
             timer_pushed_at: now,
@@ -652,6 +673,7 @@ impl AppController {
         self.push_active_event();
         self.push_windows();
         self.push_island();
+        self.push_lyrics();
         qt::sync_tray(self.store.s.do_not_disturb, self.caffeine);
     }
 
@@ -1029,6 +1051,28 @@ impl AppController {
             }
         };
 
+        // Privacy dots (camera green, microphone orange) at the pill's right end. The pill grows by
+        // their width so nothing it shows has to move under them; the mini tab shows them beside
+        // its handle, and an "empty" island wakes up as a small pill to show them.
+        let (cam_on, mic_on) = match (&self.privacy, s.privacy_dots) {
+            (Some(p), true) => (!p.camera.is_empty(), !p.mic.is_empty()),
+            _ => (false, false),
+        };
+        let dots = cam_on as i32 + mic_on as i32;
+        let privacy_inset = if dots > 0 && matches!(closed_mode, "idle" | "media" | "timer") {
+            6.0 + 9.0 * dots as f64
+        } else {
+            0.0
+        };
+        // nothing else on the island ("show when idle" off): a small pill holding only the dots
+        let dots_only = closed_mode == "empty" && dots > 0;
+        let closed_mode = if dots_only { "idle" } else { closed_mode };
+        let (closed_w, closed_h) = if dots_only {
+            (30.0 + 9.0 * dots as f64, ph)
+        } else {
+            (closed_w + privacy_inset, closed_h)
+        };
+
         let exp_base_w = if s.expanded_width == 420 {
             444.0
         } else {
@@ -1347,6 +1391,12 @@ impl AppController {
                 "bubbleWeekday": bubble_weekday,
                 "bubbleDay": bubble_day,
                 "shelfCount": s.shelf_items.len(),
+                "privacy": {
+                    "cam": cam_on,
+                    "mic": mic_on,
+                    "inset": privacy_inset,
+                    "dotsOnly": dots_only,
+                },
                 "caffeine": self.caffeine,
                 "doNotDisturb": s.do_not_disturb,
                 "partyActive": party_active,
@@ -3551,7 +3601,187 @@ impl AppController {
                 self.push_island();
                 self.push_settings();
             }
+            AppEvent::PrivacyChanged(p) => {
+                // the first reading is the state we started in, not something that just happened
+                if let Some(old) = self.privacy.take() {
+                    if self.store.s.ev_privacy {
+                        let new_cam: Vec<&String> =
+                            p.camera.iter().filter(|a| !old.camera.contains(a)).collect();
+                        let new_mic: Vec<&String> =
+                            p.mic.iter().filter(|a| !old.mic.contains(a)).collect();
+                        // one note per change: the camera (which usually brings the mic along) wins
+                        let note = if !new_cam.is_empty() {
+                            let with_mic = new_cam.iter().any(|a| p.mic.contains(a));
+                            Some((
+                                "\u{E714}",
+                                self.tokens().green.to_qml(),
+                                if with_mic { "Camera and microphone on" } else { "Camera on" },
+                                new_cam,
+                            ))
+                        } else if !new_mic.is_empty() {
+                            Some((
+                                "\u{E720}",
+                                self.tokens().orange.to_qml(),
+                                "Microphone on",
+                                new_mic,
+                            ))
+                        } else {
+                            None
+                        };
+                        if let Some((glyph, accent, title, apps)) = note {
+                            let names: Vec<&str> = apps.iter().map(|s| s.as_str()).collect();
+                            let dur = self.store.s.system_ms.max(1500) as u64;
+                            self.post_toast(ToastEvent {
+                                key: "privacy".into(),
+                                kind: "system".into(),
+                                priority: PRI_SYSTEM,
+                                queueable: true,
+                                duration_ms: dur,
+                                glyph: glyph.into(),
+                                accent,
+                                title: title.into(),
+                                subtitle: format!("Used by {}", names.join(", ")),
+                                body: String::new(),
+                                app_name: String::new(),
+                                value: 0.0,
+                                value_text: String::new(),
+                                interactive_slider: String::new(),
+                                icon_url: String::new(),
+                                count: 1,
+                                started_at: now,
+                                remain_ms: dur,
+                                click_action: ToastAction::None,
+                            });
+                        }
+                    }
+                }
+                self.privacy = Some(p);
+                self.push_island();
+            }
+            AppEvent::LyricsLoaded { gen, res } => {
+                if gen != self.lyrics_gen {
+                    return;
+                }
+                self.lyrics_loading = false;
+                match res {
+                    Ok(l) => {
+                        // a day of listening is a few hundred songs: start over rather than grow
+                        if self.lyrics_cache.len() >= 300 {
+                            self.lyrics_cache.clear();
+                        }
+                        self.lyrics_cache.insert(self.lyrics_key.clone(), l.clone());
+                        self.set_lyrics(l);
+                    }
+                    Err(e) => {
+                        // try again later while the same song is on
+                        self.lyrics_state = "error";
+                        self.lyrics_error = e;
+                        self.lyrics_due = Some(now + Duration::from_secs(45));
+                    }
+                }
+                self.push_lyrics();
+            }
         }
+    }
+
+    fn set_lyrics(&mut self, l: Option<crate::lyrics::Lyrics>) {
+        use crate::lyrics::Lyrics;
+        self.lyrics_state = match &l {
+            Some(Lyrics::Synced(_)) => "synced",
+            Some(Lyrics::Plain(_)) => "plain",
+            Some(Lyrics::Instrumental) => "instrumental",
+            None => "none",
+        };
+        self.lyrics_error.clear();
+        self.lyrics_due = None;
+        self.lyrics = l;
+    }
+
+    /// Follows the song that's on: a new song drops the old lyrics and, after a short settle (quick
+    /// skips aren't looked up; the length often arrives a moment after the title), looks it up.
+    pub fn maybe_fetch_lyrics(&mut self, now: Instant) {
+        let m = &self.media;
+        let key = if m.has_session && m.has_media && !m.title.trim().is_empty() {
+            format!("{}|{}", m.title.trim(), m.artist.trim())
+        } else {
+            String::new()
+        };
+        if key != self.lyrics_key {
+            self.lyrics_key = key;
+            self.lyrics_gen = self.lyrics_gen.wrapping_add(1);
+            self.lyrics_loading = false;
+            self.lyrics = None;
+            self.lyrics_error.clear();
+            if self.lyrics_key.is_empty() || !self.store.s.lyrics {
+                self.lyrics_state = "off";
+                self.lyrics_due = None;
+            } else if let Some(hit) = self.lyrics_cache.get(&self.lyrics_key).cloned() {
+                self.set_lyrics(hit);
+            } else {
+                self.lyrics_state = "loading";
+                self.lyrics_due = Some(now + Duration::from_millis(1200));
+            }
+            self.push_lyrics();
+        }
+        if !self.store.s.lyrics || self.lyrics_loading || self.lyrics_key.is_empty() {
+            return;
+        }
+        let Some(due) = self.lyrics_due else { return };
+        if now < due {
+            return;
+        }
+        self.lyrics_due = None;
+        self.lyrics_loading = true;
+        if self.lyrics_state != "loading" {
+            self.lyrics_state = "loading";
+            self.push_lyrics();
+        }
+        let (title, artist) = (self.media.title.clone(), self.media.artist.clone());
+        let dur = self.media.duration_secs;
+        let sink = self.sink.clone();
+        let gen = self.lyrics_gen;
+        thread::spawn(move || {
+            let res = crate::lyrics::fetch(&title, &artist, dur);
+            sink.send(AppEvent::LyricsLoaded { gen, res });
+        });
+    }
+
+    /// The Lyrics setting changed: start over for the song that's on.
+    pub fn reset_lyrics(&mut self) {
+        if !self.store.s.lyrics {
+            self.lyrics_cache.clear();
+        }
+        // forget the key so the next tick treats the current song as new
+        self.lyrics_key = "\u{0}".into();
+        self.maybe_fetch_lyrics(Instant::now());
+    }
+
+    /// The Lyrics slice: re-sent only when the song or what was found changes (the Media page works
+    /// out the current line from the media position itself).
+    pub fn push_lyrics(&self) {
+        use crate::lyrics::Lyrics;
+        let (lines, plain) = match &self.lyrics {
+            Some(Lyrics::Synced(ls)) => (
+                ls.iter()
+                    .map(|l| json!({ "t": (l.t * 100.0).round() / 100.0, "text": l.text }))
+                    .collect::<Vec<_>>(),
+                String::new(),
+            ),
+            Some(Lyrics::Plain(p)) => (Vec::new(), p.clone()),
+            _ => (Vec::new(), String::new()),
+        };
+        qt::set_slice(
+            SliceId::Lyrics,
+            &json!({
+                "enabled": self.store.s.lyrics,
+                "state": if self.store.s.lyrics { self.lyrics_state } else { "disabled" },
+                "key": self.lyrics_key,
+                "gen": self.lyrics_gen,
+                "lines": lines,
+                "plain": plain,
+                "error": self.lyrics_error,
+            }),
+        );
     }
 
     /// Home's weather chip: `{ show: false }` until there is a reading for the city that's set.
@@ -3828,6 +4058,7 @@ impl QtHandler for AppController {
         self.media_svc = Some(MediaService::new(self.sink.clone()));
         self.visualizer = Some(crate::services::visualizer::Visualizer::new());
         start_network_monitor(self.sink.clone());
+        crate::services::privacy::start_privacy_monitor(self.sink.clone());
         self.bt_svc = Some(BluetoothService::new(self.sink.clone()));
         self.notify_svc = Some(NotifyService::new(self.sink.clone()));
         self.mouse_hook = Some(MouseOutsideHook::new(self.sink.clone()));
@@ -3993,6 +4224,7 @@ impl QtHandler for AppController {
         }
 
         self.maybe_fetch_weather(now);
+        self.maybe_fetch_lyrics(now);
 
         // Countdown Timer
         if self.timer.running && !self.timer.paused {

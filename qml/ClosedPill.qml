@@ -13,6 +13,17 @@ Item {
         ? (Backend.theme.green || "#30d158")
         : (Backend.theme.orange || "#ff9f0a")
 
+    // Privacy dots: the pill is wider by `inset` while an app uses the camera / microphone, and
+    // right-hand content steps left by the same amount (eased, in step with the body spring).
+    readonly property var privacy: Backend.island.privacy || ({})
+    readonly property bool camOn: privacy.cam || false
+    readonly property bool micOn: privacy.mic || false
+    property real privacyInset: privacy.inset || 0
+    Behavior on privacyInset {
+        enabled: pill.motionOn
+        NumberAnimation { duration: 360; easing.type: Easing.OutCubic }
+    }
+
     // Centre-outward "ears in" choreography: content glides in from the pill's ends
     property real earsSpread: 1.0
     readonly property bool motionOn: (Backend.theme.contentMotion !== false)
@@ -53,6 +64,55 @@ Item {
         ScriptAction { script: pill.pingColor = "transparent" }
     }
 
+    // One privacy dot: pops in (overshoot) and shrinks away; its slot narrows with it so the other
+    // dot slides over instead of jumping. No looping animation: the pill sits over games and video.
+    component PrivacyDot: Item {
+        id: pd
+        property bool on: false
+        property color tint: "#30d158"
+        property real size: 6
+        property real gap: 3
+        width: on ? size + gap : 0
+        height: size
+        Behavior on width {
+            enabled: pill.motionOn
+            NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+        }
+        // a soft halo so the dot reads on light palettes and over the artwork's glow
+        Rectangle {
+            x: -2; y: -2
+            width: pd.size + 4; height: width; radius: width / 2
+            color: pd.tint
+            opacity: 0.22 * dot.scale
+        }
+        Rectangle {
+            id: dot
+            width: pd.size; height: width; radius: width / 2
+            color: pd.tint
+            scale: pd.on ? 1.0 : 0.0
+            Behavior on scale {
+                enabled: pill.motionOn
+                NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+            }
+        }
+    }
+
+    // 0. Privacy dots on the pill (camera, then microphone)
+    Row {
+        id: pillDots
+        visible: pill.mode === "idle" || pill.mode === "media" || pill.mode === "timer"
+        readonly property bool alone: pill.privacy.dotsOnly || false
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.right: alone ? undefined : parent.right
+        anchors.rightMargin: 9
+        anchors.horizontalCenter: alone ? parent.horizontalCenter : undefined
+        anchors.horizontalCenterOffset: 1.5
+        layoutDirection: Qt.RightToLeft
+        opacity: 0.4 + 0.6 * pill.earsSpread
+        PrivacyDot { on: pill.micOn; tint: Backend.theme.orange || "#ff9f0a" }
+        PrivacyDot { on: pill.camOn; tint: Backend.theme.green || "#30d158" }
+    }
+
     // 1. Mini Tuck Tab (`vMini`)
     Item {
         anchors.fill: parent
@@ -74,13 +134,24 @@ Item {
                 xScale: pill.pingScaleX
             }
             color: {
-                if (pill.pingColor !== "transparent") return pill.pingColor
+                // (a color is never === a string, so test the alpha: `!== "transparent"` was always
+                // true and left the handle invisible)
+                if (pill.pingColor.a > 0) return pill.pingColor
                 if (Backend.timer.running) return Backend.theme.hairline || "#28ffffff"
                 if (Backend.media.playing) return Backend.media.artColor || "#ffffff"
                 return pill.miniPeek ? "#8cf5f5f7" : "#4df5f5f7"
             }
 
             Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+            // privacy dots ride beside the handle (the tab has no room inside)
+            Row {
+                anchors.left: parent.right
+                anchors.leftMargin: 3
+                anchors.verticalCenter: parent.verticalCenter
+                PrivacyDot { on: pill.camOn; tint: Backend.theme.green || "#30d158"; size: 4; gap: 2 }
+                PrivacyDot { on: pill.micOn; tint: Backend.theme.orange || "#ff9f0a"; size: 4; gap: 2 }
+            }
 
             // (No endless "breathing" here: the mini tab shows during fullscreen video and games, where
             // a 60 fps overlay repaint would cost the very frames you are watching. The art-coloured
@@ -145,9 +216,10 @@ Item {
     Row {
         id: idleRow
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: -pill.privacyInset * 0.5
         anchors.verticalCenterOffset: (1.0 - pill.earsSpread) * 4.0 * (1.0 - pill.fly)
         spacing: 10
-        visible: pill.mode === "idle"
+        visible: pill.mode === "idle" && !(pill.privacy.dotsOnly || false)
         opacity: 0.35 + 0.65 * Math.max(pill.earsSpread, pill.fly)
 
         Row {
@@ -257,7 +329,7 @@ Item {
 
         EqualizerBars {
             anchors.right: parent.right
-            anchors.rightMargin: 13 + (1.0 - pill.earsSpread) * 16.0
+            anchors.rightMargin: 13 + (1.0 - pill.earsSpread) * 16.0 + pill.privacyInset
             anchors.verticalCenter: parent.verticalCenter
             barCount: 5
             barWidth: 3
@@ -285,7 +357,7 @@ Item {
 
         RollingText {
             anchors.right: parent.right
-            anchors.rightMargin: 14 + (1.0 - pill.earsSpread) * 14.0
+            anchors.rightMargin: 14 + (1.0 - pill.earsSpread) * 14.0 + pill.privacyInset
             anchors.verticalCenter: parent.verticalCenter
             text: Backend.timer.remText || "0:00"
             pixelSize: 14

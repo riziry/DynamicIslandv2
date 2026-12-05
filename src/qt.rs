@@ -33,6 +33,7 @@ pub enum SliceId {
     Launcher = 11,
     Wallpapers = 12,
     Windows = 13,
+    Lyrics = 14,
 }
 
 type DiImageWriteFn = unsafe extern "C" fn(

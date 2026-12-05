@@ -12,6 +12,7 @@ mod gfx;
 mod installer;
 mod ipc;
 mod launcher;
+mod lyrics;
 mod markdown;
 mod physics;
 mod qt;

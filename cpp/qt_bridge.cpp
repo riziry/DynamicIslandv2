@@ -760,6 +760,10 @@ void IslandBridge::updateSlice(int32_t sliceId, const QByteArray& jsonUtf8) {
             m_windows = std::move(map);
             emit windowsChanged();
             break;
+        case SLICE_LYRICS:
+            m_lyrics = std::move(map);
+            emit lyricsChanged();
+            break;
         default:
             break;
     }

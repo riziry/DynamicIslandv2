@@ -5,6 +5,7 @@ pub mod media;
 pub mod net_bt;
 pub mod notify;
 pub mod power_sys;
+pub mod privacy;
 pub mod visualizer;
 pub mod winkeys;
 
@@ -154,5 +155,10 @@ pub enum AppEvent {
     WeatherLoaded {
         gen: u32,
         res: Result<crate::weather::WeatherNow, String>,
+    },
+    PrivacyChanged(privacy::PrivacyState),
+    LyricsLoaded {
+        gen: u32,
+        res: Result<Option<crate::lyrics::Lyrics>, String>,
     },
 }

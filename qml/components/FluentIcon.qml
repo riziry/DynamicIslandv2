@@ -128,6 +128,11 @@ Item {
             return { d: "M11 5.5L6.5 9.5H3V14.5H6.5L11 18.5ZM15 8.8A4.5 4.5 0 0 1 15 15.2M18 6A8.5 8.5 0 0 1 18 18", filled: false }
         case "\uE720": case "mic":
             return { d: "M12 3A3 3 0 0 1 15 6V11A3 3 0 0 1 9 11V6A3 3 0 0 1 12 3ZM19 11A7 7 0 0 1 5 11M12 18V21.5M8.5 21.5H15.5", filled: false }
+        case "\uE714": case "camera":
+            return { d: "M3.5 7.5A2 2 0 0 1 5.5 5.5H14A2 2 0 0 1 16 7.5V16.5A2 2 0 0 1 14 18.5H5.5A2 2 0 0 1 3.5 16.5ZM16 10.5L20.5 7.5V16.5L16 13.5", filled: false }
+        case "lyrics":
+            // a speech line with a note: words that go with the music
+            return { d: "M4 6H14M4 10.5H14M4 15H9.5M16 19V9.5L21 8.5M16 19A2 2 0 1 1 12 19A2 2 0 1 1 16 19Z", filled: false }
         case "\uF781": case "mic-off":
             return { d: "M3 3L21 21M9 9V11A3 3 0 0 0 14.1 13.1M15 9.5V6A3 3 0 0 0 9.4 4.5M19 11A7 7 0 0 1 17.5 15.3M5 11A7 7 0 0 0 15 17.3M12 18V21.5", filled: false }
         case "\uE701": case "wifi":

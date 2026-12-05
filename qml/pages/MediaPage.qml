@@ -10,6 +10,32 @@ Item {
     property real previewFrac: 0.0
     CascadeBeats { id: beats; pageKey: "media"; count: 4 }
 
+    readonly property color artTint: m.artColor || (Backend.theme.accent || "#0a84ff")
+
+    // ---- Lyrics ----------------------------------------------------------------------------
+    readonly property var ly: Backend.lyrics || ({})
+    readonly property var lyLines: ly.lines || []
+    property bool showLyrics: false
+    // 0 = transport & volume, 1 = lyrics (eased cross-fade)
+    property real lyricsT: showLyrics ? 1.0 : 0.0
+    Behavior on lyricsT {
+        enabled: beats.motionOn
+        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+    }
+    // The line being sung. A small lead: a line that lights up a beat early reads as in time,
+    // one that's late reads as lagging. While the seek bar is dragged, follow the preview.
+    readonly property real lyricPos: (previewDragging ? previewFrac * (m.durationSecs || 0) : (m.positionSecs || 0)) + 0.3
+    readonly property int curLine: lineAt(lyLines, lyricPos)
+    function lineAt(lines, p) {
+        let lo = 0, hi = lines.length
+        while (lo < hi) {
+            const mid = (lo + hi) >> 1
+            if ((lines[mid].t || 0) <= p) lo = mid + 1
+            else hi = mid
+        }
+        return lo - 1
+    }
+
     function fmtSecs(sec) {
         var s = Math.max(0, Math.floor(sec))
         var mn = Math.floor(s / 60)
@@ -160,6 +186,17 @@ Item {
 
                     Item { Layout.fillWidth: true }
 
+                    // Lyrics view on / off (swaps the transport and volume for the words)
+                    IconButton {
+                        size: 22
+                        iconSize: 12
+                        glyph: "lyrics"
+                        normalBg: mediaPage.showLyrics ? Qt.rgba(mediaPage.artTint.r, mediaPage.artTint.g, mediaPage.artTint.b, 0.28) : "#14ffffff"
+                        hoverBg: mediaPage.showLyrics ? Qt.rgba(mediaPage.artTint.r, mediaPage.artTint.g, mediaPage.artTint.b, 0.4) : "#28ffffff"
+                        iconColor: mediaPage.showLyrics ? (Backend.theme.text || "#f5f5f7") : (Backend.theme.text2 || "#99f5f5f7")
+                        onClicked: mediaPage.showLyrics = !mediaPage.showLyrics
+                    }
+
                     EqualizerBars {
                         barCount: 5
                         barWidth: 3
@@ -291,6 +328,22 @@ Item {
                 Layout.preferredWidth: 42
             }
         }
+
+        // Beats 3-4 share their space with the lyrics view (the Lyrics button swaps them)
+        Item {
+            id: lowerArea
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+        ColumnLayout {
+            id: controlsBox
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            spacing: 11
+            opacity: 1.0 - mediaPage.lyricsT
+            visible: opacity > 0.01
+            transform: Translate { y: 10 * mediaPage.lyricsT }
 
         // Beat 3: Sculpted Glass Transport Bar
         Rectangle {
@@ -428,5 +481,198 @@ Item {
                 Layout.preferredWidth: 22
             }
         }
+        } // controlsBox
+
+        // ---- Lyrics view ----------------------------------------------------------------------
+        Item {
+            id: lyricsBox
+            anchors.fill: parent
+            anchors.topMargin: -3
+            // joins the page's entrance cascade in the transport's slot
+            opacity: mediaPage.lyricsT * beats.beat(2)
+            visible: opacity > 0.01
+            transform: Translate { y: -10 * (1.0 - mediaPage.lyricsT) + beats.lift(2) }
+            readonly property string lstate: mediaPage.ly.state || "disabled"
+            readonly property bool synced: lstate === "synced" && mediaPage.lyLines.length > 0
+
+            // Synced: the lines in a column that glides so the current one sits in the middle.
+            // Lines fade with their distance from it (no hard edge where the view clips them).
+            Flickable {
+                id: lyFlick
+                anchors.fill: parent
+                visible: lyricsBox.synced
+                clip: true
+                interactive: false
+                contentWidth: width
+                contentHeight: lyCol.height
+
+                // re-built per song (the slice only changes when the song or its lyrics do), and
+                // only while the view is on screen: no lines are made for a view nobody opens
+                Column {
+                    id: lyCol
+                    width: lyFlick.width
+                    topPadding: lyFlick.height / 2
+                    bottomPadding: lyFlick.height / 2
+                    spacing: 5
+
+                    Repeater {
+                        id: lyRep
+                        model: mediaPage.lyricsT > 0 ? mediaPage.lyLines.length : 0
+                        delegate: Text {
+                            id: lyLine
+                            readonly property var line: mediaPage.lyLines[index] || ({})
+                            readonly property int dist: Math.abs(index - Math.max(0, mediaPage.curLine))
+                            readonly property bool current: index === mediaPage.curLine
+                            width: lyCol.width
+                            text: (line.text || "").length > 0 ? line.text : "•  •  •"
+                            wrapMode: Text.WordWrap
+                            maximumLineCount: 2
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
+                            font.family: Backend.theme.fontFamily || "Segoe UI"
+                            font.pixelSize: 15
+                            font.weight: Font.DemiBold
+                            color: current ? (Backend.theme.text || "#f5f5f7")
+                                : (lineMa.containsMouse ? (Backend.theme.text2 || "#b5f5f5f7") : (Backend.theme.text3 || "#66f5f5f7"))
+                            // Room between the line's outer edge and the view's edge: a line has
+                            // faded out by the time it would touch the edge, so nothing is ever
+                            // cut off hard (while the view glides, or beside a two-line current one).
+                            // Lines 3+ away are invisible anyway: they don't read contentY, so only
+                            // a handful of lines re-evaluate per frame while the view glides.
+                            readonly property real edgeFade: {
+                                if (dist >= 3) return 0.0
+                                var room = lyFlick.height / 2
+                                    - Math.abs(y + height / 2 - lyFlick.contentY - lyFlick.height / 2)
+                                    - height / 2
+                                return Math.max(0.0, Math.min(1.0, (room + 3) / 10))
+                            }
+                            opacity: (current ? 1.0 : Math.max(0.0, 0.75 - 0.28 * dist)) * edgeFade
+                            scale: current ? 1.0 : 0.86
+                            transformOrigin: Item.Center
+                            Behavior on scale {
+                                enabled: beats.motionOn
+                                NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+                            }
+                            Behavior on opacity {
+                                enabled: beats.motionOn
+                                NumberAnimation { duration: 300 }
+                            }
+                            Behavior on color { ColorAnimation { duration: 260 } }
+
+                            // click a line to jump the song there
+                            MouseArea {
+                                id: lineMa
+                                anchors.fill: parent
+                                enabled: (mediaPage.m.timelineKnown || false) && (lyLine.line.text || "").length > 0
+                                hoverEnabled: true
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                onClicked: {
+                                    var d = mediaPage.m.durationSecs || 0
+                                    if (d > 0.5) Backend.dispatch("media:seek", Math.max(0, Math.min(1, (lyLine.line.t || 0) / d)))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // centre the current line (the first one until singing starts)
+                function centreY() {
+                    // read the column height so this re-runs once the lines are laid out
+                    if (lyRep.count === 0 || lyCol.height <= 0) return 0
+                    var it = lyRep.itemAt(Math.max(0, mediaPage.curLine))
+                    if (!it) return 0
+                    return Math.max(0, it.y + it.height / 2 - height / 2)
+                }
+                property real targetY: centreY()
+                onTargetYChanged: {
+                    if (beats.motionOn && visible && lyricsBox.opacity > 0.5) {
+                        scrollAnim.to = targetY
+                        scrollAnim.restart()
+                    } else {
+                        scrollAnim.stop()
+                        contentY = targetY
+                    }
+                }
+                onVisibleChanged: if (visible) { scrollAnim.stop(); contentY = targetY }
+                NumberAnimation {
+                    id: scrollAnim
+                    target: lyFlick
+                    property: "contentY"
+                    duration: 520
+                    easing.type: Easing.OutCubic
+                }
+            }
+
+            // Plain (unsynced) words: a block you scroll with the wheel
+            Flickable {
+                id: plainFlick
+                anchors.fill: parent
+                visible: lyricsBox.lstate === "plain"
+                clip: true
+                contentWidth: width
+                contentHeight: plainText.height + 12
+                boundsBehavior: Flickable.StopAtBounds
+                Text {
+                    id: plainText
+                    width: plainFlick.width
+                    text: mediaPage.ly.plain || ""
+                    wrapMode: Text.WordWrap
+                    horizontalAlignment: Text.AlignHCenter
+                    lineHeight: 1.15
+                    font.family: Backend.theme.fontFamily || "Segoe UI"
+                    font.pixelSize: 12
+                    color: Backend.theme.text2 || "#b5f5f5f7"
+                }
+            }
+
+            // Everything else: one calm line saying what's going on (and a way to turn it on)
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - 20
+                spacing: 8
+                visible: !lyricsBox.synced && lyricsBox.lstate !== "plain"
+
+                FluentIcon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: lyricsBox.lstate !== "disabled"
+                    glyph: lyricsBox.lstate === "instrumental" ? "music" : "lyrics"
+                    iconSize: 16
+                    iconColor: lyricsBox.lstate === "instrumental" ? mediaPage.artTint : (Backend.theme.text3 || "#66f5f5f7")
+                }
+                Text {
+                    // narrower than the page so a two-line message splits evenly
+                    width: Math.min(parent.width, 320)
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    font.family: Backend.theme.fontFamily || "Segoe UI"
+                    font.pixelSize: 12
+                    color: Backend.theme.text2 || "#99f5f5f7"
+                    text: {
+                        switch (lyricsBox.lstate) {
+                        case "disabled": return "Lyrics are off. Turning them on sends the song's title and artist to LRCLIB."
+                        case "loading": return "Looking for the words…"
+                        case "instrumental": return "Instrumental"
+                        case "none": return "No lyrics found for this song"
+                        case "error": return "Couldn't load lyrics: " + (mediaPage.ly.error || "no connection") + ". Trying again soon."
+                        case "synced": return "No lyrics found for this song"
+                        default: return "Play something to see its lyrics"
+                        }
+                    }
+                }
+                PillButton {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: lyricsBox.lstate === "disabled"
+                    pillHeight: 26
+                    primary: true
+                    glyph: "lyrics"
+                    text: "Turn on lyrics"
+                    onClicked: Backend.dispatch("settings:set", { key: "Lyrics", value: true })
+                }
+            }
+        }
+        } // lowerArea
     }
 }

@@ -92,6 +92,7 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
   - A timer running under music gets its own bubble on the left, with its ring and the time left. Hover it to see when it ends; click it to open the timer.
   - Music keeps the island only while it plays. A couple of seconds after it stops, the island goes back to normal (resume it from Home).
 - **System events**: volume and brightness (drag the bar to change them), charging and battery levels, Wi-Fi/Ethernet, Bluetooth devices, displays, microphone mute, clipboard copies and track changes.
+- **Privacy dots**: a green dot while an app uses the camera and an orange one while an app uses the microphone, like a phone's status bar. They stay on the island whatever it shows (beside the tab over fullscreen apps too), and a short note names the app when it starts.
 - **Notifications from other apps**: WhatsApp, Discord, browsers, mail, or anything else that shows a Windows notification. You get the app icon, the sender and two lines of the message. Several messages from the same app are grouped on one card with a counter. Click a card to bring the app forward.
 - **Do not disturb**: holds app notifications and gives you a summary when you turn it off.
 - **Smart visibility**: tucks into a tiny tab over fullscreen video and games, or when a window sits under it.
@@ -110,7 +111,7 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 | Page | What it does |
 |---|---|
 | **Home** | Greeting, clock, battery, the weather (type a city in Settings → Pages; from Open-Meteo, no account needed), a "Now" card (running timer, playing song or next to-do, with live progress) and up to 5 shortcuts you choose. |
-| **Media** | Artwork, title, artist, the source app, a seek bar that previews the time while you drag, play/pause/skip, a volume slider (click the speaker to mute), blurred ambient artwork, and equalizer bars that follow the actual audio. Works with any app that shows media controls in Windows. |
+| **Media** | Artwork, title, artist, the source app, a seek bar that previews the time while you drag, play/pause/skip, a volume slider (click the speaker to mute), blurred ambient artwork, and equalizer bars that follow the actual audio. **Lyrics** (turn them on in Settings → Pages; from LRCLIB, no account needed): the words scroll with the song and the line being sung lights up; click a line to jump there. Works with any app that shows media controls in Windows. |
 | **AI chat** | Claude, Gemini or GPT. Sign in through the official CLIs in your browser, or use an API key. Markdown replies (tables, code blocks with copy, task lists…), with the model name under every answer. |
 | **Timer** | Presets, ± and scroll to adjust, the "ends at" time, pause/resume, +1 min, and a ring countdown. **Focus** mode runs focus and break rounds back to back (25 / 5 min, four rounds and a long break by default; all adjustable), with the whole session drawn to scale, Skip, and a chime and a note on the island at each change. Breaks show in green. |
 | **To-do** | Add, edit in place, tick off (done items glide to the bottom), with a progress bar. Pop it out into a floating window (see below). |
@@ -389,7 +390,8 @@ The core keeps the app's state and publishes it to the UI in "slices" (island, m
 |---|---|
 | `src/main.rs` · `src/win_msg.rs` · `src/ipc.rs` | Entry point, single-instance guard, the hidden Win32 window for hotkeys, clipboard, power and IPC |
 | `src/controller/` | The central state machine: event queue, background tasks, slice publishing and the action dispatcher |
-| `src/services/` | Media sessions (GSMTC), CoreAudio and the audio visualizer, brightness, battery, Bluetooth, network, system stats, notification listener, hotkeys |
+| `src/services/` | Media sessions (GSMTC), CoreAudio and the audio visualizer, brightness, battery, Bluetooth, network, system stats, notification listener, hotkeys, camera / microphone use (privacy dots) |
+| `src/weather.rs` · `src/lyrics.rs` | Home weather (Open-Meteo) and Media page lyrics (LRCLIB), both off until you turn them on |
 | `src/ai.rs` · `src/markdown.rs` | Claude / Gemini / GPT through their CLIs or APIs, DPAPI key storage, usage limits, Markdown parsing |
 | `src/launcher.rs` · `src/dragdrop.rs` | App index, calculator, local and online wallpapers (Wallhaven, Konachan, Picsum, Bing), file drag-and-drop |
 | `src/games.rs` | Blocks, Sudoku, Mines, Merge |
@@ -446,6 +448,7 @@ Issues and pull requests are welcome. Before opening a PR:
 - Built on **[Qt 6](https://www.qt.io)** (LGPL v3) and the Rust crates listed in `Cargo.toml`; see [`third-party/NOTICES.md`](third-party/NOTICES.md).
 - Wallpapers come from [Wallhaven](https://wallhaven.cc), [Konachan](https://konachan.net), [Lorem Picsum](https://picsum.photos) (Unsplash photos) and Bing. Each image belongs to its author; respect their licences.
 - AI chat talks to Anthropic, Google and OpenAI through their official CLIs or APIs, with your own account.
+- Weather from [Open-Meteo](https://open-meteo.com/) and lyrics from [LRCLIB](https://lrclib.net/), both free and open, used only when you turn them on.
 
 ---
 

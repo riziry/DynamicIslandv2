@@ -54,6 +54,7 @@ enum DiSliceId : int32_t {
     SLICE_LAUNCHER = 11,
     SLICE_WALLPAPERS = 12,
     SLICE_WINDOWS = 13,
+    SLICE_LYRICS = 14,
 };
 
 class DiImageProvider : public QQuickImageProvider {
@@ -82,6 +83,7 @@ class IslandBridge : public QObject {
     Q_PROPERTY(QVariantMap launcher READ launcher NOTIFY launcherChanged)
     Q_PROPERTY(QVariantMap wallpapers READ wallpapers NOTIFY wallpapersChanged)
     Q_PROPERTY(QVariantMap windows READ windows NOTIFY windowsChanged)
+    Q_PROPERTY(QVariantMap lyrics READ lyrics NOTIFY lyricsChanged)
     Q_PROPERTY(bool cursorInside READ cursorInside NOTIFY cursorInsideChanged)
     // which bubble beside the pill the cursor is on (0 clock, right · 1 timer, left), or -1
     Q_PROPERTY(int cursorBubble READ cursorBubble NOTIFY cursorBubbleChanged)
@@ -107,6 +109,7 @@ public:
     QVariantMap launcher() const { return m_launcher; }
     QVariantMap wallpapers() const { return m_wallpapers; }
     QVariantMap windows() const { return m_windows; }
+    QVariantMap lyrics() const { return m_lyrics; }
     bool cursorInside() const { return m_cursorInside; }
     int cursorBubble() const { return m_cursorBubble; }
     QVariantList vizLevels() const { return m_vizLevels; }
@@ -171,6 +174,7 @@ signals:
     void launcherChanged();
     void wallpapersChanged();
     void windowsChanged();
+    void lyricsChanged();
     void cursorInsideChanged();
     void cursorBubbleChanged();
     void vizChanged();
@@ -199,6 +203,7 @@ private:
     QVariantMap m_launcher;
     QVariantMap m_wallpapers;
     QVariantMap m_windows;
+    QVariantMap m_lyrics;
     QVariantList m_vizLevels;
     bool m_vizLive = false;
     unsigned long long m_lastTopmostMs = 0;

@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 Downloads for every version are on the [Releases page](https://github.com/riziry/DynamicIslandv2/releases). Installed copies update themselves from Settings → About.
 
+## [Unreleased]
+
+### Added
+
+- **Privacy dots.** A green dot on the island while an app uses the camera, and an orange one while an app uses the microphone, like a phone's status bar.
+  - They show whatever the island is showing: beside the clock, the music or the timer, and beside the tab over fullscreen apps. The island grows a little to make room, so nothing moves under them. If you keep the island hidden while idle, it comes back as a small pill holding just the dots.
+  - When an app starts using the camera or microphone, a short note names it ("Camera on · Used by Windows Camera").
+  - Both are on by default. Turn them off in Settings → Notifications → Camera & microphone.
+  - It reads the same record Windows keeps for its own privacy indicator; nothing leaves your PC.
+- **Lyrics on the Media page.** Press the new Lyrics button beside the equalizer: the words scroll with the song, the line being sung lights up, and lines fade in and out at the edges. Click a line to jump the song there. Songs with plain (untimed) lyrics show the words to scroll through, and instrumentals say so.
+  - Lyrics come from [LRCLIB](https://lrclib.net/), free with no account. They are **off** until you turn them on (Settings → Pages → Media lyrics, or the button on the Media page). Only the song's title, artist and length are sent.
+  - Titles from video sites are cleaned up before the search ("(Official Video)", "[4K]", "- Remastered 2011", "Artist - Topic"), and a video titled "Artist - Song" is also looked up that way.
+  - Each song is looked up once per session; skipping quickly past a song doesn't look it up at all.
+- New camera and lyrics icons.
+
+### Fixed
+
+- The tab over fullscreen apps shows its handle again (the song's colour while music plays). It had been invisible: only a running timer's progress showed.
+
 ## [2.3.5] - 2026-12-05
 
 ### Added
@@ -126,6 +145,7 @@ The first release.
 - **Wallpaper picker:** your local folder, plus Wallhaven, Konachan, Unsplash and Bing's images of the day, with Wallhaven filters and four fit modes.
 - **Also:** Caffeine, a dozen themes (or one from your wallpaper, or your own colours), the bundled Inter and JetBrainsMono Nerd Font, spring animations with adjustable speed, global hotkeys, a setup wizard that can install the app for your user (Start menu, *Start with Windows*, Apps & features), an uninstaller, and a hidden easter egg in Settings.
 
+[Unreleased]: https://github.com/riziry/DynamicIslandv2/compare/v2.3.5...HEAD
 [2.3.5]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.3.5
 [2.1.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.1.0
 [2.0.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.0.0

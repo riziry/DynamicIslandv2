@@ -1104,7 +1104,7 @@ Window {
                         // 6. NOTIFICATIONS
                         // ----------------------------------------------------
                         ColumnLayout {
-                            visible: settingsWin.showSec("events", "notifications volume brightness charging battery network bluetooth display microphone track clipboard do not disturb dnd muted")
+                            visible: settingsWin.showSec("events", "notifications volume brightness charging battery network bluetooth display microphone track clipboard do not disturb dnd muted privacy camera webcam dot indicator")
                             Layout.fillWidth: true
                             spacing: 14
 
@@ -1136,6 +1136,26 @@ Window {
                                             checked: settingsWin.s[modelData.key] !== false
                                             onToggled: function(v) { settingsWin.setField(modelData.key, v) }
                                         }
+                                    }
+                                }
+                            }
+
+                            SettingCard {
+                                header: "CAMERA & MICROPHONE"
+                                SettingRow {
+                                    title: "Privacy dots"
+                                    desc: "A green dot on the island while an app uses the camera, an orange one while an app uses the microphone."
+                                    ToggleSwitch {
+                                        checked: settingsWin.s.PrivacyDots !== false
+                                        onToggled: function(v) { settingsWin.setField("PrivacyDots", v) }
+                                    }
+                                }
+                                SettingRow {
+                                    title: "Say which app"
+                                    desc: "A short note naming the app when it starts using the camera or microphone."
+                                    ToggleSwitch {
+                                        checked: settingsWin.s.EvPrivacy !== false
+                                        onToggled: function(v) { settingsWin.setField("EvPrivacy", v) }
                                     }
                                 }
                             }
@@ -1256,7 +1276,7 @@ Window {
                         // 7. PAGES
                         // ----------------------------------------------------
                         ColumnLayout {
-                            visible: settingsWin.showSec("pages", "pages order visibility home shortcuts dock waveform visualizer equalizer bars audio weather city temperature celsius fahrenheit")
+                            visible: settingsWin.showSec("pages", "pages order visibility home shortcuts dock waveform visualizer equalizer bars audio weather city temperature celsius fahrenheit lyrics lrclib song words")
                             Layout.fillWidth: true
                             spacing: 14
 
@@ -1396,6 +1416,18 @@ Window {
                                         segWidth: 48
                                         currentIndex: settingsWin.s.WeatherFahrenheit ? 1 : 0
                                         onSelected: function(i) { settingsWin.setField("WeatherFahrenheit", i === 1) }
+                                    }
+                                }
+                            }
+
+                            SettingCard {
+                                header: "MEDIA LYRICS"
+                                SettingRow {
+                                    title: "Lyrics"
+                                    desc: "Words that scroll with the song on the Media page (the Lyrics button beside the bars). They come from LRCLIB (lrclib.net, no account needed): only the song's title, artist and length are sent, and nothing is sent while this is off."
+                                    ToggleSwitch {
+                                        checked: settingsWin.s.Lyrics || false
+                                        onToggled: function(v) { settingsWin.setField("Lyrics", v) }
                                     }
                                 }
                             }
