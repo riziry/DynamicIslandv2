@@ -1,6 +1,6 @@
 [package]
 name = "dynamic-island"
-version = "2.3.5"
+version = "2.4.0"
 edition = "2021"
 description = "A living notch for the top of your Windows screen"
 license = "MIT"
