@@ -3651,6 +3651,10 @@ impl AppController {
                 self.push_settings();
             }
             AppEvent::PrivacyChanged(p) => {
+                crate::app_info::log_trace(&format!(
+                    "privacy: camera {:?} microphone {:?}",
+                    p.camera, p.mic
+                ));
                 // the first reading is the state we started in, not something that just happened
                 if let Some(old) = self.privacy.take() {
                     if self.store.s.ev_privacy {
