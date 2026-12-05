@@ -7,6 +7,28 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ## [Unreleased]
 
+### Added
+
+- **A config file you can edit by hand**, in the spirit of Hyprland's: `%APPDATA%\DynamicIsland\dynamicisland.conf`. Save it and the island picks up the change right away, no restart (only the renderer waits for one). Open it from Settings → Advanced → Config file → Edit, or `--ipc config open`.
+  - The first start writes it from your current settings, with every key, its value and a comment saying what it does, so nothing changes until you edit it.
+  - Sections (`island { scale = 1.2 }`) or single lines (`island:scale = 1.2`), `$variables`, `source = other.conf` to read another file (watched too, handy for themes you swap), and `"""` for texts over several lines (the AI system prompt reads as it is).
+  - Choices are words, not numbers (`visibility = auto_hide`, `corners = rounded`), and `theme { accent = #7aa2f7 }` replaces single colors of any palette.
+  - The Settings window, the tray and `--ipc set` write their changes into the file too, on the line that set it, keeping your comments. Only values the app itself changed are written, so your edits stay.
+  - A line the island can't read is skipped, and a note on the island names it (click it to open the file); Settings → Advanced shows it too.
+- `--ipc config` reloads the config file; `--ipc set` also takes its names (`set island:scale 1.2`, `set appearance:style notch`).
+
+### Changed
+
+- **Settings, reorganised to be easier to find your way in.**
+  - Every setting is where you'd look for it: weather is under *Pages & Home*, lyrics, the sound bars, the glow and the album art under the new *Media*, the clock under *Visibility & clock*, the pointer and animation options under *Mouse & animation*, and the renderer, the config file and your data folder under the new *Advanced*.
+  - Options that belong to another one sit indented under it, and fade out while it's off (the clock's 24-hour and seconds, the greeting's wording, the app notification options, …).
+  - Choices explain themselves: the line under a choice says what the picked one does (Smart visibility, the island's background and border, where it opens, the wallpaper fit, …).
+  - Appearance has a preview of the island, closed and open, that follows the theme, style, corners, background and border as you pick them.
+  - Plainer words throughout, sliders show their value beside them, the window scrolls with a scroll bar, and a search that finds nothing says so.
+  - New in Settings: the Focus session lengths and rounds, how long new songs and app notifications stay, and the commands for Win+F and Win+B.
+  - The greeting's *Once per login* was really once per PC start; it's now called that.
+- The code is reorganised for easier debugging: the files of several thousand lines are split by feature (the controller, its actions and events, AI, games, launcher, media, settings storage, the C++ bridge, and the Settings window, Games page and island window in QML). Nothing changes in how the island works.
+
 ## [2.4.0] - 2026-12-05
 
 ### Added

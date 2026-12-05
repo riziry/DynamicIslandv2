@@ -435,7 +435,7 @@ Window {
                     ColumnLayout {
                         spacing: 3
                         Text { text: "Pick your pages"; font.family: Backend.theme.fontFamily || "Segoe UI"; font.pixelSize: 24; font.weight: Font.DemiBold; color: Backend.theme.text || "#f5f5f7" }
-                        Text { text: "Turn off what you won't use — you can reorder them any time in Settings → Pages."; font.family: Backend.theme.fontFamily || "Segoe UI"; font.pixelSize: 13; color: Backend.theme.text2 || "#99f5f5f7" }
+                        Text { text: "Turn off what you won't use — you can reorder them any time in Settings → Pages & Home."; font.family: Backend.theme.fontFamily || "Segoe UI"; font.pixelSize: 13; color: Backend.theme.text2 || "#99f5f5f7" }
                     }
 
                     GridLayout {

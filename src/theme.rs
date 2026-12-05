@@ -282,7 +282,14 @@ impl Palette {
         p
     }
 
+    /// The palette the settings pick, with the config file's `theme { … }` colors laid over it.
     pub fn resolve(s: &AppSettings, wall_seed: Color) -> Self {
+        let mut p = Self::resolve_base(s, wall_seed);
+        p.apply_overrides(&s.color_overrides);
+        p
+    }
+
+    fn resolve_base(s: &AppSettings, wall_seed: Color) -> Self {
         if s.palette == "custom" {
             return Self::make_custom(
                 &s.custom_accent,
@@ -300,6 +307,35 @@ impl Palette {
             .find(|p| p.key == s.palette)
             .cloned()
             .unwrap_or_else(|| all[0].clone())
+    }
+
+    /// Replaces single colors (names as in `config::schema::THEME_COLORS`). A new accent without
+    /// a new accent2 takes accent2 along, so the palette doesn't turn into a gradient by itself.
+    pub fn apply_overrides(&mut self, o: &std::collections::HashMap<String, String>) {
+        if o.is_empty() {
+            return;
+        }
+        let had_one_accent = self.accent2 == self.accent;
+        for (name, hex) in o {
+            let c = Color::hex(hex);
+            match name.as_str() {
+                "island" => self.island = c,
+                "surface" => self.surface = c,
+                "raised" => self.raised = c,
+                "hover" => self.hover = c,
+                "text" => self.text = c,
+                "accent" => self.accent = c,
+                "accent2" => self.accent2 = c,
+                "green" => self.green = c,
+                "orange" => self.orange = c,
+                "red" => self.red = c,
+                "yellow" => self.yellow = c,
+                _ => {}
+            }
+        }
+        if had_one_accent && !o.contains_key("accent2") {
+            self.accent2 = self.accent;
+        }
     }
 
     pub fn second_accent(&self) -> Color {

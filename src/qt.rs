@@ -247,7 +247,17 @@ unsafe extern "C" fn cb_get_image(
 // Safe Bridge Helper Functions
 // ============================================================================
 
+// Tests capture what would go to QML (see controller::sim_dump).
+#[cfg(test)]
+thread_local! {
+    pub static CAPTURED_SLICES: std::cell::RefCell<HashMap<i32, Value>> = std::cell::RefCell::new(HashMap::new());
+}
+
 pub fn set_slice(slice: SliceId, val: &Value) {
+    #[cfg(test)]
+    CAPTURED_SLICES.with(|c| {
+        c.borrow_mut().insert(slice as i32, val.clone());
+    });
     if let Some(api) = BRIDGE.get() {
         if let Ok(s) = serde_json::to_string(val) {
             unsafe {

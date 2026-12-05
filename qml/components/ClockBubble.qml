@@ -46,7 +46,7 @@ LiquidBubble {
 
     extra: (hasTime && (hasDate || hasWeather)) ? dateExtra : null
 
-    // Hovered: the date, and the weather beside it when a city is set (Settings → Pages)
+    // Hovered: the date, and the weather beside it when a city is set (Settings → Pages & Home)
     Component {
         id: dateExtra
         Row {

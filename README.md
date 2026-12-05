@@ -38,6 +38,7 @@ Dynamic Island sits quietly at the top of your screen as a small pill (or a notc
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Setting up the extras](#setting-up-the-extras)
 - [Settings](#settings)
+- [Config file](#config-file)
 - [Building from source](#building-from-source)
 - [Command line (IPC)](#command-line-ipc)
 - [How it's built](#how-its-built)
@@ -111,7 +112,7 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 ### Pages (hover or click the island to open)
 | Page | What it does |
 |---|---|
-| **Home** | Greeting, clock, battery, the weather (type a city in Settings → Pages; from Open-Meteo, no account needed), a "Now" card (running timer, playing song or next to-do, with live progress) and up to 5 shortcuts you choose. |
+| **Home** | Greeting, clock, battery, the weather (type a city in Settings → Pages & Home; from Open-Meteo, no account needed), a "Now" card (running timer, playing song or next to-do, with live progress) and up to 5 shortcuts you choose. |
 | **Media** | Artwork, title, artist, the source app, a seek bar that previews the time while you drag, play/pause/skip, a volume slider (click the speaker to mute), blurred ambient artwork, and equalizer bars that follow the actual audio. **Lyrics** (the Lyrics button turns them on and off, here and on the closed island; from LRCLIB, no account needed): the words scroll with the song and the line being sung lights up; drag or wheel to read ahead, click a line to jump there, and nudge a song's timing with − / + if its lyrics run early or late. The line also shows on the closed island while music plays. Works with any app that shows media controls in Windows. |
 | **AI chat** | Claude, Gemini or GPT. Sign in through the official CLIs in your browser, or use an API key. Markdown replies (tables, code blocks with copy, task lists…), with the model name under every answer. |
 | **Timer** | Presets, ± and scroll to adjust, the "ends at" time, pause/resume, +1 min, and a ring countdown. **Focus** mode runs focus and break rounds back to back (25 / 5 min, four rounds and a long break by default; all adjustable), with the whole session drawn to scale, Skip, and a chime and a note on the island at each change. Breaks show in green. |
@@ -120,7 +121,7 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 | **System** | CPU, memory and disk gauges that change colour under load, a CPU history chart, uptime and process count. |
 | **Games** | Blocks (falling-block puzzle), Sudoku (unique-solution puzzles, three levels), Mines and Merge (slide tiles, equal numbers merge, one-step undo). Best scores are kept. |
 
-You choose which pages appear and in what order (Settings → Pages). A hidden page still opens if you ask for it directly, with a Home shortcut or a hotkey.
+You choose which pages appear and in what order (Settings → Pages & Home). A hidden page still opens if you ask for it directly, with a Home shortcut or a hotkey.
 
 <table>
   <tr>
@@ -198,7 +199,7 @@ To update, run a newer installer: it closes the running island, updates it in pl
 1. Download `DynamicIsland-v<version>.zip` from the same release and extract the whole folder. `DynamicIsland.exe` needs the files around it (`di_qt_bridge.dll`, the Qt libraries and plugins, `fonts/`).
 2. Run `DynamicIsland.exe`. The setup wizard's *Install* step can still install it as above, with an optional desktop shortcut, or you can keep running it from the folder.
 
-You can run the wizard again from the tray icon menu (**Setup wizard…**) or Settings → About.
+You can run the wizard again from the tray icon menu (**Setup wizard…**) or Settings → Advanced → Setup.
 
 Upgrading from v1? See [Coming from v1](#coming-from-v1).
 
@@ -252,7 +253,7 @@ Inside the open island: `1`–`8` jump to a page, and `Space` plays/pauses (or p
 ### Notifications from other apps
 The island reads the Windows notification centre. Windows has to allow it once:
 **Windows Settings → Privacy & security → Notifications → Let apps access your notifications** (on). An app only shows up on the island if its own Windows notifications are on.
-In Settings → Notifications → *Other apps* you can hide the message text, set how long cards stay, and mute apps.
+In Settings → Notifications → *Apps* you can hide the message text and mute apps; *How long notes stay* sets how long they show.
 
 ### AI chat
 Settings → AI chat:
@@ -264,7 +265,7 @@ Settings → AI chat:
 Wallhaven only returns NSFW results to a signed-in account:
 1. On wallhaven.cc → Settings → **Browsing**, allow NSFW.
 2. Copy your API key from Settings → **Account**.
-3. Paste it in Settings → Launcher & Wallpapers → *Wallhaven API key*, then turn on the **NSFW** chip in the picker.
+3. Paste it in Settings → Launcher & wallpapers → *Online (Wallhaven)* → *API key*, then turn on the **NSFW** chip in the picker.
 
 NSFW thumbnails are blurred until you hover them (this can be turned off).
 
@@ -274,14 +275,70 @@ NSFW thumbnails are blurred until you hover them (this can be turned off).
 
 Open Settings from the island's right-click menu, the tray icon, the Home shortcut, or `Ctrl+Alt+S`. Use the search box (`Ctrl+F`) to find any option.
 
-<p align="center"><img src="docs/screenshots/settings.png" width="640" alt="Settings, Appearance section: theme palettes, typeface, island style and shape"></p>
+<p align="center"><img src="docs/screenshots/settings.png" width="640" alt="Settings, Appearance section: a preview of the island closed and open, the theme palettes and the island style"></p>
 
 | Group | Sections |
 |---|---|
-| Personal | General (name, greeting, start with Windows) |
-| Island | Appearance · Size & position · Behavior · Motion · Notifications |
-| Pages | Pages (order, visibility, Home shortcuts, where it opens) · Timer, To-do & Shelf · AI chat · Launcher & Wallpapers |
-| System | Shortcuts · About |
+| | General (your name, start with Windows, the greeting) |
+| Island | Appearance (theme, style, corners, background, border, font, with a live preview) · Size & position · Visibility & clock (when it shows, fullscreen apps, the idle clock) · Mouse & animation · Notifications |
+| Pages | Pages & Home (where it opens, page order, Home shortcuts, weather) · Media (sound bars, glow, album art, lyrics) · Timer, To-do & Shelf (also Focus sessions) · AI chat · Launcher & wallpapers |
+| System | Shortcuts · Advanced (renderer, config file, data folder, setup) · About |
+
+---
+
+## Config file
+
+Everything the Settings window sets (and a little more) is also in a plain text file you can edit, in the spirit of Hyprland's config:
+
+```
+%APPDATA%\DynamicIsland\dynamicisland.conf
+```
+
+Open it from Settings → Advanced → Config file → **Edit**, or with `DynamicIsland.exe --ipc config open`. It's written the first time the island starts, with every key, its current value and a comment saying what it does. Save it and the island picks up the change right away (only `appearance:renderer` waits for a restart). The Settings window writes its changes into the same file, on the same lines, so you can use either.
+
+```ini
+# a comment: a # at the start of a line, or " # " after a value
+$accent = #7aa2f7                 # a variable, used below as $accent
+
+island {
+    size = large                  # compact | default | large
+    offset_y = 4
+    visibility = auto_hide        # always | smart | auto_hide
+}
+
+appearance {
+    palette = tokyonight
+    corners = rounded
+}
+
+clock:seconds = true              # one key on its own line
+
+theme {                           # replace single colors of the palette
+    accent = $accent
+}
+
+hotkeys {
+    launcher = Alt+Space
+    ai =                          # empty: no shortcut
+}
+
+ai {
+    system_prompt = """
+Answer briefly, in the user's language.
+"""
+}
+
+source = ~/island-themes/night.conf   # read another file here
+```
+
+- **Values:** `true` / `false` (also `yes` / `no`, `on` / `off`), numbers, a word from the list in the key's comment, text, and comma-separated lists (`pages:order = home, media, timer`).
+- **Quotes** keep spaces at the ends of a value, or a ` # ` inside it. A text over several lines goes between `"""` lines.
+- **Colors** (in `theme`): `#rrggbb`, `rgb(rrggbb)`, `rgba(rrggbbaa)` or `0xaarrggbb`. Text, cards and the rest are worked out from the colors you set.
+- **`source`** reads another file at that spot (relative to the file it's in; `~` is your user folder), handy for themes you swap. Files you source are watched too.
+- **Mistakes** don't stop the rest of the file: a line the island can't read is skipped, and a short note on the island names it (*Config file · line 12: unknown key `scal` in `island`*). Click the note to open the file. Settings → Advanced shows it too, and `error.log` lists every one.
+- **Delete a line** to let the Settings window decide that value again.
+
+What stays out of the file: API keys (they stay DPAPI-encrypted in `settings.json`), and things the app keeps track of by itself (window positions, launch counts, game scores, the Shelf's files).
 
 ---
 
@@ -356,6 +413,8 @@ Handy ones:
 | `ai send <text>` · `ai new` | AI chat |
 | `game [blocks\|sudoku\|mines\|merge\|menu]` · `gameact <action> [right]` | Open a game · run a game action as the UI would (`blocks:drop`, `merge:move:1`, `mines:cell:40`, `sd:pad:5`, …) |
 | `caffeine [on\|off]` · `theme <palette>` · `dismiss` | Misc |
+| `config` · `config open` | Reload the [config file](#config-file) now · open it in your editor |
+| `set <section:key> <value>` | Change one setting, by its config file name (`set island:scale 1.2`) or its `settings.json` name |
 | `simulate <volume\|brightness\|charging\|track\|notify\|urgent\|drop>` | Show a sample event |
 | `setup [step]` · `closesetup` | Open / close the setup wizard (closing does not mark setup as done) |
 | `update [check\|install]` · `quit` | Check GitHub for a newer release (the result goes to `error.log`), or update and restart · Quit |
@@ -375,7 +434,7 @@ Other flags:
         ▼
  ┌──────────────────────────┐   state as JSON "slices"   ┌───────────────────┐
  │ Rust core                │ ─────────────────────────▶ │ C++ bridge        │
- │ src/controller, services │ ◀───────────────────────── │ cpp/qt_bridge.*   │
+ │ src/controller, services │ ◀───────────────────────── │ cpp/              │
  └──────────────────────────┘   actions ("todo:add", …)   └─────────┬─────────┘
                                                                     │ Backend.*
                                                                     ▼
@@ -390,16 +449,16 @@ The core keeps the app's state and publishes it to the UI in "slices" (island, m
 | Path | Contents |
 |---|---|
 | `src/main.rs` · `src/win_msg.rs` · `src/ipc.rs` | Entry point, single-instance guard, the hidden Win32 window for hotkeys, clipboard, power and IPC |
-| `src/controller/` | The central state machine: event queue, background tasks, slice publishing and the action dispatcher |
+| `src/controller/` | The central state machine, one file per feature: slice publishing (`island.rs`, `media.rs`, `theme.rs`, …), background events (`events/`, one file per domain), QML actions and `--ipc` (`actions/`, one file per page), the config file's hot reload (`config_sync.rs`) |
 | `src/services/` | Media sessions (GSMTC), CoreAudio and the audio visualizer, brightness, battery, Bluetooth, network, system stats, notification listener, hotkeys, camera / microphone use (privacy dots) |
 | `src/weather.rs` · `src/lyrics.rs` | Home weather (Open-Meteo) and Media page lyrics (LRCLIB), both off until you turn them on |
-| `src/ai.rs` · `src/markdown.rs` | Claude / Gemini / GPT through their CLIs or APIs, DPAPI key storage, usage limits, Markdown parsing |
-| `src/launcher.rs` · `src/dragdrop.rs` | App index, calculator, local and online wallpapers (Wallhaven, Konachan, Picsum, Bing), file drag-and-drop |
-| `src/games.rs` | Blocks, Sudoku, Mines, Merge |
-| `src/store.rs` · `src/theme.rs` · `src/physics.rs` | Settings, to-dos and chats on disk; theme palettes and wallpaper colours; spring physics |
+| `src/ai/` · `src/markdown.rs` | Claude / Gemini / GPT through their CLIs or APIs, DPAPI key storage, usage limits, Markdown parsing |
+| `src/launcher/` · `src/dragdrop.rs` | App index, calculator, local and online wallpapers (Wallhaven, Konachan, Picsum, Bing), file drag-and-drop |
+| `src/games/` | Blocks, Sudoku, Mines, Merge (one file each), their keys and actions, the Games slice |
+| `src/store/` · `src/config/` · `src/theme.rs` · `src/physics.rs` | Settings, to-dos and chats on disk; the [config file](#config-file) (its keys in `schema.rs`, parser, write-back, watcher); theme palettes and wallpaper colours; spring physics |
 | `src/installer.rs` · `src/updater.rs` · `src/app_info.rs` | Per-user install / uninstall, the GitHub release updater, version and repository |
-| `cpp/qt_bridge.h` · `cpp/qt_bridge.cpp` · `src/qt.rs` | The Qt bridge: `Backend` object, `image://di/` provider, tray, window plumbing (click-through, no-activate focus, topmost) |
-| `qml/` | The UI: `IslandWindow.qml`, `ClosedPill.qml`, `EventToast.qml`, `PageDock.qml`, `SettingsWindow.qml`, `WizardWindow.qml`, the floating To-do (`TodoFloatWindow.qml`, `TodoCard.qml`, `TodoTabWindow.qml`, `TodoTabFace.qml`, `TodoMorphOverlay.qml`), and `pages/`, `overlays/`, `components/` |
+| `cpp/` · `src/qt.rs` | The Qt bridge: the `Backend` object and `image://di/` provider (`bridge.cpp`), window plumbing: click-through, no-activate focus, topmost (`island_window.cpp`), the tray (`tray.cpp`), the C API Rust calls (`c_api.cpp`) |
+| `qml/` | The UI: `IslandWindow.qml`, `ClosedPill.qml`, `EventToast.qml`, `PageDock.qml`, `SettingsWindow.qml`, `WizardWindow.qml`, the floating To-do (`TodoFloatWindow.qml`, `TodoCard.qml`, `TodoTabWindow.qml`, `TodoTabFace.qml`, `TodoMorphOverlay.qml`), and `pages/` (`pages/games/`: one file per game board), `settings/` (one file per Settings section), `island/` (the open island's pages carousel), `overlays/`, `components/` |
 | `build.rs` · `build.ps1` · `build.bat` · `release.bat` | Native build (bridge, resources), Qt runtime deployment, release packaging |
 | `setup/` | The single-file installer (`DynamicIsland-Setup.exe`): the release zip built in, handed to the app's own `--install` |
 | `fonts/` · `third-party/` | Bundled fonts with their licenses · license notices for what ships in the release |
@@ -411,11 +470,12 @@ The core keeps the app's state and publishes it to the UI in "slices" (island, m
 
 | Problem | Try |
 |---|---|
-| The island shows as a black box | Settings → Motion → Renderer → **Compatible**, then restart. |
+| The island shows as a black box | Settings → Advanced → Renderer → **Compatible**, then restart. |
 | Starting v2 does nothing, or opens the old island | v1 is still running. Quit it from its tray icon and start v2 again. |
 | App notifications don't appear | Allow notification access (see [above](#notifications-from-other-apps)), check that the app's own notifications are on in Windows, and that the app isn't muted and Do not disturb is off. |
+| A line in the config file doesn't apply | The note on the island (and Settings → Advanced → Config file) names the line and what's wrong with it; `error.log` lists every one. |
 | A hotkey doesn't work | Another app owns it. Settings → Shortcuts shows it in red; pick another combination. |
-| AI says "not signed in" | Settings → AI chat → Sign in, or *Check status again* after signing in. |
+| AI says "not signed in" | Settings → AI chat → Sign in, or *Check now* after signing in. |
 | Wallhaven NSFW shows nothing | Add the API key and allow NSFW in your Wallhaven account. |
 | The build can't find Qt | Set `QT_DIR` and `MINGW_BIN` (see [Prerequisites](#prerequisites)). |
 | Something else | Set `DI_DEBUG=1`, reproduce it, and look at `%APPDATA%\DynamicIsland\error.log`. For UI problems, also set `DI_QML_LOG` to a file path to capture every QML message. |
@@ -425,6 +485,7 @@ The core keeps the app's state and publishes it to the UI in "slices" (island, m
 ## Where your data lives
 
 `%APPDATA%\DynamicIsland\` (shared with v1):
+- `dynamicisland.conf`: the [config file](#config-file), the settings you can edit by hand.
 - `settings.json`: all settings. API keys are DPAPI-encrypted.
 - `todos.json`: your to-dos.
 - `ai-chat.json`: the current AI conversation.

@@ -48,6 +48,8 @@ impl EventSink {
 
 #[derive(Clone, Debug)]
 pub enum AppEvent {
+    /// The config file (or a file it sources) was saved.
+    ConfigChanged,
     Ipc(Vec<String>),
     HotkeyPressed(i32),
     BounceHotkey,

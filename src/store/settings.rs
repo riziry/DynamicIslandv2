@@ -1,29 +1,11 @@
-// 100% backwards-compatible persistence for settings.json, todos.json, DPAPI keys, and HKCU Run.
-use crate::app_info::{data_dir, log_write};
-use base64::Engine;
-use chrono::{Datelike, Local, Timelike};
-use serde::{Deserialize, Deserializer, Serialize};
-use std::collections::HashMap;
-use std::env;
-use std::fs;
-use std::os::windows::ffi::OsStrExt;
-use std::path::{Path, PathBuf};
-use windows::core::{w, PCWSTR};
-use windows::Win32::Foundation::{LocalFree, HLOCAL};
-use windows::Win32::Security::Cryptography::{
-    CryptProtectData, CryptUnprotectData, CRYPTPROTECT_UI_FORBIDDEN, CRYPT_INTEGER_BLOB,
-};
-use windows::Win32::Storage::FileSystem::{
-    MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
-};
-use windows::Win32::System::Registry::{
-    RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
-    HKEY, HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_OPTION_NON_VOLATILE, REG_SZ,
-};
+//! `AppSettings`: every setting with its settings.json name, the defaults, the default hotkeys, and `normalize` / `set_by_name`.
+
+use super::*;
+
 
 pub const DEFAULT_PROMPT: &str = "You are an assistant inside a Windows Dynamic Island. Answer concisely. Use Markdown only when it helps (code blocks, short lists). Reply in the user's language.";
 
-fn null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+pub(super) fn null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
     D: Deserializer<'de>,
     T: Default + Deserialize<'de>,
@@ -347,6 +329,11 @@ pub struct AppSettings {
     pub update_notified: String,
     #[serde(rename = "UpdatedFrom", deserialize_with = "null_default")]
     pub updated_from: String,
+
+    /// Palette colors replaced by the config file's `theme { … }` ("accent" → "#rrggbb"). Only the
+    /// config file sets these, so they aren't kept in settings.json.
+    #[serde(skip)]
+    pub color_overrides: HashMap<String, String>,
 }
 
 impl Default for AppSettings {
@@ -488,6 +475,7 @@ impl Default for AppSettings {
             auto_check_updates: true,
             update_notified: String::new(),
             updated_from: String::new(),
+            color_overrides: HashMap::new(),
         }
     }
 }
@@ -635,6 +623,7 @@ impl AppSettings {
         };
         obj.insert(key, new_json_val);
         if let Ok(mut updated) = serde_json::from_value::<AppSettings>(val) {
+            updated.color_overrides = std::mem::take(&mut self.color_overrides);
             updated.normalize();
             *self = updated;
             true
@@ -644,320 +633,3 @@ impl AppSettings {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(default)]
-pub struct TodoItem {
-    #[serde(rename = "Text", deserialize_with = "null_default")]
-    pub text: String,
-    #[serde(rename = "Done")]
-    pub done: bool,
-    #[serde(rename = "Created")]
-    pub created: i64,
-}
-
-impl Default for TodoItem {
-    fn default() -> Self {
-        Self {
-            text: String::new(),
-            done: false,
-            created: dotnet_now_ticks(),
-        }
-    }
-}
-
-const DOTNET_UNIX_EPOCH_TICKS: i64 = 621_355_968_000_000_000;
-
-pub fn dotnet_now_ticks() -> i64 {
-    let now = Local::now();
-    let local_naive = now.naive_local();
-    let secs = local_naive.and_utc().timestamp();
-    let nanos = local_naive.and_utc().timestamp_subsec_nanos() as i64;
-    DOTNET_UNIX_EPOCH_TICKS + secs * 10_000_000 + nanos / 100
-}
-
-impl TodoItem {
-    pub fn new(text: String) -> Self {
-        Self {
-            text,
-            done: false,
-            created: dotnet_now_ticks(),
-        }
-    }
-
-    pub fn age_label(&self) -> String {
-        if self.created <= 0 {
-            return String::new();
-        }
-        let now_ticks = dotnet_now_ticks();
-        let diff_secs = ((now_ticks - self.created) / 10_000_000).max(0);
-        if diff_secs < 60 {
-            "now".to_string()
-        } else if diff_secs < 3600 {
-            format!("{}m", diff_secs / 60)
-        } else if diff_secs < 86_400 {
-            format!("{}h", diff_secs / 3600)
-        } else if diff_secs < 7 * 86_400 {
-            format!("{}d", diff_secs / 86_400)
-        } else {
-            let unix_secs = (self.created - DOTNET_UNIX_EPOCH_TICKS) / 10_000_000;
-            if let Some(dt) = chrono::DateTime::from_timestamp(unix_secs, 0) {
-                let months = [
-                    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov",
-                    "Dec",
-                ];
-                let m = months.get((dt.month0()) as usize).copied().unwrap_or("Jan");
-                format!("{} {}", m, dt.day())
-            } else {
-                format!("{}d", diff_secs / 86_400)
-            }
-        }
-    }
-}
-
-pub struct Store {
-    pub s: AppSettings,
-    pub todos: Vec<TodoItem>,
-    pub first_run: bool,
-    pub exe_path: PathBuf,
-}
-
-impl Store {
-    pub fn load() -> Self {
-        let dir = data_dir();
-        let _ = fs::create_dir_all(&dir);
-        let settings_path = dir.join("settings.json");
-        let todos_path = dir.join("todos.json");
-
-        let mut first_run = false;
-        let mut s = if settings_path.exists() {
-            match read_json::<AppSettings>(&settings_path) {
-                Some(loaded) => loaded,
-                None => AppSettings::default(),
-            }
-        } else {
-            first_run = true;
-            AppSettings::default()
-        };
-        s.normalize();
-
-        let todos = if todos_path.exists() {
-            read_json::<Vec<TodoItem>>(&todos_path).unwrap_or_default()
-        } else {
-            Vec::new()
-        };
-
-        let exe_path = env::current_exe().unwrap_or_else(|_| PathBuf::from("DynamicIsland.exe"));
-
-        let _ = chrono::Local::now().hour(); // warm up local tz
-        Self {
-            s,
-            todos,
-            first_run,
-            exe_path,
-        }
-    }
-
-    pub fn save_settings(&self) {
-        if let Ok(json) = serde_json::to_string_pretty(&self.s) {
-            write_atomic(&data_dir().join("settings.json"), json.as_bytes());
-        }
-    }
-
-    pub fn save_todos(&self) {
-        if let Ok(json) = serde_json::to_string(&self.todos) {
-            write_atomic(&data_dir().join("todos.json"), json.as_bytes());
-        }
-    }
-}
-
-pub fn strip_bom(s: &str) -> &str {
-    s.trim_start_matches('\u{feff}')
-}
-
-pub fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Option<T> {
-    let raw = fs::read_to_string(path).ok()?;
-    match serde_json::from_str::<T>(strip_bom(&raw)) {
-        Ok(v) => Some(v),
-        Err(e) => {
-            log_write(&format!("json parse {}: {}", path.display(), e));
-            None
-        }
-    }
-}
-
-pub fn write_atomic(path: &Path, data: &[u8]) {
-    if let Some(parent) = path.parent() {
-        let _ = fs::create_dir_all(parent);
-    }
-    let tmp = path.with_extension("json.tmp");
-    if fs::write(&tmp, data).is_err() {
-        return;
-    }
-    unsafe {
-        let src = to_wide(&tmp);
-        let dst = to_wide(path);
-        if MoveFileExW(
-            PCWSTR(src.as_ptr()),
-            PCWSTR(dst.as_ptr()),
-            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
-        )
-        .is_err()
-        {
-            let _ = fs::rename(&tmp, path);
-        }
-    }
-}
-
-pub fn to_wide(p: &Path) -> Vec<u16> {
-    p.as_os_str().encode_wide().chain(std::iter::once(0)).collect()
-}
-
-pub fn to_wide_str(s: &str) -> Vec<u16> {
-    s.encode_utf16().chain(std::iter::once(0)).collect()
-}
-
-/// DPAPI CurrentUser encryption + Base64 (same format as v1's .NET `ProtectedData.Protect(..., CurrentUser)`, so saved keys carry over).
-pub fn protect(plain: &str) -> String {
-    let trimmed = plain.trim();
-    if trimmed.is_empty() {
-        return String::new();
-    }
-    let mut bytes = trimmed.as_bytes().to_vec();
-    let in_blob = CRYPT_INTEGER_BLOB {
-        cbData: bytes.len() as u32,
-        pbData: bytes.as_mut_ptr(),
-    };
-    let mut out_blob = CRYPT_INTEGER_BLOB::default();
-    unsafe {
-        if CryptProtectData(
-            &in_blob,
-            PCWSTR::null(),
-            None,
-            None,
-            None,
-            CRYPTPROTECT_UI_FORBIDDEN,
-            &mut out_blob,
-        )
-        .is_err()
-        {
-            return String::new();
-        }
-        let out_slice = std::slice::from_raw_parts(out_blob.pbData, out_blob.cbData as usize);
-        let encoded = base64::engine::general_purpose::STANDARD.encode(out_slice);
-        let _ = LocalFree(HLOCAL(out_blob.pbData as *mut _));
-        encoded
-    }
-}
-
-/// DPAPI CurrentUser decryption (reads keys saved by v1 as well).
-pub fn unprotect(enc: &str) -> String {
-    let trimmed = enc.trim();
-    if trimmed.is_empty() {
-        return String::new();
-    }
-    let Ok(mut bytes) = base64::engine::general_purpose::STANDARD.decode(trimmed) else {
-        return String::new();
-    };
-    if bytes.is_empty() {
-        return String::new();
-    }
-    let in_blob = CRYPT_INTEGER_BLOB {
-        cbData: bytes.len() as u32,
-        pbData: bytes.as_mut_ptr(),
-    };
-    let mut out_blob = CRYPT_INTEGER_BLOB::default();
-    unsafe {
-        if CryptUnprotectData(
-            &in_blob,
-            None,
-            None,
-            None,
-            None,
-            CRYPTPROTECT_UI_FORBIDDEN,
-            &mut out_blob,
-        )
-        .is_err()
-        {
-            return String::new();
-        }
-        let out_slice = std::slice::from_raw_parts(out_blob.pbData, out_blob.cbData as usize);
-        let plain = String::from_utf8_lossy(out_slice).into_owned();
-        let _ = LocalFree(HLOCAL(out_blob.pbData as *mut _));
-        plain
-    }
-}
-
-pub fn pictures_dir() -> PathBuf {
-    if let Some(home) = env::var_os("USERPROFILE") {
-        let p = PathBuf::from(home).join("Pictures");
-        if p.exists() {
-            return p;
-        }
-    }
-    PathBuf::from(".")
-}
-
-pub fn is_startup() -> bool {
-    unsafe {
-        let mut hkey = HKEY::default();
-        if RegOpenKeyExW(
-            HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
-            0,
-            KEY_READ,
-            &mut hkey,
-        )
-        .is_err()
-        {
-            return false;
-        }
-        let mut size = 0u32;
-        let ok = RegQueryValueExW(
-            hkey,
-            w!("DynamicIsland"),
-            None,
-            None,
-            None,
-            Some(&mut size),
-        )
-        .is_ok()
-            && size > 2;
-        let _ = RegCloseKey(hkey);
-        ok
-    }
-}
-
-pub fn set_startup(on: bool, exe: Option<&Path>) {
-    unsafe {
-        let mut hkey = HKEY::default();
-        if RegCreateKeyExW(
-            HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run"),
-            0,
-            PCWSTR::null(),
-            REG_OPTION_NON_VOLATILE,
-            KEY_WRITE,
-            None,
-            &mut hkey,
-            None,
-        )
-        .is_err()
-        {
-            return;
-        }
-        if on {
-            let target = exe
-                .map(|p| p.to_path_buf())
-                .or_else(|| env::current_exe().ok())
-                .unwrap_or_else(|| PathBuf::from("DynamicIsland.exe"));
-            let val = format!("\"{}\" --silent", target.display());
-            let wide = to_wide_str(&val);
-            let bytes =
-                std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2);
-            let _ = RegSetValueExW(hkey, w!("DynamicIsland"), 0, REG_SZ, Some(bytes));
-        } else {
-            let _ = RegDeleteValueW(hkey, w!("DynamicIsland"));
-        }
-        let _ = RegCloseKey(hkey);
-    }
-}

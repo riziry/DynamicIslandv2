@@ -5,6 +5,7 @@
 mod ai;
 mod app_info;
 mod clipboard;
+mod config;
 mod controller;
 mod dragdrop;
 mod games;

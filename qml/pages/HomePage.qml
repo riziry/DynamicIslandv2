@@ -122,7 +122,7 @@ Item {
                 }
             }
 
-            // Weather (Settings → Pages → Home weather): high / low, icon and temperature; the
+            // Weather (Settings → Pages & Home → Weather on Home): high / low, icon and temperature; the
             // conditions (and the chance of rain) under them. Hovered, the second line shows the
             // place and the "feels like".
             Item {

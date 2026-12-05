@@ -1,5 +1,5 @@
 // Build script for Dynamic Island (Rust + Qt 6 QML):
-// 1. Compiles `cpp/qt_bridge.h` + `cpp/qt_bridge.cpp` + auto-generated `resources.qrc` (`qml/**` + `DynamicIsland.ico`)
+// 1. Compiles `cpp/*.cpp` (moc on `cpp/qt_bridge.h`) + auto-generated `resources.qrc` (`qml/**` + `DynamicIsland.ico`)
 //    via Qt 6 `moc`, `rcc`, and MinGW `g++` into `di_qt_bridge.dll` + `libdi_qt_bridge.dll.a` (cached by content hash).
 // 2. Generates pure-Rust PE/COFF `.rsrc` (`DynamicIsland.ico`, `VS_VERSION_INFO`, PerMonitorV2 DPI manifest).
 
@@ -12,8 +12,7 @@ fn main() {
     println!("cargo:rerun-if-changed=DynamicIsland.ico");
     println!("cargo:rerun-if-changed=Cargo.toml");
     println!("cargo:rerun-if-changed=build.rs");
-    println!("cargo:rerun-if-changed=cpp/qt_bridge.h");
-    println!("cargo:rerun-if-changed=cpp/qt_bridge.cpp");
+    println!("cargo:rerun-if-changed=cpp");
     println!("cargo:rerun-if-changed=qml");
 
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
@@ -231,15 +230,29 @@ fn build_qt_bridge(manifest_dir: &Path, out_dir: &Path, version: &str) {
         println!("cargo:rerun-if-changed={}", f.display());
     }
 
-    let hdr_path = manifest_dir.join("cpp").join("qt_bridge.h");
-    let src_path = manifest_dir.join("cpp").join("qt_bridge.cpp");
+    // every file in cpp/ is part of the bridge (the .cpp files are compiled, the headers included);
+    // moc runs on qt_bridge.h, the one header with Q_OBJECT classes
+    let cpp_root = manifest_dir.join("cpp");
+    let mut cpp_files = Vec::new();
+    collect_files_sorted(&cpp_root, &mut cpp_files);
+    for f in &cpp_files {
+        println!("cargo:rerun-if-changed={}", f.display());
+    }
+    let cpp_sources: Vec<&PathBuf> = cpp_files
+        .iter()
+        .filter(|f| f.extension().and_then(|e| e.to_str()) == Some("cpp"))
+        .collect();
+    let hdr_path = cpp_root.join("qt_bridge.h");
     let ico_path = manifest_dir.join("DynamicIsland.ico");
 
     let mut hash = 0xcbf29ce484222325u64;
     // the version is compiled in (DI_APP_VERSION): a bump must not reuse a cached bridge
     hash = fnv1a_update(hash, version.as_bytes());
-    hash = fnv1a_update(hash, &fs::read(&hdr_path).expect("read cpp/qt_bridge.h"));
-    hash = fnv1a_update(hash, &fs::read(&src_path).expect("read cpp/qt_bridge.cpp"));
+    for f in &cpp_files {
+        let name = f.strip_prefix(&cpp_root).unwrap_or(f).to_string_lossy().replace('\\', "/");
+        hash = fnv1a_update(hash, name.as_bytes());
+        hash = fnv1a_update(hash, &fs::read(f).expect("read a file in cpp/"));
+    }
     if let Ok(ico) = fs::read(&ico_path) {
         hash = fnv1a_update(hash, &ico);
     }
@@ -348,7 +361,7 @@ fn build_qt_bridge(manifest_dir: &Path, out_dir: &Path, version: &str) {
             .arg(format!("-I{}", inc.join("QtQuick").display()))
             .arg(format!("-I{}", inc.join("QtQuickControls2").display()))
             .arg(format!("-I{}", inc.join("QtNetwork").display()))
-            .arg(&src_path)
+            .args(&cpp_sources)
             .arg(&moc_cpp)
             .arg(&qrc_cpp)
             .arg(format!("-L{}", lib.display()))

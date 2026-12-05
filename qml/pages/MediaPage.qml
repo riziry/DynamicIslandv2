@@ -15,8 +15,8 @@ Item {
     // ---- Lyrics ----------------------------------------------------------------------------
     readonly property var ly: Backend.lyrics || ({})
     readonly property var lyLines: ly.lines || []
-    // The Lyrics button is the one switch for lyrics (the same setting as Settings → Pages →
-    // Media lyrics): on, they are looked up and shown here and on the closed island; off,
+    // The Lyrics button is the one switch for lyrics (the same setting as Settings → Media →
+    // Lyrics): on, they are looked up and shown here and on the closed island; off,
     // nothing is looked up or shown anywhere.
     readonly property bool showLyrics: Backend.settings.Lyrics || false
     // 0 = transport & volume, 1 = lyrics (eased cross-fade)
