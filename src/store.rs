@@ -158,6 +158,16 @@ pub struct AppSettings {
     /// Synced lyrics on the Media page (LRCLIB). Off = nothing is sent anywhere.
     #[serde(rename = "Lyrics")]
     pub lyrics: bool,
+    /// While music has the closed island, show the line being sung on it too (synced lyrics only).
+    #[serde(rename = "LyricsOnPill")]
+    pub lyrics_on_pill: bool,
+    /// Per-song timing nudges for lyrics ("title|artist" → seconds; + = the words come later).
+    #[serde(rename = "LyricsOffsets", deserialize_with = "null_default")]
+    pub lyrics_offsets: HashMap<String, f64>,
+    /// Timing for every song's lyrics (seconds; + = the words come later), e.g. for Bluetooth
+    /// headphones that lag. Added to each song's own nudge.
+    #[serde(rename = "LyricsDelay")]
+    pub lyrics_delay: f64,
     #[serde(rename = "EvClipboard")]
     pub ev_clipboard: bool,
 
@@ -394,6 +404,9 @@ impl Default for AppSettings {
             ev_privacy: true,
             privacy_dots: true,
             lyrics: false,
+            lyrics_on_pill: true,
+            lyrics_offsets: HashMap::new(),
+            lyrics_delay: 0.0,
             ev_clipboard: true,
             low_battery: 20,
             critical_battery: 10,
@@ -505,6 +518,11 @@ impl AppSettings {
         self.break_mins = self.break_mins.clamp(1, 60);
         self.long_break_mins = self.long_break_mins.clamp(0, 90);
         self.focus_rounds = self.focus_rounds.clamp(1, 12);
+        self.lyrics_delay = if self.lyrics_delay.is_finite() {
+            ((self.lyrics_delay * 20.0).round() / 20.0).clamp(-5.0, 5.0)
+        } else {
+            0.0
+        };
         if self.system_prompt.is_empty()
             || self
                 .system_prompt

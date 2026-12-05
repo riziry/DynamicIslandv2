@@ -106,6 +106,8 @@ fn main() {
     let mut ctrl = AppController::new(store, silent);
 
     let code = qt::run_qt_app(&mut ctrl, renderer_mode);
+    // where the song was, for a restart in the middle of it
+    ctrl.save_media_resume();
 
     if !mutex_handle.0.is_null() {
         unsafe {

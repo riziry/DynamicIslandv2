@@ -1430,6 +1430,48 @@ Window {
                                         onToggled: function(v) { settingsWin.setField("Lyrics", v) }
                                     }
                                 }
+                                SettingRow {
+                                    visible: settingsWin.s.Lyrics || false
+                                    title: "On the island"
+                                    desc: "While music has the closed island, the line being sung shows on it too (songs with timed lyrics). The island widens a little for the song's lines; between lines it shows the title."
+                                    ToggleSwitch {
+                                        checked: settingsWin.s.LyricsOnPill !== false
+                                        onToggled: function(v) { settingsWin.setField("LyricsOnPill", v) }
+                                    }
+                                }
+                                SettingRow {
+                                    id: lyricsTiming
+                                    visible: settingsWin.s.Lyrics || false
+                                    readonly property real delay: settingsWin.s.LyricsDelay || 0
+                                    title: "Timing"
+                                    desc: "Every song's lyrics a little earlier (−) or later (+), for example for Bluetooth headphones that lag. One song that's off: nudge just that one with − / + beside the Lyrics button on the Media page (hold to move faster)."
+                                    IconButton {
+                                        size: 26; glyph: "minus"; iconSize: 10
+                                        onClicked: settingsWin.setField("LyricsDelay", Math.round((lyricsTiming.delay - 0.1) * 20) / 20)
+                                    }
+                                    Text {
+                                        width: 50
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: Math.abs(lyricsTiming.delay) < 0.01 ? "0.0 s"
+                                            : ((lyricsTiming.delay > 0 ? "+" : "−") + Math.abs(lyricsTiming.delay).toFixed(2) + " s")
+                                        font.family: Backend.theme.fontFamily || "Segoe UI"
+                                        font.pixelSize: 12
+                                        font.weight: Font.DemiBold
+                                        font.features: { "tnum": 1 }
+                                        color: Math.abs(lyricsTiming.delay) < 0.01 ? (Backend.theme.text2 || "#99f5f5f7") : (Backend.theme.accent || "#0a84ff")
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            enabled: Math.abs(lyricsTiming.delay) >= 0.01
+                                            cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                            onClicked: settingsWin.setField("LyricsDelay", 0)
+                                        }
+                                    }
+                                    IconButton {
+                                        size: 26; glyph: "plus"; iconSize: 10
+                                        onClicked: settingsWin.setField("LyricsDelay", Math.round((lyricsTiming.delay + 0.1) * 20) / 20)
+                                    }
+                                }
                             }
                         }
 

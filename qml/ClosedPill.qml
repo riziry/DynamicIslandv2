@@ -41,6 +41,17 @@ Item {
         }
     }
 
+    // Synced lyrics on the music pill: it widens for the song's lines (once per song) and the
+    // line being sung rolls through its middle. Taking or dropping the lyrics width replays the
+    // ears-in glide, like a change of activity.
+    readonly property var lyric: Backend.island.pillLyric || ({})
+    readonly property bool lyricOn: lyric.on || false
+    onLyricOnChanged: {
+        if (motionOn && visible && mode === "media") {
+            earsAnim.restart()
+        }
+    }
+
     NumberAnimation {
         id: earsAnim
         target: pill
@@ -328,6 +339,7 @@ Item {
         }
 
         EqualizerBars {
+            id: pillBars
             anchors.right: parent.right
             anchors.rightMargin: 13 + (1.0 - pill.earsSpread) * 16.0 + pill.privacyInset
             anchors.verticalCenter: parent.verticalCenter
@@ -337,6 +349,20 @@ Item {
             barColor: Backend.media.artColor || "#ffffff"
             playing: Backend.media.playing || false
             mode: Backend.media.waveformMode !== undefined ? Backend.media.waveformMode : 1
+        }
+
+        // the line being sung, between the artwork and the bars (the Rust side sized the pill
+        // for it: artwork ph + 5 from the left, bars 48 from the right)
+        LyricTicker {
+            visible: pill.lyricOn
+            // resting edges of the artwork and the bars (not anchored to them: they glide during
+            // the ears-in move, and the line would shrink and grow with them)
+            x: 7 + artBox.width + 10
+            width: Math.max(0, parent.width - x - (13 + pillBars.width + 10) - pill.privacyInset)
+            anchors.verticalCenter: parent.verticalCenter
+            height: pill.pillH - 6
+            line: pill.lyric
+            opacity: 0.2 + 0.8 * pill.earsSpread
         }
     }
 

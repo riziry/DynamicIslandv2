@@ -90,6 +90,11 @@ pub const MEDIA_PAUSE_GRACE: Duration = Duration::from_secs(2);
 /// How often Home's weather is refreshed, and how soon after a failed fetch it tries again.
 pub const WEATHER_REFRESH: Duration = Duration::from_secs(20 * 60);
 pub const WEATHER_RETRY: Duration = Duration::from_secs(4 * 60);
+/// Lyrics light up this much before their time stamp: a line that appears a beat early reads as in
+/// time, one that is late reads as lagging (the Media page uses the same lead).
+pub const LYRIC_LEAD_SECS: f64 = 0.3;
+/// Text size of the line on the closed pill (`LyricTicker` in ClosedPill.qml); sizes the pill.
+pub const PILL_LYRIC_PX: f64 = 12.0;
 
 #[derive(Clone, Debug)]
 pub enum ToastAction {
@@ -368,8 +373,16 @@ pub struct AppController {
     pub lyrics_gen: u32,
     pub lyrics_loading: bool,
     pub lyrics_due: Option<Instant>,
+    /// when the song that is on now started being followed (the lookup waits a little for its length)
+    pub lyrics_key_at: Instant,
     /// songs already looked up this session (a replayed song isn't asked for again)
     pub lyrics_cache: HashMap<String, Option<crate::lyrics::Lyrics>>,
+    /// Lyrics on the closed pill: the line shown (index into the synced lines; None = the title),
+    /// a counter bumped on every change (the pill rolls to the new line on it), and how wide this
+    /// song's lines usually are (sizes the pill once per song, not per line)
+    pub pill_lyric: Option<usize>,
+    pub pill_lyric_seq: u32,
+    pub lyrics_text_w: f64,
     /// Current bridge tick interval (adaptive: fast while something is on screen, slow when idle)
     pub tick_ms: i32,
     /// Countdown push throttle: last whole second shown and when the timer was last pushed
@@ -507,7 +520,11 @@ impl AppController {
             lyrics_gen: 0,
             lyrics_loading: false,
             lyrics_due: None,
+            lyrics_key_at: now,
             lyrics_cache: HashMap::new(),
+            pill_lyric: None,
+            pill_lyric_seq: 0,
+            lyrics_text_w: 0.0,
             tick_ms: 50,
             timer_shown_sec: -1,
             timer_pushed_at: now,
@@ -993,6 +1010,29 @@ impl AppController {
         let hidden_fullscreen =
             self.fullscreen && !s.fullscreen_notch && !self.expanded && self.overlay.is_empty();
 
+        // Synced lyrics on the music pill: it widens once per song to fit its usual line (not per
+        // line: a pill that changed width every few seconds would never sit still), between the
+        // artwork (ph + 5 from the left) and the bars (48 from the right). Capped so the bubbles
+        // still fit in the island window at large scales.
+        let lyric_mode = closed_mode == "media" && self.lyrics_on_pill(now);
+        let lyric_w = {
+            let scale = s.scale.clamp(0.6, 1.6);
+            let max_w = (800.0 / scale - 2.0 * (ph + 16.0)).min(460.0).max(act_w);
+            (self.lyrics_text_w + ph + 59.0).ceil().clamp(act_w, max_w)
+        };
+        let (lyric_text, lyric_dur) = match (&self.lyrics, self.pill_lyric) {
+            (Some(crate::lyrics::Lyrics::Synced(lines)), Some(i)) if lyric_mode => {
+                match lines.get(i) {
+                    Some(l) => (
+                        l.text.clone(),
+                        lines.get(i + 1).map_or(4.0, |n| (n.t - l.t).clamp(0.5, 30.0)),
+                    ),
+                    None => (String::new(), 0.0),
+                }
+            }
+            _ => (String::new(), 0.0),
+        };
+
         let (closed_w, closed_h) = match closed_mode {
             "mini" => {
                 if self.mini_peek {
@@ -1041,7 +1081,7 @@ impl AppController {
                     (idle_w, ph)
                 }
             }
-            "media" => (act_w, ph),
+            "media" => (if lyric_mode { lyric_w } else { act_w }, ph),
             "timer" => ((act_w * 0.78).round(), ph),
             "empty" => (60.0, 6.0),
             _ => {
@@ -1391,6 +1431,15 @@ impl AppController {
                 "bubbleWeekday": bubble_weekday,
                 "bubbleDay": bubble_day,
                 "shelfCount": s.shelf_items.len(),
+                "pillLyric": {
+                    "on": lyric_mode,
+                    // "" = between lines: the pill shows the title, dimmed
+                    "text": lyric_text,
+                    "title": self.media.title,
+                    "seq": self.pill_lyric_seq,
+                    // seconds until the next line (a long line's one glide must end before it)
+                    "dur": lyric_dur,
+                },
                 "privacy": {
                     "cam": cam_on,
                     "mic": mic_on,
@@ -3680,6 +3729,7 @@ impl AppController {
                     }
                 }
                 self.push_lyrics();
+                self.push_island();
             }
         }
     }
@@ -3694,7 +3744,125 @@ impl AppController {
         };
         self.lyrics_error.clear();
         self.lyrics_due = None;
+        self.lyrics_text_w = match &l {
+            Some(Lyrics::Synced(lines)) => crate::lyrics::typical_width(lines, PILL_LYRIC_PX),
+            _ => 0.0,
+        };
         self.lyrics = l;
+        self.drop_pill_lyric();
+    }
+
+    /// On quit: where the song is, so a restart mid-song carries on from there while the player
+    /// reports no timeline (see `media::ResumePoint`).
+    pub fn save_media_resume(&self) {
+        let m = &self.media;
+        if m.has_session && m.has_media && !m.title.is_empty() && m.duration_secs > 1.0 {
+            crate::services::media::save_resume(
+                &m.title,
+                &m.artist,
+                self.interpolated_media_pos(Instant::now()),
+                m.duration_secs,
+                m.playing,
+            );
+        }
+    }
+
+    /// The timing nudge for the song that's on (seconds; + = the words come later). Set with the
+    /// − / + buttons in the Media page's lyrics view and kept per song.
+    pub fn song_lyrics_offset(&self) -> f64 {
+        self.store
+            .s
+            .lyrics_offsets
+            .get(&self.lyrics_key)
+            .copied()
+            .unwrap_or(0.0)
+    }
+
+    /// How much later the words come in all: the song's own nudge plus the timing for every song
+    /// (Settings → Pages → Media lyrics).
+    pub fn lyrics_offset(&self) -> f64 {
+        self.song_lyrics_offset() + self.store.s.lyrics_delay
+    }
+
+    /// Moves this song's lyrics `delta` seconds later (or earlier, negative); 0 resets.
+    pub fn nudge_lyrics(&mut self, delta: f64, reset: bool) {
+        if self.lyrics_key.is_empty() {
+            return;
+        }
+        let cur = self.song_lyrics_offset();
+        let next = if reset {
+            0.0
+        } else {
+            ((cur + delta) * 20.0).round() / 20.0
+        }
+        .clamp(-15.0, 15.0);
+        let offsets = &mut self.store.s.lyrics_offsets;
+        if next.abs() < 0.01 {
+            offsets.remove(&self.lyrics_key);
+        } else {
+            // a long listening history of nudges: start over rather than grow without end
+            if offsets.len() >= 300 && !offsets.contains_key(&self.lyrics_key) {
+                offsets.clear();
+            }
+            offsets.insert(self.lyrics_key.clone(), next);
+        }
+        // several clicks in a row are one write
+        self.settings_save_due = Some(Instant::now() + Duration::from_millis(800));
+        self.push_lyrics();
+        self.update_pill_lyric(Instant::now());
+    }
+
+    /// The pill's line no longer belongs to the lyrics that are loaded: show the title until the
+    /// next tick picks the line again (an old index must never reach new lines).
+    fn drop_pill_lyric(&mut self) {
+        if self.pill_lyric.take().is_some() {
+            self.pill_lyric_seq = self.pill_lyric_seq.wrapping_add(1);
+        }
+    }
+
+    /// Lyrics ride on the closed pill: on in Settings, synced lyrics for this song, and music has
+    /// the pill (the pill is then sized for the song's lines and shows the one being sung).
+    pub fn lyrics_on_pill(&self, now: Instant) -> bool {
+        let s = &self.store.s;
+        s.lyrics
+            && s.lyrics_on_pill
+            && matches!(self.lyrics, Some(crate::lyrics::Lyrics::Synced(_)))
+            && self.music_active_on_pill(now)
+    }
+
+    /// Picks the pill's line for this moment; re-publishes the island only when it changes (every
+    /// few seconds while someone sings, never per tick).
+    fn update_pill_lyric(&mut self, now: Instant) {
+        // Followed while the pill (or the open island, so it's ready the moment it closes) could
+        // show it; not while the island is tucked into the tab over a fullscreen app, where it
+        // would only re-publish the island for nothing.
+        let tucked = self.want_mini() && !self.mini_reveal;
+        let want = match &self.lyrics {
+            Some(crate::lyrics::Lyrics::Synced(lines)) if self.lyrics_on_pill(now) && !tucked => {
+                let pos = self.interpolated_media_pos(now) + LYRIC_LEAD_SECS - self.lyrics_offset();
+                crate::lyrics::pill_line(lines, pos)
+            }
+            _ => None,
+        };
+        if want != self.pill_lyric {
+            if crate::app_info::debug_enabled() {
+                // DI_DEBUG: when each line showed, against the media position (timing checks)
+                let line = match (&self.lyrics, want) {
+                    (Some(crate::lyrics::Lyrics::Synced(lines)), Some(i)) => lines.get(i),
+                    _ => None,
+                };
+                crate::app_info::log_trace(&format!(
+                    "pill lyric {:?} t={:.2} pos={:.3} \"{}\"",
+                    want,
+                    line.map_or(-1.0, |l| l.t),
+                    self.interpolated_media_pos(now),
+                    line.map_or("", |l| l.text.as_str())
+                ));
+            }
+            self.pill_lyric = want;
+            self.pill_lyric_seq = self.pill_lyric_seq.wrapping_add(1);
+            self.push_island();
+        }
     }
 
     /// Follows the song that's on: a new song drops the old lyrics and, after a short settle (quick
@@ -3708,9 +3876,12 @@ impl AppController {
         };
         if key != self.lyrics_key {
             self.lyrics_key = key;
+            self.lyrics_key_at = now;
             self.lyrics_gen = self.lyrics_gen.wrapping_add(1);
             self.lyrics_loading = false;
             self.lyrics = None;
+            self.lyrics_text_w = 0.0;
+            self.drop_pill_lyric();
             self.lyrics_error.clear();
             if self.lyrics_key.is_empty() || !self.store.s.lyrics {
                 self.lyrics_state = "off";
@@ -3722,12 +3893,22 @@ impl AppController {
                 self.lyrics_due = Some(now + Duration::from_millis(1200));
             }
             self.push_lyrics();
+            // the pill drops (or, from the cache, takes) its lyrics width with the song
+            self.push_island();
         }
         if !self.store.s.lyrics || self.lyrics_loading || self.lyrics_key.is_empty() {
             return;
         }
         let Some(due) = self.lyrics_due else { return };
         if now < due {
+            return;
+        }
+        // The length tells this cut of the song from others (a video with a longer intro has
+        // different timing). Players often report it a moment after the title: wait up to 6 s.
+        if self.media.duration_secs <= 1.0
+            && now.saturating_duration_since(self.lyrics_key_at) < Duration::from_secs(6)
+        {
+            self.lyrics_due = Some(now + Duration::from_millis(400));
             return;
         }
         self.lyrics_due = None;
@@ -3780,6 +3961,10 @@ impl AppController {
                 "lines": lines,
                 "plain": plain,
                 "error": self.lyrics_error,
+                // how much later the words come (+): the page takes it off the media position;
+                // `songOffset` is this song's own nudge (shown beside its − / +)
+                "offset": self.lyrics_offset(),
+                "songOffset": self.song_lyrics_offset(),
             }),
         );
     }
@@ -4225,6 +4410,7 @@ impl QtHandler for AppController {
 
         self.maybe_fetch_weather(now);
         self.maybe_fetch_lyrics(now);
+        self.update_pill_lyric(now);
 
         // Countdown Timer
         if self.timer.running && !self.timer.paused {
@@ -4331,6 +4517,9 @@ impl QtHandler for AppController {
             || self.drag_files_active
         {
             50
+        } else if self.lyrics_on_pill(now) {
+            // the pill follows the singing: a line change lands within 0.1 s
+            100
         } else {
             200
         };

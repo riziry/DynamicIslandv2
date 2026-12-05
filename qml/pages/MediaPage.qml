@@ -24,7 +24,51 @@ Item {
     }
     // The line being sung. A small lead: a line that lights up a beat early reads as in time,
     // one that's late reads as lagging. While the seek bar is dragged, follow the preview.
-    readonly property real lyricPos: (previewDragging ? previewFrac * (m.durationSecs || 0) : (m.positionSecs || 0)) + 0.3
+    // − / + of the lyrics timing nudge: a click is a quarter second; held, it repeats and after a
+    // moment steps whole seconds
+    component NudgeKey: Rectangle {
+        id: nk
+        property string glyph: "plus"
+        property real dir: 1
+        property int reps: 0
+        width: 18
+        height: 18
+        radius: 9
+        color: nkMa.containsMouse ? "#24ffffff" : "transparent"
+        scale: nkMa.pressed ? 0.88 : 1.0
+        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
+        Behavior on color { ColorAnimation { duration: 120 } }
+        FluentIcon {
+            anchors.centerIn: parent
+            glyph: nk.glyph
+            iconSize: 9
+            iconColor: nkMa.containsMouse ? (Backend.theme.text || "#f5f5f7") : (Backend.theme.text2 || "#99f5f5f7")
+        }
+        function fire() {
+            Backend.dispatch("lyrics:nudge", nk.dir * (nk.reps >= 8 ? 1.0 : 0.25))
+            nk.reps += 1
+        }
+        Timer {
+            id: nkRepeat
+            interval: nk.reps <= 1 ? 420 : 110
+            repeat: true
+            onTriggered: nk.fire()
+        }
+        MouseArea {
+            id: nkMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onPressed: { nk.reps = 0; nk.fire(); nkRepeat.restart() }
+            onReleased: nkRepeat.stop()
+            onCanceled: nkRepeat.stop()
+        }
+    }
+
+    // `lyOffset` is how much later the words come in all (this song's nudge + the timing for
+    // every song from Settings).
+    readonly property real lyOffset: ly.offset || 0
+    readonly property real lyricPos: (previewDragging ? previewFrac * (m.durationSecs || 0) : (m.positionSecs || 0)) + 0.3 - lyOffset
     readonly property int curLine: lineAt(lyLines, lyricPos)
     function lineAt(lines, p) {
         let lo = 0, hi = lines.length
@@ -185,6 +229,47 @@ Item {
                     }
 
                     Item { Layout.fillWidth: true }
+
+                    // Timing nudge for this song's lyrics: − earlier, + later. A click moves a
+                    // quarter second; held, it keeps going and speeds up to whole seconds (for a
+                    // video whose intro is longer than the timed version's). Click the number to
+                    // put it back. Only while timed lyrics are on screen.
+                    Rectangle {
+                        id: nudge
+                        visible: mediaPage.showLyrics && (mediaPage.ly.state || "") === "synced"
+                        implicitHeight: 22
+                        implicitWidth: nudgeRow.implicitWidth + 6
+                        radius: 11
+                        color: "#14ffffff"
+                        border.width: 1
+                        border.color: "#1effffff"
+                        readonly property real off: mediaPage.ly.songOffset || 0
+                        Row {
+                            id: nudgeRow
+                            anchors.centerIn: parent
+                            spacing: 1
+                            NudgeKey { glyph: "minus"; dir: -1; anchors.verticalCenter: parent.verticalCenter }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 38
+                                horizontalAlignment: Text.AlignHCenter
+                                text: Math.abs(nudge.off) < 0.01 ? "0.00s"
+                                    : ((nudge.off > 0 ? "+" : "\u2212") + Math.abs(nudge.off).toFixed(Math.abs(nudge.off) >= 10 ? 1 : 2) + "s")
+                                font.family: Backend.theme.fontFamily || "Segoe UI"
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                                font.features: { "tnum": 1 }
+                                color: Math.abs(nudge.off) < 0.01 ? (Backend.theme.text3 || "#66f5f5f7") : mediaPage.artTint
+                                MouseArea {
+                                    anchors.fill: parent
+                                    enabled: Math.abs(nudge.off) >= 0.01
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    onClicked: Backend.dispatch("lyrics:nudgeReset")
+                                }
+                            }
+                            NudgeKey { glyph: "plus"; dir: 1; anchors.verticalCenter: parent.verticalCenter }
+                        }
+                    }
 
                     // Lyrics view on / off (swaps the transport and volume for the words)
                     IconButton {
@@ -600,6 +685,31 @@ Item {
                     property: "contentY"
                     duration: 520
                     easing.type: Easing.OutCubic
+                }
+            }
+
+            // Timed lyrics, but the player hasn't said where the song is (Firefox can go a minute
+            // or more without): say so, and how to get it, instead of sitting still at the top
+            Rectangle {
+                visible: lyricsBox.synced && (mediaPage.m.playing || false)
+                    && !(mediaPage.m.timelineKnown || false) && !(mediaPage.m.timelineEstimated || false)
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 2
+                height: 20
+                radius: 10
+                width: Math.min(parent.width, waitText.implicitWidth + 20)
+                color: "#e6111114"
+                border.width: 1
+                border.color: "#22ffffff"
+                Text {
+                    id: waitText
+                    anchors.centerIn: parent
+                    text: "Waiting for the player's position · pause and play once to sync"
+                    font.family: Backend.theme.fontFamily || "Segoe UI"
+                    font.pixelSize: 10
+                    font.weight: Font.Medium
+                    color: Backend.theme.text2 || "#99f5f5f7"
                 }
             }
 

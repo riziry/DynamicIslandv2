@@ -16,13 +16,24 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
   - It reads the same record Windows keeps for its own privacy indicator; nothing leaves your PC.
 - **Lyrics on the Media page.** Press the new Lyrics button beside the equalizer: the words scroll with the song, the line being sung lights up, and lines fade in and out at the edges. Click a line to jump the song there. Songs with plain (untimed) lyrics show the words to scroll through, and instrumentals say so.
   - Lyrics come from [LRCLIB](https://lrclib.net/), free with no account. They are **off** until you turn them on (Settings → Pages → Media lyrics, or the button on the Media page). Only the song's title, artist and length are sent.
-  - Titles from video sites are cleaned up before the search ("(Official Video)", "[4K]", "- Remastered 2011", "Artist - Topic"), and a video titled "Artist - Song" is also looked up that way.
+  - Titles from video sites are cleaned up before the search ("(Official Video)", "[4K]", "| Visualizer", "(From … Movie)", "feat. …", "- Remastered 2011", "Artist - Topic"), and a video titled "Artist - Song" is looked up as that song by that artist.
+  - Only lyrics of the song that's playing are used: each result's song name and artist are checked (LRCLIB's search also returns the artist's other songs). Timed lyrics of the same version (the same length) come first; when only another version is timed (YouTube Music often plays a video that runs longer than the album cut), its timing is used and can be nudged. The words show untimed only when no version has timing.
   - Each song is looked up once per session; skipping quickly past a song doesn't look it up at all.
+- **Lyrics on the closed island.** With lyrics on, the line being sung also shows on the music pill while it plays, between the artwork and the bars. Each new line rolls up into place as the old one lifts away, and between lines (the intro, a solo) the pill shows the song's title, dimmed.
+  - The pill widens once per song to fit its usual line, rather than changing width with every line. A line a little too long is drawn slightly smaller; a longer one glides once to show its end, finished before the next line, with its ends fading softly.
+  - Over fullscreen apps the island stays a small tab, without lyrics.
+  - On by default once lyrics are on; turn it off with *On the island* in Settings → Pages → Media lyrics.
+- **Lyrics timing nudge.** With timed lyrics on screen, − / + beside the Lyrics button move this song's words earlier or later: a click is a quarter of a second, and holding keeps going, in whole seconds after a moment (for a video whose intro is longer than the timed version's). Click the number to put it back. Each song remembers its own.
+- **Lyrics timing for every song** in Settings → Pages → Media lyrics (for example for Bluetooth headphones that lag), added to each song's own nudge.
 - New camera and lyrics icons.
 
 ### Fixed
 
 - The tab over fullscreen apps shows its handle again (the song's colour while music plays). It had been invisible: only a running timer's progress showed.
+- **The song's position stays right with browsers.** Firefox (YouTube Music, for one) sometimes clears its timeline in the middle of a song for a minute or more, and re-sends an old position as if it were new. The island trusted both, so lyrics (and the seek bar) jumped back to the start or ran seconds late. It now keeps its own clock for the song: it ignores the blanks and the re-sent positions and follows the player's real moments (the song starting, a pause, a resume, a seek). Measured against YouTube Music's own clock, positions carried forward from those moments are within a few hundredths of a second.
+- The island hears about a pause, a seek or the next song as it happens, instead of up to a second later.
+- Restarted in the middle of a song (an update, for example) while the player reports no timeline, the island carries on from where the song was when it quit, instead of starting the lyrics from the top. If it has nothing to go on, the lyrics view says it's waiting for the player's position (pausing and playing once gives it one).
+- Media buttons pressed right after the player changed could be lost.
 
 ## [2.3.5] - 2026-12-05
 

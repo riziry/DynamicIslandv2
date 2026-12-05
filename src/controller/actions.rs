@@ -435,6 +435,14 @@ impl AppController {
                     ms.next();
                 }
             }
+            // Lyrics view: this song's words a little later (+) or earlier (−), or back on time
+            "lyrics:nudge" => {
+                let delta = val_f64(&payload, 0.0).clamp(-5.0, 5.0);
+                self.nudge_lyrics(delta, false);
+            }
+            "lyrics:nudgeReset" => {
+                self.nudge_lyrics(0.0, true);
+            }
             "media:seek" => {
                 let frac = val_f64(&payload, 0.0).clamp(0.0, 1.0);
                 if self.media.duration_secs > 0.5 {
@@ -1355,6 +1363,14 @@ impl AppController {
                         self.store.save_settings();
                         self.reset_lyrics();
                         self.push_settings();
+                        return;
+                    }
+                    if key.eq_ignore_ascii_case("LyricsDelay") {
+                        // clicked a few times in a row: one write; only lyrics depend on it
+                        self.settings_save_due = Some(now + Duration::from_millis(600));
+                        self.push_settings();
+                        self.push_lyrics();
+                        self.update_pill_lyric(now);
                         return;
                     }
                     if key.eq_ignore_ascii_case("ClipHistory") && !self.store.s.clip_history {
