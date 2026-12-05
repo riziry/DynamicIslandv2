@@ -15,7 +15,10 @@ Item {
     // ---- Lyrics ----------------------------------------------------------------------------
     readonly property var ly: Backend.lyrics || ({})
     readonly property var lyLines: ly.lines || []
-    property bool showLyrics: false
+    // The Lyrics button is the one switch for lyrics (the same setting as Settings → Pages →
+    // Media lyrics): on, they are looked up and shown here and on the closed island; off,
+    // nothing is looked up or shown anywhere.
+    readonly property bool showLyrics: Backend.settings.Lyrics || false
     // 0 = transport & volume, 1 = lyrics (eased cross-fade)
     property real lyricsT: showLyrics ? 1.0 : 0.0
     Behavior on lyricsT {
@@ -271,7 +274,7 @@ Item {
                         }
                     }
 
-                    // Lyrics view on / off (swaps the transport and volume for the words)
+                    // Lyrics on / off, everywhere (here it swaps the transport and volume for the words)
                     IconButton {
                         size: 22
                         iconSize: 12
@@ -279,7 +282,7 @@ Item {
                         normalBg: mediaPage.showLyrics ? Qt.rgba(mediaPage.artTint.r, mediaPage.artTint.g, mediaPage.artTint.b, 0.28) : "#14ffffff"
                         hoverBg: mediaPage.showLyrics ? Qt.rgba(mediaPage.artTint.r, mediaPage.artTint.g, mediaPage.artTint.b, 0.4) : "#28ffffff"
                         iconColor: mediaPage.showLyrics ? (Backend.theme.text || "#f5f5f7") : (Backend.theme.text2 || "#99f5f5f7")
-                        onClicked: mediaPage.showLyrics = !mediaPage.showLyrics
+                        onClicked: Backend.dispatch("settings:set", { key: "Lyrics", value: !mediaPage.showLyrics })
                     }
 
                     EqualizerBars {
@@ -584,12 +587,46 @@ Item {
             // Lines fade with their distance from it (no hard edge where the view clips them).
             Flickable {
                 id: lyFlick
+                objectName: "lyricsView"
                 anchors.fill: parent
                 visible: lyricsBox.synced
                 clip: true
-                interactive: false
+                // Drag (or use the wheel, below) to read ahead or back. While you do, the view
+                // stops following the song; a moment after you let go it glides back.
+                interactive: true
+                flickableDirection: Flickable.VerticalFlick
+                boundsBehavior: Flickable.StopAtBounds
                 contentWidth: width
                 contentHeight: lyCol.height
+
+                property bool browsing: false
+                function browse(dy) {
+                    scrollAnim.stop()
+                    browsing = true
+                    contentY = Math.max(0, Math.min(Math.max(0, contentHeight - height), contentY + dy))
+                    browseTimer.restart()
+                }
+                function follow() {
+                    browsing = false
+                    browseTimer.stop()
+                    if (beats.motionOn && visible) {
+                        scrollAnim.to = targetY
+                        scrollAnim.restart()
+                    } else {
+                        contentY = targetY
+                    }
+                }
+                onMovementStarted: {
+                    scrollAnim.stop()
+                    browsing = true
+                    browseTimer.stop()
+                }
+                onMovementEnded: browseTimer.restart()
+                Timer {
+                    id: browseTimer
+                    interval: 3500
+                    onTriggered: if (!lyFlick.moving) lyFlick.follow()
+                }
 
                 // re-built per song (the slice only changes when the song or its lyrics do), and
                 // only while the view is on screen: no lines are made for a view nobody opens
@@ -608,8 +645,12 @@ Item {
                             readonly property var line: mediaPage.lyLines[index] || ({})
                             readonly property int dist: Math.abs(index - Math.max(0, mediaPage.curLine))
                             readonly property bool current: index === mediaPage.curLine
+                            // while following, lines 3+ away are hidden (and don't read contentY:
+                            // only a handful re-evaluate per frame while the view glides); while
+                            // browsing, every line can be read
+                            readonly property bool hidden: dist >= 3 && !lyFlick.browsing
                             width: lyCol.width
-                            text: (line.text || "").length > 0 ? line.text : "•  •  •"
+                            text: (line.text || "").length > 0 ? line.text : "\u2022  \u2022  \u2022"
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
                             elide: Text.ElideRight
@@ -618,20 +659,18 @@ Item {
                             font.pixelSize: 15
                             font.weight: Font.DemiBold
                             color: current ? (Backend.theme.text || "#f5f5f7")
-                                : (lineMa.containsMouse ? (Backend.theme.text2 || "#b5f5f5f7") : (Backend.theme.text3 || "#66f5f5f7"))
+                                : ((lineMa.containsMouse || lyFlick.browsing) ? (Backend.theme.text2 || "#b5f5f5f7") : (Backend.theme.text3 || "#66f5f5f7"))
                             // Room between the line's outer edge and the view's edge: a line has
                             // faded out by the time it would touch the edge, so nothing is ever
                             // cut off hard (while the view glides, or beside a two-line current one).
-                            // Lines 3+ away are invisible anyway: they don't read contentY, so only
-                            // a handful of lines re-evaluate per frame while the view glides.
                             readonly property real edgeFade: {
-                                if (dist >= 3) return 0.0
+                                if (hidden) return 0.0
                                 var room = lyFlick.height / 2
                                     - Math.abs(y + height / 2 - lyFlick.contentY - lyFlick.height / 2)
                                     - height / 2
                                 return Math.max(0.0, Math.min(1.0, (room + 3) / 10))
                             }
-                            opacity: (current ? 1.0 : Math.max(0.0, 0.75 - 0.28 * dist)) * edgeFade
+                            opacity: (current ? 1.0 : (lyFlick.browsing ? 0.9 : Math.max(0.0, 0.75 - 0.28 * dist))) * edgeFade
                             scale: current ? 1.0 : 0.86
                             transformOrigin: Item.Center
                             Behavior on scale {
@@ -639,12 +678,12 @@ Item {
                                 NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
                             }
                             Behavior on opacity {
-                                enabled: beats.motionOn
+                                enabled: beats.motionOn && !lyFlick.browsing
                                 NumberAnimation { duration: 300 }
                             }
                             Behavior on color { ColorAnimation { duration: 260 } }
 
-                            // click a line to jump the song there
+                            // click a line to jump the song there (and follow it from there)
                             MouseArea {
                                 id: lineMa
                                 anchors.fill: parent
@@ -654,6 +693,7 @@ Item {
                                 onClicked: {
                                     var d = mediaPage.m.durationSecs || 0
                                     if (d > 0.5) Backend.dispatch("media:seek", Math.max(0, Math.min(1, (lyLine.line.t || 0) / d)))
+                                    lyFlick.follow()
                                 }
                             }
                         }
@@ -670,6 +710,7 @@ Item {
                 }
                 property real targetY: centreY()
                 onTargetYChanged: {
+                    if (browsing) return
                     if (beats.motionOn && visible && lyricsBox.opacity > 0.5) {
                         scrollAnim.to = targetY
                         scrollAnim.restart()
@@ -678,13 +719,35 @@ Item {
                         contentY = targetY
                     }
                 }
-                onVisibleChanged: if (visible) { scrollAnim.stop(); contentY = targetY }
+                onVisibleChanged: if (visible) { browsing = false; scrollAnim.stop(); contentY = targetY }
                 NumberAnimation {
                     id: scrollAnim
                     target: lyFlick
                     property: "contentY"
                     duration: 520
                     easing.type: Easing.OutCubic
+                }
+            }
+
+            // The wheel reads through the words too. Shift + wheel (page flip) and sideways
+            // swipes go on to the island; clicks and drags pass through this layer.
+            Item {
+                anchors.fill: lyFlick
+                visible: lyFlick.visible
+                z: 2
+                WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                    acceptedModifiers: Qt.NoModifier
+                    onWheel: function(event) {
+                        var dx = event.pixelDelta.x !== 0 ? event.pixelDelta.x : event.angleDelta.x
+                        var dy = event.pixelDelta.y !== 0 ? event.pixelDelta.y : event.angleDelta.y / 120 * 42
+                        if (Math.abs(dx) > Math.abs(dy)) {
+                            event.accepted = false
+                            return
+                        }
+                        lyFlick.browse(-dy)
+                        event.accepted = true
+                    }
                 }
             }
 
@@ -763,7 +826,7 @@ Item {
                     text: {
                         switch (lyricsBox.lstate) {
                         case "disabled": return "Lyrics are off. Turning them on sends the song's title and artist to LRCLIB."
-                        case "loading": return "Looking for the words…"
+                        case "loading": return "Looking for the words on LRCLIB…"
                         case "instrumental": return "Instrumental"
                         case "none": return "No lyrics found for this song"
                         case "error": return "Couldn't load lyrics: " + (mediaPage.ly.error || "no connection") + ". Trying again soon."

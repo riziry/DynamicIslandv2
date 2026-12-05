@@ -1424,7 +1424,7 @@ Window {
                                 header: "MEDIA LYRICS"
                                 SettingRow {
                                     title: "Lyrics"
-                                    desc: "Words that scroll with the song on the Media page (the Lyrics button beside the bars). They come from LRCLIB (lrclib.net, no account needed): only the song's title, artist and length are sent, and nothing is sent while this is off."
+                                    desc: "Words that scroll with the song on the Media page, and the line being sung on the closed island. The Lyrics button beside the bars on the Media page turns this on and off too. They come from LRCLIB (lrclib.net, no account needed): only the song's title, artist and length are sent, and nothing is sent while this is off."
                                     ToggleSwitch {
                                         checked: settingsWin.s.Lyrics || false
                                         onToggled: function(v) { settingsWin.setField("Lyrics", v) }
