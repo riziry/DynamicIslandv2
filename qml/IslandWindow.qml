@@ -819,15 +819,40 @@ Window {
                     }
                 }
 
-                // Subtle Top Glass Specular Rim when floating
+                // Subtle Top Glass Specular Rim when floating: a highlight on the island at rest. It
+                // steps aside while the island changes size (opening, closing): with the content
+                // faded out mid-morph, it was left as a lone white line along the top.
                 Rectangle {
+                    id: topRim
+                    readonly property bool morphing: Math.abs(islandWin.bodyW - islandWin.targetW) > 3
+                        || Math.abs(islandWin.bodyH - islandWin.targetH) > 3
+                        // still swinging through the target (springy overshoot): not settled yet
+                        || Math.abs(islandWin.wVel) > 40 || Math.abs(islandWin.hVel) > 40
+                    // It is 1 px tall: on a hairline border it lights that border's top edge, but on a
+                    // thicker one it sat along the border's outer edge as a line of its own, so it fades
+                    // out as the border widens (gone from 2 px).
+                    readonly property real outlineFade: outlineTop.strokeOn
+                        ? Math.max(0, Math.min(1, 2 - outlineTop.outlineWidth)) : 1.0
                     visible: opacity > 0.01 && islandWin.bodyH > 20
-                    opacity: Math.max(0, 1 - islandWin.att * 2)
+                    opacity: Math.max(0, 1 - islandWin.att * 2) * outlineFade * (morphing ? 0 : 1)
+                    Behavior on opacity {
+                        // out at once when a change starts, back in softly once it has settled
+                        NumberAnimation { duration: topRim.morphing ? 60 : 240; easing.type: Easing.OutCubic }
+                    }
                     anchors.top: parent.top
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: Math.max(0, parent.width - islandWin.cornerR * 1.4)
                     height: 1
-                    color: "#1cffffff"
+                    // Its ends fade where the top corners start to curve away, so it doesn't run on past
+                    // their curve (the settled pill is clipped square, not to its rounded shape).
+                    readonly property real fadeEnd: Math.min(0.5, islandWin.cornerR * 0.55 / Math.max(1, width))
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "#00ffffff" }
+                        GradientStop { position: topRim.fadeEnd; color: "#1cffffff" }
+                        GradientStop { position: 1.0 - topRim.fadeEnd; color: "#1cffffff" }
+                        GradientStop { position: 1.0; color: "#00ffffff" }
+                    }
                     z: 15
                 }
 

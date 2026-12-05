@@ -29,6 +29,12 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
   - The greeting's *Once per login* was really once per PC start; it's now called that.
 - The code is reorganised for easier debugging: the files of several thousand lines are split by feature (the controller, its actions and events, AI, games, launcher, media, settings storage, the C++ bridge, and the Settings window, Games page and island window in QML). Nothing changes in how the island works.
 
+### Fixed
+
+- The thin highlight along the island's top no longer shows as a lone white line while the island opens or closes: it steps aside while the island changes size and comes back once it has settled.
+- With a border on (Subtle, Accent or Gradient), the island's top edge no longer looks like an extra line laid on it, most visibly at the thickest border: the top of the border had bright knots at both ends where it joined the rest, and on a thick border the top highlight ran along it as a line of its own. The border is now one even line all round, and the highlight shows only on a thin border or none.
+- The light sweep when the island opens crosses its top edge again, not just the corners and sides.
+
 ## [2.4.0] - 2026-12-05
 
 ### Added

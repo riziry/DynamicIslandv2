@@ -52,6 +52,11 @@ Item {
     readonly property real y0: pad * (1 - attC)
     readonly property real earX: ear > 0.05 ? ear + pad : 0
     readonly property bool strokeOn: showOutline && outlineMode !== 0
+    // A floating island's outline is one closed loop, top edge included. Drawn as two strokes (the
+    // sides, plus the top edge on its own), the see-through ends overlapped where they met and showed
+    // as bright knots at both ends of the top edge, so the top looked like an extra line laid on the
+    // island. The top edge only gets a stroke of its own while the island attaches, so it can fade.
+    readonly property bool loopClosed: attC <= 0.0005
 
     function rr(v) { return Math.max(0.01, v) }   // PathArc dislikes a zero radius
 
@@ -77,11 +82,13 @@ Item {
         ScriptAction { script: root.shineActive = false }
     }
 
-    // Sides, shoulders and bottom, inset by half the stroke, open along the top (the top edge has its
-    // own stroke below, which fades out as the island attaches)
+    // Sides, shoulders and bottom, inset by half the stroke. Floating, it runs on along the top edge
+    // back to where it started (see `loopClosed`); while the island attaches it is open along the top,
+    // and the top edge has its own stroke below, which fades out. Flat ends: round ones would overlap
+    // that stroke and draw twice. The shine sweep follows this path too, so it crosses the top.
     component OutlinePath: ShapePath {
         fillColor: "transparent"
-        capStyle: ShapePath.RoundCap
+        capStyle: ShapePath.FlatCap
         joinStyle: ShapePath.RoundJoin
         startX: root.br - root.pad + root.earX - root.tIn
         startY: root.y0
@@ -117,6 +124,11 @@ Item {
             x: root.bl + root.pad - root.earX + root.tIn; y: root.y0
             radiusX: root.rr(root.earX); radiusY: root.rr(root.ear)
             direction: PathArc.Counterclockwise
+        }
+        // the top edge, closing the loop (zero length, so nothing, while the island attaches)
+        PathLine {
+            x: root.loopClosed ? root.br - root.pad + root.earX - root.tIn : root.bl + root.pad - root.earX + root.tIn
+            y: root.y0
         }
     }
 
@@ -204,16 +216,17 @@ Item {
         }
     }
 
-    // The outline's top edge: a floating island has one, a notch doesn't (the screen edge is its top)
+    // The outline's top edge while the island attaches, fading out as it rises (a notch has none: the
+    // screen edge is its top). At rest, a floating island's top edge is part of the loop above.
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         opacity: Math.max(0, Math.min(1, 1 - root.attC * 2))
-        visible: root.strokeOn && opacity > 0.01
+        visible: root.strokeOn && !root.loopClosed && opacity > 0.01
         ShapePath {
             strokeWidth: root.outlineWidth
             fillColor: "transparent"
-            capStyle: ShapePath.RoundCap
+            capStyle: ShapePath.FlatCap
             strokeGradient: LinearGradient {
                 x1: 0
                 y1: root.height * 0.2

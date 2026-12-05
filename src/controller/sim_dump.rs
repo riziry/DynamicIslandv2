@@ -23,10 +23,18 @@ fn dump_slices_for_qml_sims() {
         "ai", "games", "launcher", "wallpapers", "windows", "lyrics",
     ];
     let _ = fs::create_dir_all(&out);
-    crate::qt::CAPTURED_SLICES.with(|c| {
-        for (id, v) in c.borrow().iter() {
-            let name = names.get(*id as usize).copied().unwrap_or("unknown");
-            fs::write(out.join(format!("{}.json", name)), serde_json::to_string_pretty(v).unwrap()).unwrap();
-        }
-    });
+    let write_all = |suffix: &str| {
+        crate::qt::CAPTURED_SLICES.with(|c| {
+            for (id, v) in c.borrow().iter() {
+                let name = names.get(*id as usize).copied().unwrap_or("unknown");
+                let file = out.join(format!("{}{}.json", name, suffix));
+                fs::write(file, serde_json::to_string_pretty(v).unwrap()).unwrap();
+            }
+        });
+    };
+    write_all("");
+    // and the island open on Home (`island_open.json`, …), for sims of the open / close morph
+    crate::qt::CAPTURED_SLICES.with(|c| c.borrow_mut().clear());
+    ctrl.expand(Some("home"), true);
+    write_all("_open");
 }
