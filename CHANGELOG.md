@@ -15,6 +15,7 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
   - Choices are words, not numbers (`visibility = auto_hide`, `corners = rounded`), and `theme { accent = #7aa2f7 }` replaces single colors of any palette.
   - The Settings window, the tray and `--ipc set` write their changes into the file too, on the line that set it, keeping your comments. Only values the app itself changed are written, so your edits stay.
   - A line the island can't read is skipped, and a note on the island names it (click it to open the file); Settings → Advanced shows it too.
+- **Timers from the launcher:** type a length and press Enter: `5 min`, `5m`, `1h30`, `1 h 30 min`, `90s`, `1.5 hours`, `5 min timer`, or in Indonesian `5 menit`, `1 jam 30 menit`, `30 detik`. The result says when it will end. Up to 10 hours, like the Timer page. (Before, only `timer 5` worked, in whole minutes.)
 - `--ipc config` reloads the config file; `--ipc set` also takes its names (`set island:scale 1.2`, `set appearance:style notch`).
 - **Documentation** in [`docs/`](docs/README.md): the config file in full, with every key, its values and its default ([config.md](docs/config.md), generated from the code so it always matches), every command line command with examples ([ipc.md](docs/ipc.md)), how the app is built inside ([architecture.md](docs/architecture.md)), and a guide for working on it ([development.md](docs/development.md)).
 

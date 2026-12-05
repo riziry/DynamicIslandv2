@@ -4,6 +4,7 @@
 //! |-----------|-------------------------------------------------------------------------------|
 //! | apps.rs   | the app search index (AppsFolder COM enumeration, progressive icons), search  |
 //! | calc.rs   | the expression calculator                                                     |
+//! | duration.rs | timer lengths typed in the launcher (`5 min`, `1h30`, `90s`, `5 menit`)     |
 //! | local.rs  | local wallpapers: listing, thumbnails, applying                               |
 //! | online.rs | online wallpapers (Wallhaven, Konachan, Picsum, Bing): lists and downloads    |
 //!
@@ -11,11 +12,13 @@
 
 mod apps;
 mod calc;
+mod duration;
 mod online;
 mod local;
 
 pub(crate) use apps::*;
 pub(crate) use calc::*;
+pub(crate) use duration::*;
 pub(crate) use online::*;
 pub(crate) use local::*;
 

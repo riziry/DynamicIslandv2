@@ -68,8 +68,8 @@ impl AppController {
             }
             LaunchAction::OpenWallpaper => self.open_overlay("wallpaper"),
             LaunchAction::OpenPage(p) => self.expand(Some(p), true),
-            LaunchAction::StartTimerMins(mins) => {
-                self.start_timer_secs((mins as f64) * 60.0);
+            LaunchAction::StartTimerSecs(secs) => {
+                self.start_timer_secs(secs as f64);
                 self.expand(Some("timer"), true);
             }
         }

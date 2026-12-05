@@ -152,7 +152,7 @@ You choose which pages appear and in what order (Settings → Pages & Home). A h
 </p>
 
 ### Launcher
-Press **Alt+Space** to search installed apps, calculate (`12*7`), open websites, or search the web with `?term`.
+Press **Alt+Space** to search installed apps, calculate (`12*7`), start a timer (`5 min`, `1h30`, `90s`, or `5 menit`; Enter starts it), open websites, or search the web with `?term`.
 
 <p align="center"><img src="docs/screenshots/launcher.png" width="520" alt="The launcher answering 12*7 = 84"></p>
 

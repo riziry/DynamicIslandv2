@@ -24,7 +24,8 @@ pub enum LaunchAction {
     OpenSettings,
     OpenWallpaper,
     OpenPage(&'static str),
-    StartTimerMins(u64),
+    /// A countdown of this many seconds.
+    StartTimerSecs(u64),
 }
 
 #[derive(Clone, Debug)]
@@ -182,23 +183,21 @@ impl AppIndex {
             return res;
         }
 
-        // Quick "timer <mins>"
-        if let Some(rest) = ql.strip_prefix("timer ") {
-            if let Ok(mins) = rest.trim().parse::<u64>() {
-                if (1..=600).contains(&mins) {
-                    res.push(LaunchResult {
-                        kind: "action",
-                        title: format!("Start a {} min timer", mins),
-                        sub: "Island".to_string(),
-                        glyph: "\u{E916}",
-                        key: format!("timer:{}", mins),
-                        icon: None,
-                        copy_text: None,
-                        action: LaunchAction::StartTimerMins(mins),
-                        score: 950.0,
-                    });
-                }
-            }
+        // A timer: "5 min", "1h30", "90s", "timer 25", "5 menit" …
+        if let Some(secs) = parse_timer(q) {
+            let ends = chrono::Local::now() + chrono::Duration::seconds(secs as i64);
+            let ends = ends.format(if s.clock_24h { "%H:%M" } else { "%-I:%M %p" });
+            res.push(LaunchResult {
+                kind: "action",
+                title: format!("Start a {} timer", fmt_duration(secs)),
+                sub: format!("Timer  ·  ends at {}", ends),
+                glyph: "\u{E916}",
+                key: format!("timer:{}", secs),
+                icon: None,
+                copy_text: None,
+                action: LaunchAction::StartTimerSecs(secs),
+                score: 950.0,
+            });
         }
 
         // Calculator
