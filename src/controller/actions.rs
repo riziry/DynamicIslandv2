@@ -1931,6 +1931,11 @@ impl AppController {
     pub fn set_caffeine(&mut self, on: bool) {
         self.caffeine = on;
         set_caffeine_execution_state(on);
+        // remembered: a restart or an update keeps the PC awake if it was
+        if self.store.s.caffeine != on {
+            self.store.s.caffeine = on;
+            self.store.save_settings();
+        }
         qt::sync_tray(self.store.s.do_not_disturb, self.caffeine);
         let t = self.tokens();
         self.post_toast(ToastEvent {

@@ -32,6 +32,9 @@ Item {
                 spacing: 1
 
                 Text {
+                    // may shorten ("…") rather than push the status stack past the island's edge
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
                     text: (homePage.home.greeting || "Good day") + "  ·  " + (homePage.home.date || "")
                     font.family: Backend.theme.fontFamily || "Segoe UI"
                     font.pixelSize: 11
@@ -119,22 +122,44 @@ Item {
                 }
             }
 
-            // Weather (Settings → Home → Weather city): icon + temperature, conditions under it;
-            // hovered, the second line shows the place and the "feels like".
+            // Weather (Settings → Pages → Home weather): high / low, icon and temperature; the
+            // conditions (and the chance of rain) under them. Hovered, the second line shows the
+            // place and the "feels like".
             Item {
                 id: weatherBox
                 readonly property var w: homePage.home.weather || ({})
+                readonly property string infoLine: (w.label || "")
+                    + ((w.rain || "").length > 0 ? " · " + w.rain : "")
+                readonly property string placeLine: (w.place || "") + " · feels " + (w.feels || "")
                 visible: w.show || false
                 anchors.right: parent.right
-                implicitWidth: Math.max(wTop.implicitWidth, wLine.implicitWidth)
+                // Always as wide as the wider of its two second lines (hovering swaps them), and
+                // never wider than 180. A chip that resized under the pointer flickered between
+                // the two at its edge, and one too wide pushed the header past the island's edge.
+                implicitWidth: Math.min(180, Math.ceil(Math.max(wTop.implicitWidth,
+                    infoMetrics.advanceWidth, placeMetrics.advanceWidth)))
                 implicitHeight: wTop.implicitHeight + wLine.implicitHeight
                 width: implicitWidth
                 height: implicitHeight
+
+                TextMetrics { id: infoMetrics; font: wLine.font; text: weatherBox.infoLine }
+                TextMetrics { id: placeMetrics; font: wLine.font; text: weatherBox.placeLine }
 
                 Row {
                     id: wTop
                     anchors.right: parent.right
                     spacing: 5
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: (weatherBox.w.hilo || "").length > 0
+                        rightPadding: 2
+                        text: weatherBox.w.hilo || ""
+                        font.family: Backend.theme.fontFamily || "Segoe UI"
+                        font.pixelSize: 10
+                        font.weight: Font.Medium
+                        font.features: { "tnum": 1 }
+                        color: Backend.theme.text3 || "#77f5f5f7"
+                    }
                     FluentIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         glyph: weatherBox.w.icon || "cloud"
@@ -157,9 +182,10 @@ Item {
                     id: wLine
                     anchors.right: parent.right
                     anchors.top: wTop.bottom
-                    text: wHover.hovered
-                        ? (weatherBox.w.place || "") + " · feels " + (weatherBox.w.feels || "")
-                        : (weatherBox.w.label || "") + " · " + (weatherBox.w.detail || "")
+                    width: weatherBox.width
+                    horizontalAlignment: Text.AlignRight
+                    elide: Text.ElideRight
+                    text: wHover.hovered ? weatherBox.placeLine : weatherBox.infoLine
                     font.family: Backend.theme.fontFamily || "Segoe UI"
                     font.pixelSize: 10
                     font.weight: Font.Medium

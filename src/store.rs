@@ -168,6 +168,9 @@ pub struct AppSettings {
     /// headphones that lag. Added to each song's own nudge.
     #[serde(rename = "LyricsDelay")]
     pub lyrics_delay: f64,
+    /// Caffeine (keep the PC and screen awake), remembered across restarts and updates.
+    #[serde(rename = "Caffeine")]
+    pub caffeine: bool,
     #[serde(rename = "EvClipboard")]
     pub ev_clipboard: bool,
 
@@ -407,6 +410,7 @@ impl Default for AppSettings {
             lyrics_on_pill: true,
             lyrics_offsets: HashMap::new(),
             lyrics_delay: 0.0,
+            caffeine: false,
             ev_clipboard: true,
             low_battery: 20,
             critical_battery: 10,

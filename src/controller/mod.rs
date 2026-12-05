@@ -3979,16 +3979,26 @@ impl AppController {
         match &self.weather {
             Some(w) if !self.store.s.weather_city.trim().is_empty() => {
                 let (label, icon) = describe(w.code, w.is_day);
-                let mut detail = format!("H {} · L {}", deg(w.hi), deg(w.lo));
-                if let Some(p) = w.rain_chance.filter(|&p| p >= 20) {
-                    detail = format!("{} · {}% rain", detail, p);
-                }
+                let hilo = format!("H {} · L {}", deg(w.hi), deg(w.lo));
+                let rain = w
+                    .rain_chance
+                    .filter(|&p| p >= 20)
+                    .map(|p| format!("{}% rain", p))
+                    .unwrap_or_default();
+                let detail = if rain.is_empty() {
+                    hilo.clone()
+                } else {
+                    format!("{} · {}", hilo, rain)
+                };
                 json!({
                     "show": true,
                     "temp": deg(w.temp),
                     "feels": deg(w.feels),
                     "label": label,
                     "icon": icon,
+                    // the parts Home lays out ("H 32° · L 25°", "40% rain" or "")
+                    "hilo": hilo,
+                    "rain": rain,
                     "detail": detail,
                     "place": w.place,
                     "isDay": w.is_day,
@@ -4271,6 +4281,13 @@ impl QtHandler for AppController {
         if !self.store.s.setup_done {
             self.wizard_open = true;
             self.wizard_step = 0;
+        }
+
+        // Caffeine was on when the app last ran: back on, quietly (no "Caffeine on" note at every
+        // start). On this thread, like the toggle: Windows ties the request to the thread.
+        if self.store.s.caffeine {
+            self.caffeine = true;
+            crate::services::power_sys::set_caffeine_execution_state(true);
         }
 
         self.push_all_slices();
