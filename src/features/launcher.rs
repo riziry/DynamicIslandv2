@@ -24,6 +24,9 @@ const FILES_STALE: Duration = Duration::from_secs(10 * 60);
 /// Files shown under the apps in a normal search, and in a `/` (files only) search.
 const MIXED_FILE_HITS: usize = 5;
 const FILE_MODE_HITS: usize = 20;
+/// An app match at least this good (its name holds the query) comes before files; weaker ones,
+/// letters scattered through the name, come after them.
+const STRONG_APP: f64 = 50.0;
 
 const FOLDER_GLYPH: &str = "\u{E8B7}";
 const FILE_GLYPH: &str = "\u{E8A5}";
@@ -283,7 +286,12 @@ impl Launcher {
             // "?web", ">command" and ":command" are searches of their own
             if !q.starts_with(['?', '>', ':']) {
                 let files = self.file_results(&q, MIXED_FILE_HITS, s, false);
-                let at = res.iter().rposition(|(r, _)| r.kind != "web").map_or(0, |i| i + 1);
+                // after the apps whose name holds what was typed, before the loose letter-by-letter
+                // guesses ("readme" → README.md above "Defragment and Optimize Drives") and the web
+                let at = res
+                    .iter()
+                    .position(|(r, _)| r.kind == "web" || (r.kind == "app" && r.score < STRONG_APP))
+                    .unwrap_or(res.len());
                 res.splice(at..at, files);
             }
             res.into_iter().unzip()
@@ -410,6 +418,29 @@ mod tests {
         let reports = root.join("Reports");
         assert_eq!(l.results[file].sub, crate::launcher::display_folder(&reports.to_string_lossy(), &home_dir()));
         assert!(matches!(&l.results[file].action, LaunchAction::OpenFile(p) if p.ends_with("Quarterly budget.xlsx")));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn files_come_before_loose_app_guesses() {
+        let root = tree();
+        let mut l = launcher_with_files(&root);
+        for name in ["Budget Planner", "Bulk Data Grabber Extended Tool"] {
+            let lower = name.to_lowercase();
+            l.apps_mut().apps.push(crate::launcher::AppEntry {
+                name: name.into(),
+                path: name.into(),
+                initials: lower.split(' ').filter_map(|w| w.chars().next()).collect(),
+                lower,
+                icon: None,
+            });
+        }
+        l.set_query("budget".into());
+        l.refresh(&AppSettings::default());
+        let titles: Vec<&str> = l.results.iter().map(|r| r.title.as_str()).collect();
+        let pos = |t: &str| titles.iter().position(|x| *x == t).unwrap_or_else(|| panic!("{t} in {titles:?}"));
+        assert!(pos("Budget Planner") < pos("Quarterly budget.xlsx"), "{titles:?}");
+        assert!(pos("Quarterly budget.xlsx") < pos("Bulk Data Grabber Extended Tool"), "{titles:?}");
         let _ = std::fs::remove_dir_all(&root);
     }
 
