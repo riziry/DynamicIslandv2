@@ -1,12 +1,20 @@
-# Generates FluxIsland.ico (16-256 px, PNG-compressed entries); build.rs embeds it in the exe and the Qt bridge uses it for the tray.
-# The mark: a dark rounded tile holding the island pill with a soft rim and the green "live" dot.
-# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-icon.ps1
+# Generates FluxIsland.ico (16-256 px, PNG-compressed entries); build.rs embeds it in the exe and the
+# setup, and the Qt bridge uses it for the windows and the tray.
+# The mark is the one in the README banner and the video (tools/media/stills.html, compose.html): a
+# black pill with a violet → pink → cyan rim, a pink square on the left and a cyan dot on the right.
+# At 24 px and below the pill is a little taller (2:1 instead of 2.5:1), so the two dots stay visible.
+# Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-icon.ps1 [-Preview <png>]
+param([string] $Preview)
 Add-Type -AssemblyName System.Drawing
 $out = Join-Path (Split-Path $PSScriptRoot -Parent) 'FluxIsland.ico'
 
+function Hex([string]$h, [int]$a = 255) {
+    [Drawing.Color]::FromArgb($a, [Convert]::ToInt32($h.Substring(1, 2), 16), [Convert]::ToInt32($h.Substring(3, 2), 16), [Convert]::ToInt32($h.Substring(5, 2), 16))
+}
+
 function RoundRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
     $p = New-Object Drawing.Drawing2D.GraphicsPath
-    $d = 2 * $r
+    $d = [Math]::Min(2 * $r, [Math]::Min($w, $h))
     $p.AddArc($x, $y, $d, $d, 180, 90); $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
     $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90); $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
     $p.CloseFigure(); return $p
@@ -17,46 +25,31 @@ function Draw([int]$s) {
     $g = [Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'; $g.PixelOffsetMode = 'HighQuality'; $g.CompositingQuality = 'HighQuality'
     $small = $s -le 24
-    # tile (skipped at 16/24 px, where the pill alone reads better)
-    if (-not $small) {
-        $m = $s * 0.06; $tile = RoundRect $m $m ($s - 2 * $m) ($s - 2 * $m) ($s * 0.22)
-        $bg = New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.PointF]::new(0, 0)), ([Drawing.PointF]::new($s, $s)), ([Drawing.Color]::FromArgb(255, 44, 44, 50)), ([Drawing.Color]::FromArgb(255, 14, 14, 17))
-        $g.FillPath($bg, $tile)
-        $edge = New-Object Drawing.Pen ([Drawing.Color]::FromArgb(40, 255, 255, 255)), ([Math]::Max(1, $s / 128))
-        $g.DrawPath($edge, $tile)
-    }
-    # pill
-    # the island sits at the top of the tile like on a phone screen; alone and centred at small sizes
-    $pw = if ($small) { $s * 0.94 } else { $s * 0.54 }
-    $ph = if ($small) { $pw * 0.40 } else { $pw * 0.30 }
-    $px = ($s - $pw) / 2; $py = if ($small) { ($s - $ph) / 2 } else { $s * 0.20 }
-    if (-not $small) {
-        # faint screen light under the island
-        $lp = New-Object Drawing.Drawing2D.GraphicsPath; $lw = $s * 0.9; $lh = $s * 0.55
-        $lp.AddEllipse(($s - $lw) / 2, $py + $ph * 0.2, $lw, $lh)
-        $lb = New-Object Drawing.Drawing2D.PathGradientBrush $lp
-        $lb.CenterColor = [Drawing.Color]::FromArgb(36, 120, 200, 255); $lb.SurroundColors = @([Drawing.Color]::FromArgb(0, 120, 200, 255))
-        $g.SetClip($tile); $g.FillPath($lb, $lp); $g.ResetClip()
-    }
-    $pill = RoundRect $px $py $pw $ph ($ph / 2)
+    $ratio = if ($small) { 2.0 } else { 2.5 }
+    # the pill fills the width, centred, with room for half the rim. No shadow: GDI+ can't blur, and
+    # the clean mark reads on light and dark taskbars alike.
+    $pad = [Math]::Max(0.75, $s * 0.03)
+    $w = $s - 2 * $pad; $h = $w / $ratio
+    $rim = [Math]::Max(1.0, $h * 0.06)
+    $x = $pad; $y = ($s - $h) / 2
+    $pill = RoundRect $x $y $w $h ($h / 2)
+
     $g.FillPath((New-Object Drawing.SolidBrush ([Drawing.Color]::Black)), $pill)
-    $rimW = if ($small) { [Math]::Max(1, $s / 16) } else { [Math]::Max(1, $s / 96) }
-    $rimA = if ($small) { 150 } else { 70 }
-    $g.DrawPath((New-Object Drawing.Pen ([Drawing.Color]::FromArgb($rimA, 255, 255, 255)), $rimW), $pill)
-    # green dot, right end of the pill
-    $dd = $ph * 0.36; $dx = $px + $pw - $ph / 2 - $dd / 2; $dy = $py + ($ph - $dd) / 2
-    if (-not $small) {
-        $glow = New-Object Drawing.Drawing2D.GraphicsPath; $gd = $dd * 2.2
-        $glow.AddEllipse($dx + $dd / 2 - $gd / 2, $dy + $dd / 2 - $gd / 2, $gd, $gd)
-        $pg = New-Object Drawing.Drawing2D.PathGradientBrush $glow
-        $pg.CenterColor = [Drawing.Color]::FromArgb(110, 48, 209, 88); $pg.SurroundColors = @([Drawing.Color]::FromArgb(0, 48, 209, 88))
-        $g.FillPath($pg, $glow)
-    }
-    $g.FillEllipse((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(255, 48, 209, 88))), $dx, $dy, $dd, $dd)
+    # the rim: a diagonal violet → pink → cyan gradient, like the canvas one (corner to corner)
+    $lg = New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.PointF]::new($x, $y)), ([Drawing.PointF]::new($x + $w, $y + $h)), (Hex '#a78bfa'), (Hex '#22d3ee')
+    $blend = New-Object Drawing.Drawing2D.ColorBlend 3
+    $blend.Colors = @((Hex '#a78bfa'), (Hex '#f472b6'), (Hex '#22d3ee')); $blend.Positions = @([single]0, [single]0.5, [single]1)
+    $lg.InterpolationColors = $blend; $lg.WrapMode = [Drawing.Drawing2D.WrapMode]::TileFlipXY
+    $g.DrawPath((New-Object Drawing.Pen $lg, $rim), $pill)
+    # pink square (an album cover) on the left, cyan live dot on the right
+    $q = RoundRect ($x + $h * 0.38) ($y + $h * 0.3) ($h * 0.4) ($h * 0.4) ($h * 0.1)
+    $g.FillPath((New-Object Drawing.SolidBrush (Hex '#f472b6')), $q)
+    $r = $h * 0.16
+    $g.FillEllipse((New-Object Drawing.SolidBrush (Hex '#22d3ee')), ($x + $w - $h * 0.5 - $r), ($y + $h / 2 - $r), 2 * $r, 2 * $r)
     $g.Dispose(); return $bmp
 }
 
-$sizes = 16, 24, 32, 48, 64, 128, 256
+$sizes = 16, 20, 24, 32, 40, 48, 64, 128, 256
 $pngs = foreach ($s in $sizes) { $b = Draw $s; $ms = New-Object IO.MemoryStream; $b.Save($ms, [Drawing.Imaging.ImageFormat]::Png); $b.Dispose(); , $ms.ToArray() }
 
 $fs = [IO.File]::Create($out); $w = New-Object IO.BinaryWriter $fs
@@ -70,6 +63,19 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
 }
 foreach ($p in $pngs) { $w.Write($p) }
 $w.Close()
-# preview of the 256 px image next to the icon, for a quick look
-$pv = Draw 256; $pv.Save((Join-Path $env:TEMP 'di-icon-preview.png')); $pv.Dispose()
 "wrote $out"
+
+if ($Preview) {
+    # every size side by side at 1:1 on a dark and a light strip, then the 256 px one alone
+    $W = [int](($sizes | Measure-Object -Sum).Sum + 12 * ($sizes.Count + 1)); $H = [int](2 * (256 + 24))
+    $sheet = New-Object Drawing.Bitmap ([int]$W), ([int]$H)
+    $sg = [Drawing.Graphics]::FromImage($sheet)
+    $sg.FillRectangle((New-Object Drawing.SolidBrush (Hex '#1c1c22')), 0, 0, $W, $H / 2)
+    $sg.FillRectangle((New-Object Drawing.SolidBrush (Hex '#f3f3f3')), 0, $H / 2, $W, $H / 2)
+    foreach ($row in 0, 1) {
+        $cx = 12
+        foreach ($s in $sizes) { $b = Draw $s; $sg.DrawImage($b, $cx, $row * ($H / 2) + 12 + (256 - $s) / 2, $s, $s); $b.Dispose(); $cx += $s + 12 }
+    }
+    $sg.Dispose(); $sheet.Save($Preview); $sheet.Dispose()
+    "preview $Preview"
+}

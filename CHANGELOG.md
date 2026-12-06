@@ -27,6 +27,7 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
   - keeps your desktop shortcut, pointed at the new app.
 - Scripts and hotkey tools that run `DynamicIsland.exe --ipc …` need the new name, `FluxIsland.exe`. The commands themselves are unchanged.
 - Started from the portable zip instead, Flux Island asks a running older island to quit, moves the data folder the same way, and takes over its start-with-Windows entry.
+- **A new icon**: the Flux Island mark from the README and the video (a black pill with a violet-to-cyan rim, a pink square and a cyan dot), for the app, the tray, the installer and the shortcuts. The Settings window shows the same mark next to its name.
 - The AI's default instructions now name Flux Island. If you never changed them, you get the new text. Instructions you wrote yourself stay as they are.
 - Running the setup again no longer removes an existing desktop shortcut. To remove it from a script, use `--install --no-desktop`.
 - For contributors: the debug switches are `FLUX_DEBUG`, `FLUX_QML_LOG`, `FLUX_DEV_QML` and so on (were `DI_*`), the bridge is `flux_qt_bridge.dll`, and QML images come from `image://flux/`.
