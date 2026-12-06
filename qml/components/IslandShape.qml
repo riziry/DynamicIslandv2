@@ -24,10 +24,10 @@ Item {
     property real outlineWidth: Backend.theme.outlineWidth !== undefined ? Backend.theme.outlineWidth : 1.0
     property int outlineMode: Backend.theme.outlineMode !== undefined ? Backend.theme.outlineMode : 1
 
-    Behavior on fillStart { ColorAnimation { duration: 420; easing.type: Easing.InOutCubic } }
-    Behavior on fillEnd { ColorAnimation { duration: 500; easing.type: Easing.InOutCubic } }
-    Behavior on outlineStart { ColorAnimation { duration: 420; easing.type: Easing.InOutCubic } }
-    Behavior on outlineEnd { ColorAnimation { duration: 500; easing.type: Easing.InOutCubic } }
+    Behavior on fillStart { ColorAnimation { duration: Motion.ms(420); easing.type: Easing.InOutCubic } }
+    Behavior on fillEnd { ColorAnimation { duration: Motion.ms(500); easing.type: Easing.InOutCubic } }
+    Behavior on outlineStart { ColorAnimation { duration: Motion.ms(420); easing.type: Easing.InOutCubic } }
+    Behavior on outlineEnd { ColorAnimation { duration: Motion.ms(500); easing.type: Easing.InOutCubic } }
 
     width: bodyW + earS * 2
     height: bodyH
@@ -76,7 +76,7 @@ Item {
             property: "shineProgress"
             from: -0.35
             to: 1.35
-            duration: Math.max(240, Math.round(760 * (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0)))
+            duration: Motion.ms(760, 240)
             easing.type: Easing.InOutCubic
         }
         ScriptAction { script: root.shineActive = false }

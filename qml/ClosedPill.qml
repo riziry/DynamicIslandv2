@@ -21,7 +21,7 @@ Item {
     property real privacyInset: privacy.inset || 0
     Behavior on privacyInset {
         enabled: pill.motionOn
-        NumberAnimation { duration: 360; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Motion.ms(360); easing.type: Easing.OutCubic }
     }
 
     // Centre-outward "ears in" choreography: content glides in from the pill's ends
@@ -58,7 +58,7 @@ Item {
         property: "earsSpread"
         from: 0.0
         to: 1.0
-        duration: Math.max(180, Math.round(440 * (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0)))
+        duration: Motion.ms(440, 180)
         easing.type: Easing.OutQuint
     }
 
@@ -69,9 +69,9 @@ Item {
 
     SequentialAnimation {
         id: pingAnim
-        NumberAnimation { target: pill; property: "pingScaleX"; from: 1.0; to: 1.9; duration: 220; easing.type: Easing.OutBack }
-        PauseAnimation { duration: 680 }
-        NumberAnimation { target: pill; property: "pingScaleX"; to: 1.0; duration: 500; easing.type: Easing.OutCubic }
+        NumberAnimation { target: pill; property: "pingScaleX"; from: 1.0; to: 1.9; duration: Motion.ms(220); easing.type: Motion.pop }
+        PauseAnimation { duration: Motion.ms(680) }
+        NumberAnimation { target: pill; property: "pingScaleX"; to: 1.0; duration: Motion.ms(500); easing.type: Easing.OutCubic }
         ScriptAction { script: pill.pingColor = "transparent" }
     }
 
@@ -87,7 +87,7 @@ Item {
         height: size
         Behavior on width {
             enabled: pill.motionOn
-            NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic }
         }
         // a soft halo so the dot reads on light palettes and over the artwork's glow
         Rectangle {
@@ -103,7 +103,7 @@ Item {
             scale: pd.on ? 1.0 : 0.0
             Behavior on scale {
                 enabled: pill.motionOn
-                NumberAnimation { duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+                NumberAnimation { duration: Motion.ms(340); easing.type: Motion.pop; easing.overshoot: 2.2 }
             }
         }
     }
@@ -153,7 +153,7 @@ Item {
                 return pill.miniPeek ? "#8cf5f5f7" : "#4df5f5f7"
             }
 
-            Behavior on width { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutCubic } }
 
             // privacy dots ride beside the handle (the tab has no room inside)
             Row {
@@ -390,7 +390,7 @@ Item {
             weight: Font.DemiBold
             direction: -1
             autoDirection: true
-            duration: 320
+            duration: Motion.ms(320)
             color: (Backend.timer.paused || false)
                 ? (Backend.theme.text2 || "#99f5f5f7")
                 : pill.timerTint

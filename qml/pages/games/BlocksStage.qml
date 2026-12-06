@@ -120,7 +120,7 @@ RowLayout {
             text: page.blocks.scoreText || "0"
             pixelSize: 22
             weight: Font.Light
-            duration: 300
+            duration: Motion.ms(300)
             color: Backend.theme.text || "#f5f5f7"
         }
 

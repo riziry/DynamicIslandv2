@@ -140,10 +140,10 @@ Item {
     ParallelAnimation {
         id: rollAnim
         // the old line lifts away quickly; the new one rises in a touch slower and settles
-        NumberAnimation { target: tk.old; property: "rise"; to: -tk.height * 0.62; duration: 300; easing.type: Easing.InCubic }
-        NumberAnimation { target: tk.old; property: "opacity"; to: 0; duration: 220; easing.type: Easing.InCubic }
-        NumberAnimation { target: tk.cur; property: "rise"; from: tk.height * 0.62; to: 0; duration: 460; easing.type: Easing.OutCubic }
-        NumberAnimation { target: tk.cur; property: "opacity"; from: 0; to: 1; duration: 320; easing.type: Easing.OutCubic }
+        NumberAnimation { target: tk.old; property: "rise"; to: -tk.height * 0.62; duration: Motion.ms(300); easing.type: Easing.InCubic }
+        NumberAnimation { target: tk.old; property: "opacity"; to: 0; duration: Motion.ms(220); easing.type: Easing.InCubic }
+        NumberAnimation { target: tk.cur; property: "rise"; from: tk.height * 0.62; to: 0; duration: Motion.ms(460); easing.type: Easing.OutCubic }
+        NumberAnimation { target: tk.cur; property: "opacity"; from: 0; to: 1; duration: Motion.ms(320); easing.type: Easing.OutCubic }
     }
 
     // a line wider than the room: after a moment to start reading, one glide to its end that's

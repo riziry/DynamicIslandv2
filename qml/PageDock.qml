@@ -50,9 +50,9 @@ Item {
         border.color: "#28ffffff"
         z: 20
 
-        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-        Behavior on x { NumberAnimation { duration: 130; easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
+        Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutQuint } }
 
         Text {
             id: tipTxt
@@ -103,8 +103,8 @@ Item {
 
                 // a whisper of overshoot so the pill lands like it has mass
                 // (snaps while the dock is hidden, so opening the island never shows it sailing over)
-                Behavior on x { enabled: dock.visible && dock.motionOn; NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
-                Behavior on width { enabled: dock.visible && dock.motionOn; NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 0.6 } }
+                Behavior on x { enabled: dock.visible && dock.motionOn; NumberAnimation { duration: Motion.slow; easing.type: Motion.pop; easing.overshoot: 0.7 } }
+                Behavior on width { enabled: dock.visible && dock.motionOn; NumberAnimation { duration: Motion.slow; easing.type: Motion.pop; easing.overshoot: 0.6 } }
             }
 
             Row {
@@ -131,7 +131,7 @@ Item {
                         width: isActive ? (tabRow.implicitWidth + 18) : 30
                         anchors.verticalCenter: parent.verticalCenter
 
-                        Behavior on width { enabled: dock.visible; NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
+                        Behavior on width { enabled: dock.visible; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutQuint } }
 
                         // Subtle hover highlight on inactive tabs
                         Rectangle {
@@ -147,7 +147,7 @@ Item {
                             spacing: 5
                             scale: cellMa.pressed ? 0.88 : (!cell.isActive && cell.isHovered ? 1.08 : 1.0)
 
-                            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
+                            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                             FluentIcon {
                                 id: tabIcon
@@ -173,8 +173,8 @@ Item {
 
                         SequentialAnimation {
                             id: iconPop
-                            NumberAnimation { target: tabIcon; property: "scale"; to: 1.3; duration: 110; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: tabIcon; property: "scale"; to: 1.0; duration: 340; easing.type: Easing.OutBack }
+                            NumberAnimation { target: tabIcon; property: "scale"; to: 1.3; duration: Motion.fast; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: tabIcon; property: "scale"; to: 1.0; duration: Motion.slow; easing.type: Motion.pop }
                         }
 
                         MouseArea {

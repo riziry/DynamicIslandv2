@@ -12,7 +12,7 @@ Rectangle {
     border.width: checked ? 0 : 1
     border.color: Backend.theme.hairline || "#18ffffff"
 
-    Behavior on color { ColorAnimation { duration: 160 } }
+    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
     Rectangle {
         width: ma.pressed ? 21 : 18
@@ -22,8 +22,8 @@ Rectangle {
         x: tog.checked ? (tog.width - width - 3) : 3
         color: tog.checked ? (Backend.theme.onAccent || "#ffffff") : (Backend.theme.text || "#f5f5f7")
 
-        Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-        Behavior on width { NumberAnimation { duration: 110 } }
+        Behavior on x { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
+        Behavior on width { NumberAnimation { duration: Motion.fast } }
     }
 
     MouseArea {

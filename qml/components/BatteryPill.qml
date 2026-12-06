@@ -50,7 +50,7 @@ Row {
                 width: Math.max(2, (parent.width - 4) * Math.max(0, Math.min(100, batt.percent)) / 100.0)
                 radius: 1.5
                 color: batt.fillCol
-                Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
             }
         }
 

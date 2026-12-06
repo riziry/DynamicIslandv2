@@ -59,7 +59,7 @@ Item {
                     id: statCard
                     readonly property var d: sysPage.card(index)
                     property real shownPct: d.pct
-                    Behavior on shownPct { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
+                    Behavior on shownPct { NumberAnimation { duration: Motion.emphasis; easing.type: Easing.OutCubic } }
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: 112
@@ -67,8 +67,8 @@ Item {
                     color: cardHover.hovered ? "#12ffffff" : "#0cffffff"
                     border.width: 1
                     border.color: cardHover.hovered ? "#22ffffff" : "#15ffffff"
-                    Behavior on color { ColorAnimation { duration: 140 } }
-                    Behavior on border.color { ColorAnimation { duration: 140 } }
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Behavior on border.color { ColorAnimation { duration: Motion.fast } }
 
                     HoverHandler { id: cardHover }
 
@@ -96,7 +96,7 @@ Item {
                                 font.weight: Font.DemiBold
                                 font.features: { "tnum": 1 }
                                 color: statCard.d.pct >= 70 ? statCard.d.col : (Backend.theme.text || "#f5f5f7")
-                                Behavior on color { ColorAnimation { duration: 260 } }
+                                Behavior on color { ColorAnimation { duration: Motion.normal } }
                             }
                         }
 

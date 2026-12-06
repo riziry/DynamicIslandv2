@@ -321,9 +321,15 @@ theme {                           # replace single colors of the palette
     accent = $accent
 }
 
+commands {                        # your own: launcher, Home tiles, hotkeys, --ipc run
+    github = https://github.com
+    update-all = >winget upgrade --all
+}
+
 hotkeys {
     launcher = Alt+Space
     ai =                          # empty: no shortcut
+    github = Ctrl+Alt+G           # one of your commands
 }
 
 ai {
@@ -340,6 +346,8 @@ source = ~/island-themes/night.conf   # read another file here
 - **Colors** (in `theme`): `#rrggbb`, `rgb(rrggbb)`, `rgba(rrggbbaa)` or `0xaarrggbb`. Text, cards and the rest are worked out from the colors you set.
 - **`source`** reads another file at that spot (relative to the file it's in; `~` is your user folder), handy for themes you swap. Files you source are watched too.
 - **Mistakes** don't stop the rest of the file: a line the island can't read is skipped, and a short note on the island names it (*Config file · line 12: unknown key `scal` in `island`*). Click the note to open the file. Settings → Advanced shows it too, and `error.log` lists every one.
+- **Your own commands** (`commands { name = … }`): a link, a folder, a settings page, a program with its arguments, or `>` and a terminal command. Type the name in the launcher, pick it as a Home tile, give it a shortcut in `hotkeys`, or run `--ipc run name`.
+- **Animation:** `animation { page_transition = fade }` and the lengths everything moves by (`fast_ms`, `normal_ms`, `slow_ms`, `emphasis_ms`).
 - **Delete a line** to let the Settings window decide that value again.
 
 What stays out of the file: API keys (they stay DPAPI-encrypted in `settings.json`), and things the app keeps track of by itself (window positions, launch counts, game scores, the Shelf's files).
@@ -423,6 +431,7 @@ Handy ones:
 | `caffeine [on\|off]` · `theme <palette>` · `dismiss` | Misc |
 | `config` · `config open` | Reload the [config file](#config-file) now · open it in your editor |
 | `set <section:key> <value>` | Change one setting, by its config file name (`set island:scale 1.2`) or its `settings.json` name |
+| `run <name>` | Run one of your [commands](#config-file) |
 | `simulate <volume\|brightness\|charging\|track\|notify\|urgent\|drop>` | Show a sample event |
 | `setup [step]` · `closesetup` | Open / close the setup wizard (closing does not mark setup as done) |
 | `update [check\|install]` · `quit` | Check GitHub for a newer release (the result goes to `error.log`), or update and restart · Quit |

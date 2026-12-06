@@ -32,7 +32,7 @@ Window {
         property: "secEnter"
         from: 0.0
         to: 1.0
-        duration: 240
+        duration: Motion.normal
         easing.type: Easing.OutQuint
     }
 
@@ -252,13 +252,13 @@ Window {
                                 ? "#a78bfa"
                                 : (Backend.theme.text3 || "#66f5f5f7")
 
-                            Behavior on color { ColorAnimation { duration: 180 } }
+                            Behavior on color { ColorAnimation { duration: Motion.normal } }
 
                             SequentialAnimation {
                                 id: squishAnim
-                                NumberAnimation { target: brandPill; property: "scale"; from: 1.0; to: 1.3; duration: 110; easing.type: Easing.OutQuad }
-                                NumberAnimation { target: brandPill; property: "scale"; to: 0.92; duration: 120; easing.type: Easing.InOutQuad }
-                                NumberAnimation { target: brandPill; property: "scale"; to: 1.0; duration: 160; easing.type: Easing.OutBack }
+                                NumberAnimation { target: brandPill; property: "scale"; from: 1.0; to: 1.3; duration: Motion.fast; easing.type: Easing.OutQuad }
+                                NumberAnimation { target: brandPill; property: "scale"; to: 0.92; duration: Motion.fast; easing.type: Easing.InOutQuad }
+                                NumberAnimation { target: brandPill; property: "scale"; to: 1.0; duration: Motion.fast; easing.type: Motion.pop }
                             }
 
                             MouseArea {
@@ -394,14 +394,14 @@ Window {
                                         readonly property bool searching: settingsWin.searchQuery.trim().length > 0
                                         readonly property bool matched: searching && settingsWin.sectionShown(modelData.key)
                                         opacity: searching && !matched ? 0.38 : 1.0
-                                        Behavior on opacity { NumberAnimation { duration: 140 } }
+                                        Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                                         color: active
                                             ? "#1affffff"
                                             : (navMa.containsMouse ? "#0dffffff" : "transparent")
                                         border.width: active ? 1 : 0
                                         border.color: "#22ffffff"
 
-                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                        Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                                         Rectangle {
                                             visible: parent.active

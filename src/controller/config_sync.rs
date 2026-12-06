@@ -26,6 +26,7 @@ impl AppController {
 
         let before = serde_json::to_value(&self.store.s).unwrap_or(Value::Null);
         let colors_before = self.store.s.color_overrides.clone();
+        let commands_before = (self.store.s.commands.clone(), self.store.s.command_hotkeys.clone());
         let problems = self.store.conf.load(&mut self.store.s);
         let after = serde_json::to_value(&self.store.s).unwrap_or(Value::Null);
 
@@ -39,6 +40,10 @@ impl AppController {
         };
         if self.store.s.color_overrides != colors_before {
             changed.push("theme".into());
+        }
+        // only the file has these (not in the JSON compared above)
+        if (self.store.s.commands.clone(), self.store.s.command_hotkeys.clone()) != commands_before {
+            changed.push("commands".into());
         }
         if !changed.is_empty() {
             log_write(&format!("config reloaded: {}", changed.join(", ")));
@@ -76,7 +81,7 @@ impl AppController {
         if has("linuxwinkeys") {
             self.svc.apply_winkeys(&self.store.s);
         }
-        if has("hotkeys") {
+        if has("hotkeys") || has("commands") {
             self.svc.apply_hotkeys(&self.store.s);
         }
         if has("donotdisturb") {

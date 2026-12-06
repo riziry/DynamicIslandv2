@@ -34,14 +34,14 @@ RowLayout {
             transform: [
                 Translate {
                     y: (!gCardMa.pressed && gCardMa.containsMouse) ? -2.5 : 0.0
-                    Behavior on y { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: Motion.ms(150); easing.type: Easing.OutCubic } }
                 },
                 Translate { y: page.cascade.lift(1 + index) * 1.4 }
             ]
 
-            Behavior on color { ColorAnimation { duration: 140 } }
-            Behavior on border.color { ColorAnimation { duration: 140 } }
-            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+            Behavior on color { ColorAnimation { duration: Motion.ms(140) } }
+            Behavior on border.color { ColorAnimation { duration: Motion.ms(140) } }
+            Behavior on scale { NumberAnimation { duration: Motion.ms(140); easing.type: Motion.pop } }
 
             Column {
                 anchors.centerIn: parent
@@ -55,9 +55,9 @@ RowLayout {
                     color: Qt.rgba(Qt.color(modelData.col).r, Qt.color(modelData.col).g, Qt.color(modelData.col).b, gCardMa.containsMouse ? 0.30 : 0.20)
                     scale: gCardMa.containsMouse ? 1.1 : 1.0
                     rotation: gCardMa.containsMouse ? -6 : 0
-                    Behavior on scale { enabled: page.cascade.animScale > 0.01; NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
-                    Behavior on rotation { enabled: page.cascade.animScale > 0.01; NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-                    Behavior on color { ColorAnimation { duration: 160 } }
+                    Behavior on scale { enabled: page.cascade.animScale > 0.01; NumberAnimation { duration: Motion.ms(260); easing.type: Motion.pop } }
+                    Behavior on rotation { enabled: page.cascade.animScale > 0.01; NumberAnimation { duration: Motion.ms(300); easing.type: Motion.pop } }
+                    Behavior on color { ColorAnimation { duration: Motion.ms(160) } }
 
                     FluentIcon {
                         anchors.centerIn: parent

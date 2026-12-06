@@ -240,26 +240,33 @@ pub fn value_span(line: &str) -> Option<(usize, usize)> {
     Some((start, end.max(start)))
 }
 
+/// A value without its quotes, when it's one quoted string (`"C:\a b.exe" "D:\c d.txt"` is two and
+/// stays as written). `\"`, `\\` and `\n` are escapes; any other backslash is kept, so Windows
+/// paths read as typed.
 pub fn unquote(v: &str) -> String {
-    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
-        let inner = &v[1..v.len() - 1];
-        let mut s = String::with_capacity(inner.len());
-        let mut it = inner.chars();
-        while let Some(c) = it.next() {
-            if c == '\\' {
-                match it.next() {
-                    Some('n') => s.push('\n'),
-                    Some(o) => s.push(o),
-                    None => {}
-                }
-            } else {
-                s.push(c);
-            }
-        }
-        s
-    } else {
-        v.to_string()
+    if !(v.len() >= 2 && v.starts_with('"') && v.ends_with('"')) {
+        return v.to_string();
     }
+    let inner = &v[1..v.len() - 1];
+    let mut s = String::with_capacity(inner.len());
+    let mut it = inner.chars();
+    while let Some(c) = it.next() {
+        match c {
+            '\\' => match it.next() {
+                Some('n') => s.push('\n'),
+                Some(o @ ('"' | '\\')) => s.push(o),
+                Some(o) => {
+                    s.push('\\');
+                    s.push(o);
+                }
+                None => s.push('\\'),
+            },
+            // a quote of its own inside: not one string
+            '"' => return v.to_string(),
+            o => s.push(o),
+        }
+    }
+    s
 }
 
 /// A value as it should be written: quoted when it would not read back the same otherwise.
@@ -392,6 +399,10 @@ mod tests {
         let p = parse("ai {\n system_prompt = \"Be brief # really \\\"brief\\\" \"\n}\n");
         assert_eq!(p.entries[0].value, "Be brief # really \"brief\" ");
         assert_eq!(unquote(&quote_if_needed("Be brief # really \"brief\" ")), "Be brief # really \"brief\" ");
+        // Windows paths keep their backslashes; two quoted parts stay as written
+        assert_eq!(unquote(r#""C:\Program Files\App\app.exe""#), r"C:\Program Files\App\app.exe");
+        assert_eq!(unquote(r#""C:\a b.exe" "D:\c d.txt""#), r#""C:\a b.exe" "D:\c d.txt""#);
+        assert_eq!(unquote(&quote_if_needed(r"C:\x\ y")), r"C:\x\ y");
     }
 
     #[test]

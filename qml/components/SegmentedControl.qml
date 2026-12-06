@@ -27,7 +27,7 @@ Rectangle {
         border.width: 1
         border.color: Backend.theme.hairline || "#20ffffff"
 
-        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on x { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
     }
 
     Row {

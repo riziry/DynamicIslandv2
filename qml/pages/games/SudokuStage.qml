@@ -67,22 +67,22 @@ RowLayout {
                     }
                     SequentialAnimation {
                         id: sdPop
-                        NumberAnimation { target: sdCell; property: "popS"; to: 1.24; duration: 90; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: sdCell; property: "popS"; to: 1.0; duration: 300; easing.type: Easing.OutBack }
+                        NumberAnimation { target: sdCell; property: "popS"; to: 1.24; duration: Motion.ms(90); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: sdCell; property: "popS"; to: 1.0; duration: Motion.ms(300); easing.type: Motion.pop }
                     }
                     SequentialAnimation {
                         id: sdWig
-                        NumberAnimation { target: sdCell; property: "wig"; to: -3.5; duration: 45 }
-                        NumberAnimation { target: sdCell; property: "wig"; to: 3.5; duration: 70 }
-                        NumberAnimation { target: sdCell; property: "wig"; to: -2.5; duration: 60 }
-                        NumberAnimation { target: sdCell; property: "wig"; to: 2; duration: 55 }
-                        NumberAnimation { target: sdCell; property: "wig"; to: 0; duration: 50 }
+                        NumberAnimation { target: sdCell; property: "wig"; to: -3.5; duration: Motion.ms(45) }
+                        NumberAnimation { target: sdCell; property: "wig"; to: 3.5; duration: Motion.ms(70) }
+                        NumberAnimation { target: sdCell; property: "wig"; to: -2.5; duration: Motion.ms(60) }
+                        NumberAnimation { target: sdCell; property: "wig"; to: 2; duration: Motion.ms(55) }
+                        NumberAnimation { target: sdCell; property: "wig"; to: 0; duration: Motion.ms(50) }
                     }
                     SequentialAnimation {
                         id: sdGlow
                         property int delay: 0
-                        PauseAnimation { duration: sdGlow.delay }
-                        NumberAnimation { target: sdCell; property: "glow"; from: 1.0; to: 0.0; duration: 560; easing.type: Easing.OutCubic }
+                        PauseAnimation { duration: Motion.ms(sdGlow.delay) }
+                        NumberAnimation { target: sdCell; property: "glow"; from: 1.0; to: 0.0; duration: Motion.ms(560); easing.type: Easing.OutCubic }
                     }
 
                     color: {

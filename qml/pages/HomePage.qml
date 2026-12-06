@@ -210,9 +210,9 @@ Item {
             scale: nowMa.pressed ? 0.985 : 1.0
             transform: Translate { y: beats.lift(1) }
 
-            Behavior on color { ColorAnimation { duration: 130 } }
-            Behavior on border.color { ColorAnimation { duration: 130 } }
-            Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
             MouseArea {
                 id: nowMa
@@ -309,7 +309,7 @@ Item {
                             height: parent.height
                             radius: parent.radius
                             color: homePage.nowCard.barColor || (Backend.theme.accent || "#0a84ff")
-                            Behavior on width { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                            Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
                         }
                     }
                 }
@@ -325,8 +325,8 @@ Item {
                     border.color: "#22ffffff"
                     scale: quickMa.pressed ? 0.88 : 1.0
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                     FluentIcon {
                         anchors.centerIn: parent
@@ -368,7 +368,7 @@ Item {
                     scale: tileMa.pressed ? 0.93 : 1.0
                     transform: Translate {
                         y: (!tileMa.pressed && tileMa.containsMouse) ? -2.0 : 0.0
-                        Behavior on y { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
                     }
                     color: {
                         if (tileRect.tile.active) return Backend.theme.orangeSoft || "#34ff9f0a"
@@ -380,9 +380,9 @@ Item {
                         return tileMa.containsMouse ? "#2cffffff" : "#15ffffff"
                     }
 
-                    Behavior on color { ColorAnimation { duration: 130 } }
-                    Behavior on border.color { ColorAnimation { duration: 130 } }
-                    Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Behavior on border.color { ColorAnimation { duration: Motion.fast } }
+                    Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                     Column {
                         anchors.centerIn: parent

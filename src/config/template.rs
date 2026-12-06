@@ -6,9 +6,11 @@ use super::{format_value, FILE_NAME};
 use crate::store::{AppSettings, DEFAULT_HOTKEYS};
 use serde_json::Value;
 
-const HEADER: &str = r#"# ────────────────────────────────────────────────────────────────────────────
-#  Dynamic Island — config file
-# ────────────────────────────────────────────────────────────────────────────
+const HEADER: &str = concat!(
+    "# ────────────────────────────────────────────────────────────────────────────\n#  ",
+    env!("DI_APP_NAME"),
+    " — config file\n",
+    r#"# ────────────────────────────────────────────────────────────────────────────
 #
 #  Edit and save: the island picks up the change right away, no restart needed
 #  (except appearance:renderer). The Settings window writes its changes here
@@ -33,7 +35,8 @@ const HEADER: &str = r#"# ──────────────────
 #  Delete a line to let the Settings window decide that value again.
 #  Run `DynamicIsland.exe --ipc config` to reload by hand, `--ipc config open`
 #  to open this file.
-"#;
+"#
+);
 
 pub fn render(s: &AppSettings) -> String {
     let obj = match serde_json::to_value(s) {
@@ -52,6 +55,22 @@ pub fn render(s: &AppSettings) -> String {
                     let combo = s.hotkeys.get(*id).map(String::as_str).unwrap_or(def);
                     out.push_str(&format!("    # {} (default {})\n", label, def));
                     out.push_str(&format!("    {} = {}\n", id, combo));
+                }
+                for (name, combo) in &s.command_hotkeys {
+                    out.push_str(&format!("    {} = {}\n", name, combo));
+                }
+            }
+            "commands" => {
+                out.push_str("    # What a command runs, read the way the Run dialog (Win+R) reads it:\n");
+                out.push_str("    #   a link or a folder        github = https://github.com\n");
+                out.push_str("    #   a settings page           display = ms-settings:display\n");
+                out.push_str("    #   a program + arguments     notes = notepad.exe C:\\notes.txt\n");
+                out.push_str("    #     (quote a path with spaces when arguments follow it:\n");
+                out.push_str("    #      code = \"C:\\Program Files\\Microsoft VS Code\\Code.exe\" --new-window)\n");
+                out.push_str("    #   >a terminal command       update-all = >winget upgrade --all\n");
+                out.push_str("    # Names: letters, digits, - and _. A shortcut: hotkeys { github = Ctrl+Alt+G }\n");
+                for (name, line) in &s.commands {
+                    out.push_str(&format!("    {} = {}\n", name, quote_if_needed(line)));
                 }
             }
             "theme" => {

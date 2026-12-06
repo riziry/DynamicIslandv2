@@ -101,7 +101,7 @@ Item {
                     color: (todoPage.td.total || 0) > 0 && (todoPage.td.done || 0) === (todoPage.td.total || 0)
                         ? (Backend.theme.green || "#30d158")
                         : (Backend.theme.text2 || "#aaf5f5f7")
-                    Behavior on color { ColorAnimation { duration: 220 } }
+                    Behavior on color { ColorAnimation { duration: Motion.normal } }
                 }
 
                 PillButton {
@@ -137,7 +137,7 @@ Item {
                     height: parent.height
                     radius: parent.radius
                     color: Backend.theme.green || "#30d158"
-                    Behavior on width { NumberAnimation { duration: 420; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
                 }
             }
         }
@@ -155,8 +155,8 @@ Item {
             opacity: beats.beat(1)
             transform: Translate { y: beats.lift(1) }
 
-            Behavior on color { ColorAnimation { duration: 130 } }
-            Behavior on border.color { ColorAnimation { duration: 130 } }
+            Behavior on color { ColorAnimation { duration: Motion.fast } }
+            Behavior on border.color { ColorAnimation { duration: Motion.fast } }
 
             RowLayout {
                 anchors.fill: parent
@@ -169,7 +169,7 @@ Item {
                     iconSize: 13
                     iconColor: newInput.activeFocus ? (Backend.theme.accent || "#0a84ff") : (Backend.theme.text3 || "#66f5f5f7")
                     rotation: newInput.activeFocus ? 90 : 0
-                    Behavior on rotation { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                    Behavior on rotation { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
                 }
 
                 TextInput {
@@ -227,8 +227,8 @@ Item {
                 visible: opacity > 0.01
                 opacity: todoPage.items.length === 0 ? 1.0 : 0.0
                 scale: todoPage.items.length === 0 ? 1.0 : 0.94
-                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
 
                 Rectangle {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -275,22 +275,22 @@ Item {
                 add: Transition {
                     enabled: todoPage.animateList && beats.animScale > 0.01
                     ParallelAnimation {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 240; easing.type: Easing.OutCubic }
-                        NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: 320; easing.type: Easing.OutBack }
+                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.normal; easing.type: Easing.OutCubic }
+                        NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Motion.slow; easing.type: Motion.pop }
                     }
                 }
                 remove: Transition {
                     enabled: todoPage.animateList && beats.animScale > 0.01
                     ParallelAnimation {
-                        NumberAnimation { property: "opacity"; to: 0; duration: 180; easing.type: Easing.InCubic }
-                        NumberAnimation { property: "x"; to: 28; duration: 200; easing.type: Easing.InCubic }
+                        NumberAnimation { property: "opacity"; to: 0; duration: Motion.normal; easing.type: Easing.InCubic }
+                        NumberAnimation { property: "x"; to: 28; duration: Motion.normal; easing.type: Easing.InCubic }
                     }
                 }
                 displaced: Transition {
                     enabled: todoPage.animateList && beats.animScale > 0.01
-                    NumberAnimation { properties: "x,y"; duration: 260; easing.type: Easing.OutQuint }
-                    NumberAnimation { property: "opacity"; to: 1; duration: 120 }
-                    NumberAnimation { property: "scale"; to: 1; duration: 120 }
+                    NumberAnimation { properties: "x,y"; duration: Motion.normal; easing.type: Easing.OutQuint }
+                    NumberAnimation { property: "opacity"; to: 1; duration: Motion.fast }
+                    NumberAnimation { property: "scale"; to: 1; duration: Motion.fast }
                 }
 
                 delegate: Rectangle {
@@ -305,8 +305,8 @@ Item {
                     border.width: 1
                     border.color: rowHover.hovered ? "#22ffffff" : "#0effffff"
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    Behavior on border.color { ColorAnimation { duration: Motion.fast } }
 
                     HoverHandler { id: rowHover }
 
@@ -331,13 +331,13 @@ Item {
                             border.width: rowRect.isDone ? 0 : 1.6
                             border.color: chkMa.containsMouse ? (Backend.theme.green || "#30d158") : (Backend.theme.text3 || "#66f5f5f7")
 
-                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
-                            Behavior on color { ColorAnimation { duration: 160 } }
+                            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
+                            Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                             SequentialAnimation {
                                 id: checkPop
-                                NumberAnimation { target: checkCircle; property: "scale"; to: 1.28; duration: 110; easing.type: Easing.OutCubic }
-                                NumberAnimation { target: checkCircle; property: "scale"; to: 1.0; duration: 320; easing.type: Easing.OutBack }
+                                NumberAnimation { target: checkCircle; property: "scale"; to: 1.28; duration: Motion.fast; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: checkCircle; property: "scale"; to: 1.0; duration: Motion.slow; easing.type: Motion.pop }
                             }
 
                             FluentIcon {
@@ -348,8 +348,8 @@ Item {
                                 iconColor: "#000000"
                                 opacity: rowRect.isDone ? 1.0 : 0.0
                                 scale: rowRect.isDone ? 1.0 : 0.4
-                                Behavior on opacity { NumberAnimation { duration: 140 } }
-                                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+                                Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                                Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
                             }
 
                             MouseArea {
@@ -380,7 +380,7 @@ Item {
                                     ? (Backend.theme.text3 || "#66f5f5f7")
                                     : (Backend.theme.text || "#f5f5f7")
                                 elide: Text.ElideRight
-                                Behavior on color { ColorAnimation { duration: 220 } }
+                                Behavior on color { ColorAnimation { duration: Motion.normal } }
 
                                 MouseArea {
                                     anchors.fill: parent
@@ -403,7 +403,7 @@ Item {
                                 radius: 0.75
                                 width: rowRect.isDone ? Math.min(taskTxt.paintedWidth, taskTxt.width) : 0
                                 color: Backend.theme.text3 || "#66f5f5f7"
-                                Behavior on width { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+                                Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
                             }
 
                             TextInput {
@@ -444,7 +444,7 @@ Item {
                                 font.family: Backend.theme.fontFamily || "Segoe UI"
                                 font.pixelSize: 10
                                 color: Backend.theme.text3 || "#66f5f5f7"
-                                Behavior on opacity { NumberAnimation { duration: 120 } }
+                                Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                             }
 
                             IconButton {
@@ -452,8 +452,8 @@ Item {
                                 visible: opacity > 0.01
                                 opacity: rowHover.hovered ? 1.0 : 0.0
                                 scale: rowHover.hovered ? 1.0 : 0.7
-                                Behavior on opacity { NumberAnimation { duration: 120 } }
-                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                                Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+                                Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
                                 size: 26
                                 glyph: "trash"
                                 iconSize: 12

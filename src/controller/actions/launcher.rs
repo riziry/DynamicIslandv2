@@ -57,6 +57,10 @@ impl AppController {
                 shell_open(&path);
                 self.collapse();
             }
+            LaunchAction::RunCommand(name) => {
+                self.collapse();
+                self.run_user_command(&name);
+            }
             LaunchAction::RunCmd(cmd) => {
                 run_terminal_cmd(&cmd);
                 self.collapse();

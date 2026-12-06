@@ -36,7 +36,13 @@ impl AppController {
                         self.open_settings(None);
                     }
                     other if ALL_PAGES.contains(&other) => self.expand(Some(other), true),
-                    _ => {}
+                    // one of your commands as a tile
+                    other => {
+                        if self.store.s.commands.contains_key(other) {
+                            self.collapse();
+                            self.run_user_command(other);
+                        }
+                    }
                 }
             }
             "tray:open" => {

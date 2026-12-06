@@ -63,12 +63,12 @@ Rectangle {
                 attached: prev.notch
                 showFill: true
                 showOutline: true
-                Behavior on att { NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
+                Behavior on att { NumberAnimation { duration: Motion.ms(320); easing.type: Easing.InOutCubic } }
 
-                Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on bodyW { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on bodyH { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on cornerR { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
+                Behavior on bodyW { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
+                Behavior on bodyH { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
+                Behavior on cornerR { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
 
                 Text {
                     anchors.centerIn: parent
@@ -109,10 +109,10 @@ Rectangle {
                 attached: prev.notch
                 showFill: true
                 showOutline: true
-                Behavior on att { NumberAnimation { duration: 320; easing.type: Easing.InOutCubic } }
+                Behavior on att { NumberAnimation { duration: Motion.ms(320); easing.type: Easing.InOutCubic } }
 
-                Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on cornerR { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
+                Behavior on cornerR { NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic } }
 
                 // a sketch of Home: greeting, the clock, a card and the page dots
                 Column {

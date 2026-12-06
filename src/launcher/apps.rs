@@ -28,6 +28,8 @@ pub enum LaunchAction {
     StartTimerSecs(u64),
     /// Open a file or folder found by the file search.
     OpenFile(String),
+    /// Run one of the user's commands (config file: `commands { name = … }`) by name.
+    RunCommand(String),
 }
 
 #[derive(Clone, Debug)]
@@ -202,6 +204,38 @@ impl AppIndex {
             });
         }
 
+        // Your own commands (config file), by name: the exact name first of all
+        for (name, line) in &s.commands {
+            let n = name.to_lowercase();
+            let score = if n == ql {
+                960.0
+            } else if n.starts_with(&ql) {
+                120.0
+            } else if ql.len() >= 2 && n.contains(&ql) {
+                55.0
+            } else {
+                continue;
+            };
+            res.push(LaunchResult {
+                kind: "cmd",
+                title: crate::features::pages::command_label(name),
+                sub: line.clone(),
+                glyph: match crate::features::pages::command_glyph(line) {
+                    "terminal" => "\u{E756}",
+                    "globe" => "\u{E774}",
+                    "settings" => "\u{E713}",
+                    "folder" => "\u{E8B7}",
+                    "file" => "\u{E8A5}",
+                    _ => "\u{E737}",
+                },
+                key: format!("command:{}", name),
+                icon: None,
+                copy_text: None,
+                action: LaunchAction::RunCommand(name.clone()),
+                score,
+            });
+        }
+
         // Calculator
         if let Some(ans) = Calc::try_eval(q) {
             res.push(LaunchResult {
@@ -262,7 +296,7 @@ impl AppIndex {
 
         // Built-in Island Actions
         let actions = [
-            ("Dynamic Island settings", "\u{E713}", "settings preferences", LaunchAction::OpenSettings),
+            (concat!(env!("DI_APP_NAME"), " settings"),"\u{E713}", "settings preferences", LaunchAction::OpenSettings),
             ("Wallpaper picker", "\u{E91B}", "wallpaper", LaunchAction::OpenWallpaper),
             ("AI chat", "\u{E8BD}", "ai chat claude gemini gpt", LaunchAction::OpenPage("ai")),
             ("Timer", "\u{E916}", "timer", LaunchAction::OpenPage("timer")),

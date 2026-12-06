@@ -1,4 +1,5 @@
 import QtQuick
+import "components"
 import QtQuick.Window
 
 // The tucked To-do on a screen edge. Peeks out a few px on hover; a click, or a pull away from the
@@ -120,7 +121,7 @@ Window {
     property real peekShown: peek
     Behavior on peekShown {
         enabled: !tabWin.pressed && !tabWin.opening
-        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Motion.ms(200); easing.type: Easing.OutCubic }
     }
 
     TodoTabFace {

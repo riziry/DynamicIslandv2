@@ -4,14 +4,23 @@
 
 QPointer<IslandBridge> g_bridge;
 
-static void loadBundledFonts(const QString& dirPath) {
+// Registers the bundled fonts in `dirPath`. Each file name once, wherever it's found first (a
+// font Qt registers is kept in memory: the same 17 MB loaded from next to the exe, next to the
+// bridge and the working folder was 57 MB). Italics are skipped: no text in the app is italic.
+static void loadBundledFonts(const QString& dirPath, QSet<QString>& loaded) {
     QDir dir(dirPath);
     if (!dir.exists()) {
         return;
     }
     const QStringList files = dir.entryList(QStringList() << QStringLiteral("*.ttf") << QStringLiteral("*.otf"), QDir::Files);
     for (const QString& f : files) {
-        QFontDatabase::addApplicationFont(dir.filePath(f));
+        const QString key = f.toLower();
+        if (loaded.contains(key) || key.contains(QStringLiteral("italic"))) {
+            continue;
+        }
+        if (QFontDatabase::addApplicationFont(dir.filePath(f)) >= 0) {
+            loaded.insert(key);
+        }
     }
 }
 
@@ -83,11 +92,12 @@ int di_qt_run(const DiRustCallbacks* cb, int32_t renderer_mode) {
     app.setQuitOnLastWindowClosed(false);
 
     const QString appDir = QCoreApplication::applicationDirPath();
-    loadBundledFonts(appDir + QStringLiteral("/fonts"));
-    if (!bridgeDir.isEmpty() && bridgeDir != appDir) {
-        loadBundledFonts(bridgeDir + QStringLiteral("/fonts"));
+    QSet<QString> loadedFonts;
+    loadBundledFonts(appDir + QStringLiteral("/fonts"), loadedFonts);
+    if (!bridgeDir.isEmpty()) {
+        loadBundledFonts(bridgeDir + QStringLiteral("/fonts"), loadedFonts);
     }
-    loadBundledFonts(QDir::currentPath() + QStringLiteral("/fonts"));
+    loadBundledFonts(QDir::currentPath() + QStringLiteral("/fonts"), loadedFonts);
 
     QIcon appIcon(QStringLiteral(":/DynamicIsland.ico"));
     if (appIcon.isNull()) {

@@ -51,7 +51,8 @@ pub const SECTIONS: &[(&str, &str)] = &[
     ("launcher", "The launcher (Alt+Space)"),
     ("wallpaper", "Wallpaper picker"),
     ("winkeys", "Linux-style Win-key shortcuts"),
-    ("hotkeys", "Global shortcuts: action = keys (e.g. Ctrl+Alt+I). Empty = no shortcut"),
+    ("commands", "Your own commands: name = what to run. Type the name in the launcher, pick it as a Home tile, give it a shortcut in `hotkeys` or run it with `--ipc run name`"),
+    ("hotkeys", "Global shortcuts: action = keys (e.g. Ctrl+Alt+I). Empty = no shortcut. One of your commands can be an action too"),
     ("theme", "Override single colors of the palette (#rrggbb, rgb(rrggbb), rgba(rrggbbaa))"),
 ];
 
@@ -108,6 +109,11 @@ pub const KEYS: &[Key] = &[
     k!("animation", "custom_pace", "AnimCustom", Float, "speed = custom: below 1.0 is faster, above is slower"),
     k!("animation", "springy", "Springy", Bool, "Soft overshoot when the island changes shape"),
     k!("animation", "content_motion", "ContentMotion", Bool, "Text rolls and beats cascade as content changes"),
+    k!("animation", "page_transition", "PageTransition", Enum(&["slide", "fade"]), "Going from page to page: slide (sideways) | fade (in place)"),
+    k!("animation", "fast_ms", "MotionFastMs", Int, "Length of quick changes (hover, highlights), ms at normal speed"),
+    k!("animation", "normal_ms", "MotionNormalMs", Int, "Length of most changes (a panel showing, a value moving), ms"),
+    k!("animation", "slow_ms", "MotionSlowMs", Int, "Length of bigger moves and layout changes, ms"),
+    k!("animation", "emphasis_ms", "MotionEmphasisMs", Int, "Length of the big moments (the island, a page arriving), ms"),
     // clock
     k!("clock", "enabled", "IdleClock", Bool, "Show the clock on the idle island"),
     k!("clock", "24h", "Clock24h", Bool, "24-hour clock"),
@@ -161,7 +167,7 @@ pub const KEYS: &[Key] = &[
     k!("pages", "open_on", "OpenTo", Enum(&["smart", "home", "last_page"]), "Page the island opens on: smart (what's going on) | home | last_page"),
     k!("pages", "order", "PageOrder", List, "Page order: home, media, ai, timer, todo, shelf, system, games"),
     k!("pages", "hidden", "HiddenPages", List, "Pages to leave out"),
-    k!("pages", "home_tiles", "HomeTiles", List, "Shortcut tiles on Home: search, caffeine, walls, timer, settings, ai, todo, shelf, system, games, media"),
+    k!("pages", "home_tiles", "HomeTiles", List, "Shortcut tiles on Home: search, caffeine, walls, timer, settings, ai, todo, shelf, system, games, media, or one of your commands"),
     // shelf
     k!("shelf", "max", "ShelfMax", Int, "Most files the Shelf keeps"),
     k!("shelf", "drag_mode", "ShelfDragMode", Str, "Dragging a file out of the Shelf: copy | move"),

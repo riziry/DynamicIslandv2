@@ -1,4 +1,5 @@
 import QtQuick
+import "components"
 import QtQuick.Window
 
 // The To-do list popped out of the island: a small frameless window that stays on top of
@@ -47,9 +48,9 @@ Window {
     property int armedEdge: -1
     property int hintSide: 1
     property real squeeze: armedEdge >= 0 ? 0.97 : 1.0
-    Behavior on squeeze { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+    Behavior on squeeze { NumberAnimation { duration: Motion.ms(170); easing.type: Easing.OutCubic } }
     property real hintShown: armedEdge >= 0 ? 1.0 : 0.0
-    Behavior on hintShown { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+    Behavior on hintShown { NumberAnimation { duration: Motion.ms(170); easing.type: Easing.OutCubic } }
 
     width: 320
     height: 400
@@ -65,7 +66,7 @@ Window {
     // the transient parent and defers showing this window forever.
     transientParent: null
 
-    function dur(ms) { return Math.max(60, Math.round(ms * Math.max(0.3, animScale))) }
+    function dur(ms) { return Motion.ms(ms, 60) }
 
     Component.onCompleted: {
         var w = s.TodoFloatW > 0 ? s.TodoFloatW : 320
@@ -401,8 +402,8 @@ Window {
     // or out of its tab if it is tucked away
     SequentialAnimation {
         id: nudge
-        NumberAnimation { target: todoWin; property: "cardScale"; to: 1.035; duration: 110; easing.type: Easing.OutCubic }
-        NumberAnimation { target: todoWin; property: "cardScale"; to: 1.0; duration: 280; easing.type: Easing.OutBack }
+        NumberAnimation { target: todoWin; property: "cardScale"; to: 1.035; duration: Motion.ms(110); easing.type: Easing.OutCubic }
+        NumberAnimation { target: todoWin; property: "cardScale"; to: 1.0; duration: Motion.ms(280); easing.type: Motion.pop }
     }
 
     readonly property int ping: (Backend.windows && Backend.windows.todoFloatPing) || 0

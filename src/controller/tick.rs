@@ -26,6 +26,8 @@ pub(super) struct Schedule {
     pub save_due: Option<Instant>,
     /// Current bridge tick interval (adaptive: fast while something is on screen, slow when idle)
     tick_ms: i32,
+    /// the startup timeline notes the first tick
+    first_tick_seen: bool,
 }
 
 impl Schedule {
@@ -39,8 +41,14 @@ impl Schedule {
             topology_at: now,
             save_due: None,
             tick_ms: 50,
+            first_tick_seen: false,
         }
     }
+}
+
+/// A step of the startup timeline (DI_DEBUG).
+fn mark(label: &str) {
+    crate::app_info::startup_mark(label);
 }
 
 /// True (and restarts the period) when `period` has passed since `*last`.
@@ -54,10 +62,13 @@ fn every(last: &mut Instant, now: Instant, period: Duration) -> bool {
 
 impl QtHandler for AppController {
     fn on_ready(&mut self) {
+        mark("Qt up (on_ready)");
         crate::updater::cleanup_old();
         self.svc.start(&self.sink, &self.store.s);
+        mark("services started");
         self.launcher.apps_mut().reindex(self.sink.clone());
         self.ai.start(self.sink.clone(), &self.store.s);
+        mark("app index + AI started");
 
         if !self.store.s.setup_done {
             self.windows.open_wizard(0);
@@ -70,9 +81,14 @@ impl QtHandler for AppController {
         }
         self.start_config();
         self.push_all_slices();
+        mark("first slices pushed");
     }
 
     fn on_tick(&mut self) {
+        if !self.sched.first_tick_seen {
+            self.sched.first_tick_seen = true;
+            mark("first tick (QML loaded, event loop running)");
+        }
         self.drain_events();
         let now = Instant::now();
         self.update_visualizer(now);
@@ -168,7 +184,7 @@ impl QtHandler for AppController {
 
 impl AppController {
     /// 600 ms after start: the welcome (once per boot or every start, per Settings) or, when not
-    /// started by Windows, a short "Dynamic Island is on".
+    /// started by Windows, a short "<name> is on".
     fn maybe_welcome(&mut self, now: Instant) {
         if self.sched.welcome_checked
             || now.saturating_duration_since(self.sched.start) < Duration::from_millis(600)
@@ -190,7 +206,7 @@ impl AppController {
                 .queueable()
                 .glyph("\u{E945}")
                 .accent(self.accent())
-                .title("Dynamic Island is on")
+                .title(format!("{} is on", crate::app_info::APP_NAME))
                 .subtitle("Click to open · right-click for menu")
                 .on_click(ToastAction::OpenPage("home"));
             self.post_toast(hello);

@@ -31,7 +31,7 @@ Item {
         property: "enterProg"
         from: 0.0
         to: 1.0
-        duration: Math.max(180, Math.round(400 * (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0)))
+        duration: Motion.ms(400, 180)
         easing.type: Easing.OutQuint
     }
 
@@ -109,7 +109,7 @@ Item {
             id: fillAnim
             target: chargeView
             property: "shown"
-            duration: 900
+            duration: Motion.ms(900)
             easing.type: Easing.OutCubic
         }
 
@@ -152,8 +152,8 @@ Item {
                         SequentialAnimation on pos {
                             running: chargeView.visible && toast.motionOn
                             loops: Animation.Infinite
-                            NumberAnimation { from: -8; to: 26; duration: 900; easing.type: Easing.InOutSine }
-                            PauseAnimation { duration: 500 }
+                            NumberAnimation { from: -8; to: 26; duration: Motion.ms(900); easing.type: Easing.InOutSine }
+                            PauseAnimation { duration: Motion.ms(500) }
                         }
                     }
                 }
@@ -176,7 +176,7 @@ Item {
                 iconSize: 9
                 iconColor: Backend.theme.island || "#000000"
                 opacity: chargeView.shown > 0.3 ? 0.9 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 200 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.ms(200) } }
             }
         }
 
@@ -314,8 +314,8 @@ Item {
                     onCntChanged: if (cnt > 1 && toast.motionOn) badgePop.restart()
                     SequentialAnimation {
                         id: badgePop
-                        NumberAnimation { target: countBadge; property: "scale"; to: 1.35; duration: 110; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: countBadge; property: "scale"; to: 1.0; duration: 320; easing.type: Easing.OutBack }
+                        NumberAnimation { target: countBadge; property: "scale"; to: 1.35; duration: Motion.ms(110); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: countBadge; property: "scale"; to: 1.0; duration: Motion.ms(320); easing.type: Motion.pop }
                     }
                     anchors.right: parent.right
                     anchors.top: parent.top
@@ -402,7 +402,7 @@ Item {
             height: 2
             radius: 1
             color: "#3df5f5f7"
-            Behavior on width { NumberAnimation { duration: 90; easing.type: Easing.Linear } }
+            Behavior on width { NumberAnimation { duration: Motion.ms(90); easing.type: Easing.Linear } }
         }
     }
 
@@ -469,13 +469,13 @@ Item {
             loops: Animation.Infinite
             from: 7
             to: 0
-            duration: 650
+            duration: Motion.ms(650)
         }
         SequentialAnimation on bob {
             running: dropView.live
             loops: Animation.Infinite
-            NumberAnimation { from: 0; to: -4; duration: 520; easing.type: Easing.InOutSine }
-            NumberAnimation { from: -4; to: 0; duration: 520; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 0; to: -4; duration: Motion.ms(520); easing.type: Easing.InOutSine }
+            NumberAnimation { from: -4; to: 0; duration: Motion.ms(520); easing.type: Easing.InOutSine }
         }
 
         Item {

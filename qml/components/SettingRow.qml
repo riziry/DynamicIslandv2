@@ -23,7 +23,7 @@ Rectangle {
     enabled: available
     opacity: available ? 1.0 : 0.38
 
-    Behavior on opacity { NumberAnimation { duration: 160 } }
+    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
     // the guide that ties a nested option to the one above it
     Rectangle {

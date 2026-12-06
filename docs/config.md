@@ -167,6 +167,45 @@ A combination is modifiers and one key joined by `+`:
 
 If another app already owns a combination, Windows won't give it to the island: Settings → Shortcuts shows it in red.
 
+## Your own commands
+
+Name the things you open all the time, and the island runs them from everywhere it runs its own actions:
+
+```ini
+commands {
+    github     = https://github.com
+    downloads  = C:\Users\alex\Downloads
+    display    = ms-settings:display
+    notes      = notepad.exe C:\notes.txt
+    code       = "C:\Program Files\Microsoft VS Code\Code.exe" --new-window
+    update-all = >winget upgrade --all
+}
+
+hotkeys {
+    github = Ctrl+Alt+G
+}
+
+pages:home_tiles = search, timer, github, update-all
+```
+
+What a command runs is read the way the Run dialog (Win+R) reads it:
+
+| Written as | Runs |
+|---|---|
+| `https://…`, `mailto:…`, `ms-settings:…`, `steam://…` | The link, in the app Windows has for it. |
+| A file or folder that exists | Opens it, as a double-click in Explorer would. Spaces need no quotes. |
+| `program arguments` | The program (found the way Win+R finds it: `notepad.exe`, `code`, a full path) with the arguments. Quote a path with spaces when arguments follow it. |
+| `>command` | The command in a terminal window that stays open. |
+
+Then use it by its name:
+
+- **Launcher:** type the name. The exact name is the top result, above apps; `Enter` runs it.
+- **Home:** add it to `pages:home_tiles`, or pick it in Settings → Pages & Home → Home shortcuts. Its tile shows a globe, a terminal, a folder or an app, from what it runs.
+- **Shortcut:** give it a combination in `hotkeys`, under its name.
+- **Command line:** `DynamicIsland.exe --ipc run github`.
+
+Names are letters, digits, `-` and `_`, and case doesn't matter. The island's own names (`toggle`, `launcher`, `search`, `timer` …) are taken. Commands live only in the file: delete a line and the command, its tile and its shortcut are gone on the next save.
+
 ## Mistakes
 
 A mistake never stops the rest of the file. The line is skipped, everything else applies, and:
@@ -190,6 +229,8 @@ What the island tells you about:
 | `section \`x\` is never closed with \`}\`` · `a \`}\` with no section to close` | Unbalanced braces. |
 | `a \`"""\` text is never closed` | A multi-line text without its closing `"""`. |
 | `can't find \`path\`` | A `source` file that doesn't exist. |
+| `\`x\` can't be a command's name` · `\`x\` is taken by the island itself` | A command named with other characters, or with one of the island's own names. |
+| `unknown hotkey action \`x\`` | A shortcut for something that's neither an island action nor one of your commands. |
 
 ## From the command line
 
@@ -197,6 +238,7 @@ What the island tells you about:
 DynamicIsland.exe --ipc config               :: read the file again now
 DynamicIsland.exe --ipc config open          :: open it in your editor
 DynamicIsland.exe --ipc set island:scale 1.2 :: change one key (written into the file too)
+DynamicIsland.exe --ipc run github           :: run one of your commands
 ```
 
 `--ipc set` takes a config file name (`section:key`) or a `settings.json` field name (`Scale`). Lists can only be set in the file. See [the command line reference](ipc.md).
@@ -318,6 +360,11 @@ Motion.
 | `custom_pace` | number | `1.0` | speed = custom: below 1.0 is faster, above is slower |
 | `springy` | `true` · `false` | `true` | Soft overshoot when the island changes shape |
 | `content_motion` | `true` · `false` | `true` | Text rolls and beats cascade as content changes |
+| `page_transition` | `slide` · `fade` | `slide` | Going from page to page: slide (sideways) \| fade (in place) |
+| `fast_ms` | whole number | `140` | Length of quick changes (hover, highlights), ms at normal speed |
+| `normal_ms` | whole number | `220` | Length of most changes (a panel showing, a value moving), ms |
+| `slow_ms` | whole number | `340` | Length of bigger moves and layout changes, ms |
+| `emphasis_ms` | whole number | `520` | Length of the big moments (the island, a page arriving), ms |
 
 ### `clock`
 
@@ -413,7 +460,7 @@ Which pages the island has, in what order.
 | `open_on` | `smart` · `home` · `last_page` | `smart` | Page the island opens on: smart (what's going on) \| home \| last_page |
 | `order` | comma-separated list | *(empty)* | Page order: home, media, ai, timer, todo, shelf, system, games |
 | `hidden` | comma-separated list | *(empty)* | Pages to leave out |
-| `home_tiles` | comma-separated list | *(empty)* | Shortcut tiles on Home: search, caffeine, walls, timer, settings, ai, todo, shelf, system, games, media |
+| `home_tiles` | comma-separated list | *(empty)* | Shortcut tiles on Home: search, caffeine, walls, timer, settings, ai, todo, shelf, system, games, media, or one of your commands |
 
 ### `shelf`
 
@@ -480,9 +527,15 @@ Linux-style Win-key shortcuts.
 | `browser` | text | *(empty)* | Command for Win+B (empty = default browser) |
 | `move_follow` | `true` · `false` | `true` | Moving a window to another desktop follows it |
 
+### `commands`
+
+Your own commands: name = what to run. Type the name in the launcher, pick it as a Home tile, give it a shortcut in `hotkeys` or run it with `--ipc run name`.
+
+None at first: each line is `name = what to run`. See [Your own commands](#your-own-commands).
+
 ### `hotkeys`
 
-Global shortcuts: action = keys (e.g. Ctrl+Alt+I). Empty = no shortcut.
+Global shortcuts: action = keys (e.g. Ctrl+Alt+I). Empty = no shortcut. One of your commands can be an action too.
 
 | Key | Default | Action |
 |---|---|---|

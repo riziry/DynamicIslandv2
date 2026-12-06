@@ -20,8 +20,8 @@ Rectangle {
     opacity: enabled ? 1.0 : 0.35
     scale: ma.pressed && enabled ? 0.88 : (ma.containsMouse && enabled ? 1.04 : 1.0)
 
-    Behavior on color { ColorAnimation { duration: 130 } }
-    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+    Behavior on color { ColorAnimation { duration: Motion.fast } }
+    Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
     FluentIcon {
         anchors.centerIn: parent

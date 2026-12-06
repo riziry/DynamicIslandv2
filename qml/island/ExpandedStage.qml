@@ -13,6 +13,27 @@ Item {
     // Home, for the clock that flies into the closed pill
     readonly property Item homePage: homePageItem
     id: expandedStage
+    // One page's place in the carousel. `rel` is how far it is from the page on screen (0 = on
+    // screen, ±1 = a whole page away), driven by the carousel's spring. Settings → Mouse &
+    // animation picks the look: "slide", pages glide sideways, shrinking and fading a little; or
+    // "fade", they stay in place and cross-fade. (Inline components can't see this file's ids:
+    // the island comes in as `win`, the size from the stage it sits in.)
+    component PageSlot: Item {
+        required property string key
+        required property var win
+        readonly property real rel: win.pageRelativeOffset(key)
+        readonly property real dist: Math.min(1.0, Math.abs(rel))
+        readonly property bool slide: Motion.pageTransition !== "fade"
+        visible: Math.abs(rel) < 0.999
+        width: parent ? parent.width : 0
+        height: parent ? parent.height : 0
+        x: slide ? Math.round(rel * width) : 0
+        scale: 1.0 - (slide ? 0.055 : 0.035) * dist
+        opacity: slide ? Math.max(0.0, 1.0 - 0.58 * dist) : Math.max(0.0, 1.0 - 1.25 * dist)
+        // the page arriving is drawn over the one leaving
+        z: 1.0 - dist
+    }
+
     readonly property bool active: win.isExpanded && win.overlayMode === ""
     width: win.expStageW
     height: win.expStageH
@@ -25,7 +46,7 @@ Item {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: expandedStage.active ? 220 : 115
+            duration: expandedStage.active ? Motion.ms(220) : Motion.ms(115)
             easing.type: Easing.OutCubic
         }
     }
@@ -103,86 +124,15 @@ Item {
         anchors.bottom: pageDock.top
         clip: true
 
-        // Helper wrapper macro via inline Items so each page glides, scales, & fades smoothly
-        Item {
-            readonly property real rel: win.pageRelativeOffset("home")
-            visible: Math.abs(rel) < 0.999
-            x: Math.round(rel * pageStage.width)
-            width: pageStage.width; height: pageStage.height
-            scale: 1.0 - 0.055 * Math.min(1.0, Math.abs(rel))
-            opacity: Math.max(0.0, 1.0 - 0.58 * Math.min(1.0, Math.abs(rel)))
-            HomePage { id: homePageItem; anchors.fill: parent }
-        }
-
-        Item {
-            readonly property real rel: win.pageRelativeOffset("media")
-            visible: Math.abs(rel) < 0.999
-            x: Math.round(rel * pageStage.width)
-            width: pageStage.width; height: pageStage.height
-            scale: 1.0 - 0.055 * Math.min(1.0, Math.abs(rel))
-            opacity: Math.max(0.0, 1.0 - 0.58 * Math.min(1.0, Math.abs(rel)))
-            MediaPage { anchors.fill: parent }
-        }
-
-        Item {
-            readonly property real rel: win.pageRelativeOffset("ai")
-            visible: Math.abs(rel) < 0.999
-            x: Math.round(rel * pageStage.width)
-            width: pageStage.width; height: pageStage.height
-            scale: 1.0 - 0.055 * Math.min(1.0, Math.abs(rel))
-            opacity: Math.max(0.0, 1.0 - 0.58 * Math.min(1.0, Math.abs(rel)))
-            AiPage { anchors.fill: parent }
-        }
-
-        Item {
-            readonly property real rel: win.pageRelativeOffset("timer")
-            visible: Math.abs(rel) < 0.999
-            x: Math.round(rel * pageStage.width)
-            width: pageStage.width; height: pageStage.height
-            scale: 1.0 - 0.055 * Math.min(1.0, Math.abs(rel))
-            opacity: Math.max(0.0, 1.0 - 0.58 * Math.min(1.0, Math.abs(rel)))
-            TimerPage { anchors.fill: parent }
-        }
-
-        Item {
-            readonly property real rel: win.pageRelativeOffset("todo")
-            visible: Math.abs(rel) < 0.999
-            x: Math.round(rel * pageStage.width)
-            width: pageStage.width; height: pageStage.height
-            scale: 1.0 - 0.055 * Math.min(1.0, Math.abs(rel))
-            opacity: Math.max(0.0, 1.0 - 0.58 * Math.min(1.0, Math.abs(rel)))
-            TodoPage { anchors.fill: parent }
-        }
-
-        Item {
-            readonly property real rel: win.pageRelativeOffset("shelf")
-            visible: Math.abs(rel) < 0.999
-            x: Math.round(rel * pageStage.width)
-            width: pageStage.width; height: pageStage.height
-            scale: 1.0 - 0.055 * Math.min(1.0, Math.abs(rel))
-            opacity: Math.max(0.0, 1.0 - 0.58 * Math.min(1.0, Math.abs(rel)))
-            ShelfPage { anchors.fill: parent }
-        }
-
-        Item {
-            readonly property real rel: win.pageRelativeOffset("system")
-            visible: Math.abs(rel) < 0.999
-            x: Math.round(rel * pageStage.width)
-            width: pageStage.width; height: pageStage.height
-            scale: 1.0 - 0.055 * Math.min(1.0, Math.abs(rel))
-            opacity: Math.max(0.0, 1.0 - 0.58 * Math.min(1.0, Math.abs(rel)))
-            SystemPage { anchors.fill: parent }
-        }
-
-        Item {
-            readonly property real rel: win.pageRelativeOffset("games")
-            visible: Math.abs(rel) < 0.999
-            x: Math.round(rel * pageStage.width)
-            width: pageStage.width; height: pageStage.height
-            scale: 1.0 - 0.055 * Math.min(1.0, Math.abs(rel))
-            opacity: Math.max(0.0, 1.0 - 0.58 * Math.min(1.0, Math.abs(rel)))
-            GamesPage { anchors.fill: parent }
-        }
+        // Each page in its slot (PageSlot, above): it glides or cross-fades as the carousel moves
+        PageSlot { key: "home"; win: expandedStage.win; HomePage { id: homePageItem; anchors.fill: parent } }
+        PageSlot { key: "media"; win: expandedStage.win; MediaPage { anchors.fill: parent } }
+        PageSlot { key: "ai"; win: expandedStage.win; AiPage { anchors.fill: parent } }
+        PageSlot { key: "timer"; win: expandedStage.win; TimerPage { anchors.fill: parent } }
+        PageSlot { key: "todo"; win: expandedStage.win; TodoPage { anchors.fill: parent } }
+        PageSlot { key: "shelf"; win: expandedStage.win; ShelfPage { anchors.fill: parent } }
+        PageSlot { key: "system"; win: expandedStage.win; SystemPage { anchors.fill: parent } }
+        PageSlot { key: "games"; win: expandedStage.win; GamesPage { anchors.fill: parent } }
 
         // Subtle Left / Right Hover Edge Chevrons for 1-Click Mouse Page Navigation
         Item {
@@ -209,8 +159,8 @@ Item {
                 // bare chevron: the rectangle only keeps the hit area, no button chrome
                 color: "transparent"
 
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                 FluentIcon {
                     anchors.centerIn: parent
@@ -253,8 +203,8 @@ Item {
                 // bare chevron: the rectangle only keeps the hit area, no button chrome
                 color: "transparent"
 
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                 FluentIcon {
                     anchors.centerIn: parent

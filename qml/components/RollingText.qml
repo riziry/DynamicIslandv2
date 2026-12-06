@@ -17,7 +17,7 @@ Row {
     property color color: Backend.theme.text || "#f5f5f7"
     property int direction: 1
     property bool autoDirection: false
-    property int duration: 440
+    property int duration: Motion.ms(440)
 
     readonly property real animScale: Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0
     readonly property bool motionOn: (Backend.theme.contentMotion !== false) && animScale > 0.05
@@ -70,7 +70,7 @@ Row {
 
             Behavior on width {
                 enabled: rt.motionOn
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic }
             }
 
             onChChanged: {
@@ -117,7 +117,7 @@ Row {
                 property: "p"
                 from: 0.0
                 to: 1.0
-                duration: Math.round(rt.duration * Math.max(0.3, rt.animScale))
+                duration: Motion.ms(rt.duration)
                 easing.type: Easing.OutCubic
             }
         }

@@ -204,7 +204,8 @@ impl AiService {
 
     fn run_console(&self, script: &str, s: &AppSettings) {
         let full = format!(
-            "$host.UI.RawUI.WindowTitle = 'Dynamic Island · AI'; $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path; {}; Write-Host ''; if ($?) {{ Write-Host 'Done. You can close this window.' -ForegroundColor Green }} else {{ Write-Host 'That did not work - see the messages above.' -ForegroundColor Red }}; Read-Host 'Press Enter to close'",
+            "$host.UI.RawUI.WindowTitle = '{} · AI'; $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ';' + $env:Path; {}; Write-Host ''; if ($?) {{ Write-Host 'Done. You can close this window.' -ForegroundColor Green }} else {{ Write-Host 'That did not work - see the messages above.' -ForegroundColor Red }}; Read-Host 'Press Enter to close'",
+            crate::app_info::APP_NAME,
             script
         );
         let sink = self.sink.clone();

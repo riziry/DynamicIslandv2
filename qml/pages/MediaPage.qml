@@ -23,7 +23,7 @@ Item {
     property real lyricsT: showLyrics ? 1.0 : 0.0
     Behavior on lyricsT {
         enabled: beats.motionOn
-        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic }
     }
     // The line being sung. A small lead: a line that lights up a beat early reads as in time,
     // one that's late reads as lagging. While the seek bar is dragged, follow the preview.
@@ -39,8 +39,8 @@ Item {
         radius: 9
         color: nkMa.containsMouse ? "#24ffffff" : "transparent"
         scale: nkMa.pressed ? 0.88 : 1.0
-        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
-        Behavior on color { ColorAnimation { duration: 120 } }
+        Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
+        Behavior on color { ColorAnimation { duration: Motion.fast } }
         FluentIcon {
             anchors.centerIn: parent
             glyph: nk.glyph
@@ -122,7 +122,7 @@ Item {
                     shadowVerticalOffset: 4
                     shadowColor: mediaPage.m.artColor || "#800a84ff"
                     opacity: (mediaPage.m.playing || false) ? 0.65 : 0.25
-                    Behavior on opacity { NumberAnimation { duration: 320 } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.slow } }
                 }
 
                 Rectangle {
@@ -135,7 +135,7 @@ Item {
                     clip: true
                     scale: artMa.pressed ? 0.90 : ((mediaPage.m.playing || false) ? 1.0 : 0.93)
 
-                    Behavior on scale { NumberAnimation { duration: 340; easing.type: Easing.OutBack } }
+                    Behavior on scale { NumberAnimation { duration: Motion.slow; easing.type: Motion.pop } }
 
                     RoundedImage {
                         anchors.fill: parent
@@ -189,8 +189,8 @@ Item {
                         border.color: "#1effffff"
                         scale: srcMa.pressed ? 0.95 : 1.0
 
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
+                        Behavior on color { ColorAnimation { duration: Motion.fast } }
+                        Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                         Row {
                             id: srcRow
@@ -384,7 +384,7 @@ Item {
                         property real t: 0
                         x: -width + t * (unknownTrack.width + width)
                         opacity: (mediaPage.m.playing || false) ? 1.0 : 0.0
-                        Behavior on opacity { NumberAnimation { duration: 300 } }
+                        Behavior on opacity { NumberAnimation { duration: Motion.slow } }
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
                             GradientStop { position: 0.0; color: "transparent" }
@@ -396,7 +396,7 @@ Item {
                             loops: Animation.Infinite
                             from: 0
                             to: 1
-                            duration: 2200
+                            duration: Motion.ms(2200)
                             easing.type: Easing.InOutSine
                         }
                     }
@@ -470,8 +470,8 @@ Item {
                     scale: playMa.pressed ? 0.91 : (playMa.containsMouse ? 1.04 : 1.0)
                     anchors.verticalCenter: parent.verticalCenter
 
-                    Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutBack } }
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                     FluentIcon {
                         id: playIcon
@@ -483,8 +483,8 @@ Item {
 
                     SequentialAnimation {
                         id: playPop
-                        NumberAnimation { target: playIcon; property: "scale"; to: 0.55; duration: 80; easing.type: Easing.InCubic }
-                        NumberAnimation { target: playIcon; property: "scale"; to: 1.0; duration: 300; easing.type: Easing.OutBack }
+                        NumberAnimation { target: playIcon; property: "scale"; to: 0.55; duration: Motion.instant; easing.type: Easing.InCubic }
+                        NumberAnimation { target: playIcon; property: "scale"; to: 1.0; duration: Motion.slow; easing.type: Motion.pop }
                     }
 
                     MouseArea {
@@ -675,13 +675,13 @@ Item {
                             transformOrigin: Item.Center
                             Behavior on scale {
                                 enabled: beats.motionOn
-                                NumberAnimation { duration: 380; easing.type: Easing.OutBack; easing.overshoot: 1.4 }
+                                NumberAnimation { duration: Motion.slow; easing.type: Motion.pop; easing.overshoot: 1.4 }
                             }
                             Behavior on opacity {
                                 enabled: beats.motionOn && !lyFlick.browsing
-                                NumberAnimation { duration: 300 }
+                                NumberAnimation { duration: Motion.slow }
                             }
-                            Behavior on color { ColorAnimation { duration: 260 } }
+                            Behavior on color { ColorAnimation { duration: Motion.normal } }
 
                             // click a line to jump the song there (and follow it from there)
                             MouseArea {
@@ -724,7 +724,7 @@ Item {
                     id: scrollAnim
                     target: lyFlick
                     property: "contentY"
-                    duration: 520
+                    duration: Motion.emphasis
                     easing.type: Easing.OutCubic
                 }
             }

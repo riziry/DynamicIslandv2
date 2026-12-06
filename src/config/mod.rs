@@ -85,9 +85,17 @@ impl Config {
             Ok(Value::Object(o)) => o,
             _ => Map::new(),
         };
-        let mut colors = HashMap::new();
+        // commands can be bound in `hotkeys` before or after they're defined: know them all first
+        let mut file_only = FileOnly {
+            command_names: parsed
+                .entries
+                .iter()
+                .filter_map(|e| e.path.strip_prefix("commands:").map(|n| n.to_ascii_lowercase()))
+                .collect(),
+            ..Default::default()
+        };
         for e in &parsed.entries {
-            if let Err(msg) = apply_entry(&mut obj, &mut colors, &e.path, &e.value) {
+            if let Err(msg) = apply_entry(&mut obj, &mut file_only, &e.path, &e.value) {
                 let p = parse::Problem { file: e.file.clone(), line: e.line, msg };
                 problems.push(p.describe(&self.path));
             }
@@ -95,7 +103,9 @@ impl Config {
         match serde_json::from_value::<AppSettings>(Value::Object(obj)) {
             Ok(mut updated) => {
                 updated.normalize();
-                updated.color_overrides = colors;
+                updated.color_overrides = file_only.colors;
+                updated.commands = file_only.commands;
+                updated.command_hotkeys = file_only.command_hotkeys;
                 *s = updated;
             }
             Err(e) => problems.push(format!("couldn't apply the values: {}", e)),
@@ -258,15 +268,64 @@ fn indent_first(line: &str) -> Vec<String> {
         .collect()
 }
 
-/// Sets one `section:key = value` on the settings JSON (or the theme colors).
+/// What only the config file sets (it isn't kept in settings.json): read fresh on every load, so
+/// a line taken out of the file is gone.
+#[derive(Default)]
+struct FileOnly {
+    /// `theme { … }`: color name → #aarrggbb
+    colors: HashMap<String, String>,
+    /// `commands { … }`: name → what to run
+    commands: std::collections::BTreeMap<String, String>,
+    /// `hotkeys { <command name> = keys }`
+    command_hotkeys: std::collections::BTreeMap<String, String>,
+    /// every command the file defines (hotkeys may name one before its line)
+    command_names: std::collections::HashSet<String>,
+}
+
+/// A command name the island already uses for something (a hotkey action, a Home tile).
+fn reserved_name(name: &str) -> bool {
+    DEFAULT_HOTKEYS.iter().any(|(id, _, _)| id.eq_ignore_ascii_case(name))
+        || crate::features::pages::HOME_SHORTCUT_CATALOG.iter().any(|(id, _, _)| id.eq_ignore_ascii_case(name))
+}
+
+/// Reads a hotkey's keys: "" (none) or a combination the hotkey service understands.
+fn hotkey_combo(raw: &str) -> Result<String, String> {
+    let combo = raw.trim();
+    if !combo.is_empty()
+        && !combo.eq_ignore_ascii_case("none")
+        && crate::services::hotkeys::parse_hotkey(combo).is_none()
+    {
+        return Err(format!("`{}` isn't a key combination (e.g. Ctrl+Alt+I)", combo));
+    }
+    Ok(if combo.eq_ignore_ascii_case("none") { String::new() } else { combo.to_string() })
+}
+
+/// Sets one `section:key = value` on the settings JSON (or what only the file sets).
 fn apply_entry(
     obj: &mut Map<String, Value>,
-    colors: &mut HashMap<String, String>,
+    file_only: &mut FileOnly,
     path: &str,
     raw: &str,
 ) -> Result<(), String> {
     let (section, name) = path.split_once(':').unwrap_or(("", path));
+    let colors = &mut file_only.colors;
     match section {
+        "commands" => {
+            if name.is_empty()
+                || name.len() > 32
+                || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+            {
+                return Err(format!("`{}` can't be a command's name (letters, digits, - and _)", name));
+            }
+            if reserved_name(name) {
+                return Err(format!("`{}` is taken by the island itself: pick another name", name));
+            }
+            let line = raw.trim();
+            if !line.is_empty() {
+                file_only.commands.insert(name.to_ascii_lowercase(), line.to_string());
+            }
+            Ok(())
+        }
         "theme" => {
             if !THEME_COLORS.iter().any(|(n, _)| *n == name) {
                 let all: Vec<&str> = THEME_COLORS.iter().map(|(n, _)| *n).collect();
@@ -280,28 +339,35 @@ fn apply_entry(
             Ok(())
         }
         "hotkeys" => {
+            // one of your commands
+            if !DEFAULT_HOTKEYS.iter().any(|(id, _, _)| id.eq_ignore_ascii_case(name))
+                && file_only.command_names.contains(&name.to_ascii_lowercase())
+            {
+                let combo = hotkey_combo(raw)?;
+                if !combo.is_empty() {
+                    file_only.command_hotkeys.insert(name.to_ascii_lowercase(), combo);
+                }
+                return Ok(());
+            }
             if !DEFAULT_HOTKEYS.iter().any(|(id, _, _)| id.eq_ignore_ascii_case(name)) {
                 let all: Vec<&str> = DEFAULT_HOTKEYS.iter().map(|(id, _, _)| *id).collect();
-                return Err(format!("unknown hotkey action `{}` (one of: {})", name, all.join(", ")));
+                return Err(format!(
+                    "unknown hotkey action `{}` (one of: {}, or one of your commands)",
+                    name,
+                    all.join(", ")
+                ));
             }
             let id = DEFAULT_HOTKEYS
                 .iter()
                 .find(|(id, _, _)| id.eq_ignore_ascii_case(name))
                 .map(|(id, _, _)| *id)
                 .unwrap_or(name);
-            let combo = raw.trim();
-            if !combo.is_empty()
-                && !combo.eq_ignore_ascii_case("none")
-                && crate::services::hotkeys::parse_hotkey(combo).is_none()
-            {
-                return Err(format!("`{}` isn't a key combination (e.g. Ctrl+Alt+I)", combo));
-            }
-            let combo = if combo.eq_ignore_ascii_case("none") { "" } else { combo };
+            let combo = hotkey_combo(raw)?;
             let map = obj
                 .entry("Hotkeys")
                 .or_insert_with(|| Value::Object(Map::new()));
             if let Value::Object(m) = map {
-                m.insert(id.to_string(), Value::String(combo.to_string()));
+                m.insert(id.to_string(), Value::String(combo));
             }
             Ok(())
         }
@@ -608,6 +674,59 @@ mod tests {
             lines.join("\n"),
             "ai {\n    system_prompt = \"\"\"\nfn x() {\n}\n\"\"\"\n    effort = low\n}\nclock {\n    seconds = true\n}"
         );
+    }
+
+    #[test]
+    fn your_commands() {
+        let text = r#"hotkeys {
+    GitHub = Ctrl+Alt+G
+    nothing = Ctrl+Alt+1
+}
+commands {
+    GitHub = https://github.com/#readme
+    code = "C:\Program Files\Microsoft VS Code\Code.exe" --new-window
+    app = "C:\Program Files\App\app.exe"
+    update-all = >winget upgrade --all   # in a terminal
+    toggle = notepad.exe
+    bad!name = notepad.exe
+    empty =
+}
+"#;
+        let p = temp_conf("commands", text);
+        let c = Config::new(p.clone());
+        let mut s = AppSettings::default();
+        let problems = c.load(&mut s);
+        assert_eq!(problems.len(), 3, "{:?}", problems);
+        assert!(problems[0].contains("unknown hotkey action `nothing`"), "{:?}", problems);
+        assert!(problems[1].contains("taken by the island"), "{:?}", problems);
+        assert!(problems[2].contains("can't be a command's name"), "{:?}", problems);
+        let got: Vec<(&str, &str)> = s.commands.iter().map(|(k, v)| (k.as_str(), v.as_str())).collect();
+        assert_eq!(
+            got,
+            vec![
+                ("app", r"C:\Program Files\App\app.exe"),
+                ("code", r#""C:\Program Files\Microsoft VS Code\Code.exe" --new-window"#),
+                ("github", "https://github.com/#readme"),
+                ("update-all", ">winget upgrade --all"),
+            ]
+        );
+        assert_eq!(s.command_hotkeys.get("github").map(String::as_str), Some("Ctrl+Alt+G"));
+        // nothing of them goes into settings.json
+        let json = serde_json::to_string(&s).unwrap();
+        assert!(!json.contains("winget"));
+
+        // the first file written from these settings reads back the same
+        let p2 = temp_conf("commands-template", &template::render(&s));
+        let mut s2 = AppSettings::default();
+        let problems = Config::new(p2).load(&mut s2);
+        assert!(problems.is_empty(), "{:?}", problems);
+        assert_eq!(s2.commands, s.commands);
+        assert_eq!(s2.command_hotkeys, s.command_hotkeys);
+
+        // taken out of the file: gone on the next load
+        fs::write(&p, "island {\n  scale = 1.2\n}\n").unwrap();
+        c.load(&mut s);
+        assert!(s.commands.is_empty() && s.command_hotkeys.is_empty());
     }
 
     #[test]

@@ -57,6 +57,9 @@ pub fn reference() -> String {
                     out.push_str(&format!("| `{}` | `{}` | {} |\n", id, def, cell(label)));
                 }
             }
+            "commands" => {
+                out.push_str("None at first: each line is `name = what to run`. See [Your own commands](#your-own-commands).\n");
+            }
             "theme" => {
                 out.push_str("| Key | Default | Color |\n|---|---|---|\n");
                 for (name, about) in THEME_COLORS {

@@ -24,7 +24,7 @@ Window {
         property: "stepEnter"
         from: 0.0
         to: 1.0
-        duration: 250
+        duration: Motion.normal
         easing.type: Easing.OutQuint
     }
 
@@ -114,7 +114,7 @@ Window {
                             color: index <= wizWin.step
                                 ? (Backend.theme.accent || "#0a84ff")
                                 : (Backend.theme.hairline || "#24ffffff")
-                            Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                            Behavior on width { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
                         }
                     }
                 }
@@ -167,8 +167,8 @@ Window {
                         SequentialAnimation on scale {
                             running: wizWin.visible && wizWin.step === 0
                             loops: Animation.Infinite
-                            NumberAnimation { from: 1.0; to: 1.04; duration: 1800; easing.type: Easing.InOutSine }
-                            NumberAnimation { from: 1.04; to: 1.0; duration: 1800; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 1.0; to: 1.04; duration: Motion.ms(1800); easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 1.04; to: 1.0; duration: Motion.ms(1800); easing.type: Easing.InOutSine }
                         }
 
                         RowLayout {

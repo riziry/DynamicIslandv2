@@ -52,7 +52,7 @@ Item {
     // is too quick to see the liquid): the drop pulls away slowly while the neck stretches and thins,
     // the neck snaps (pop), then it settles into its gap. Merging glides back in.
     property real out: 0
-    function ms(v) { return Math.round(v * Math.max(0.3, animScale)) }
+    function ms(v) { return Motion.ms(v) }
     function step() {
         split.stop()
         merge.stop()
@@ -234,8 +234,8 @@ Item {
     }
     SequentialAnimation {
         id: popAnim
-        NumberAnimation { target: lb; property: "pop"; to: 1.12; duration: 90; easing.type: Easing.OutCubic }
-        NumberAnimation { target: lb; property: "pop"; to: 1.0; duration: 360; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
+        NumberAnimation { target: lb; property: "pop"; to: 1.12; duration: Motion.ms(90); easing.type: Easing.OutCubic }
+        NumberAnimation { target: lb; property: "pop"; to: 1.0; duration: Motion.ms(360); easing.type: Motion.pop; easing.overshoot: 2.4 }
     }
 
     // how much the capsule grows when hovered: the extra content plus breathing room. Measured on the

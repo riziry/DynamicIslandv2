@@ -476,8 +476,8 @@ Item {
                             SequentialAnimation on opacity {
                                 running: true
                                 loops: Animation.Infinite
-                                NumberAnimation { from: 0.45; to: 0.9; duration: 700; easing.type: Easing.InOutSine }
-                                NumberAnimation { from: 0.9; to: 0.45; duration: 700; easing.type: Easing.InOutSine }
+                                NumberAnimation { from: 0.45; to: 0.9; duration: Motion.emphasis; easing.type: Easing.InOutSine }
+                                NumberAnimation { from: 0.9; to: 0.45; duration: Motion.emphasis; easing.type: Easing.InOutSine }
                             }
 
                             FluentIcon {
@@ -507,7 +507,7 @@ Item {
                                 : (locMa.containsMouse ? "#32ffffff" : "#18ffffff")
                             clip: true
                             scale: locMa.pressed ? 0.97 : (locMa.containsMouse ? 1.02 : 1.0)
-                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+                            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                             FluentIcon {
                                 anchors.centerIn: parent
@@ -525,7 +525,7 @@ Item {
                                 visible: thumbSrc.length > 0
                                 cache: false
                                 opacity: status === Image.Ready ? 1.0 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: 200 } }
+                                Behavior on opacity { NumberAnimation { duration: Motion.normal } }
                             }
 
                             // tile outline drawn above the thumbnail (the tile's own border sits underneath it)
@@ -608,7 +608,7 @@ Item {
                             border.color: onMa.containsMouse ? "#38ffffff" : "#18ffffff"
                             clip: true
                             scale: onMa.pressed ? 0.97 : (onMa.containsMouse ? 1.02 : 1.0)
-                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+                            Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                             // Placeholder shimmer while thumbnail downloads
                             FluentIcon {
@@ -627,7 +627,7 @@ Item {
                                 visible: thumbSrc.length > 0
                                 cache: false
                                 opacity: status === Image.Ready ? 1.0 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                                Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
                             }
 
                             Rectangle {

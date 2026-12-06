@@ -59,7 +59,7 @@ Item {
                     iconSize: 10
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: cellHover.hovered ? 1.0 : 0.45
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                     onClicked: Backend.dispatch("timer:focusAdjust", { field: cell.field, delta: -1 })
                 }
 
@@ -72,7 +72,7 @@ Item {
                         pixelSize: 24
                         weight: Font.Light
                         autoDirection: true
-                        duration: 300
+                        duration: Motion.slow
                         color: Backend.theme.text || "#f5f5f7"
                     }
                     Text {
@@ -93,7 +93,7 @@ Item {
                     iconSize: 10
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: cellHover.hovered ? 1.0 : 0.45
-                    Behavior on opacity { NumberAnimation { duration: 140 } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                     onClicked: Backend.dispatch("timer:focusAdjust", { field: cell.field, delta: 1 })
                 }
             }
@@ -147,7 +147,7 @@ Item {
 
                     Behavior on width {
                         enabled: timerPage.motion
-                        NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic }
                     }
 
                     Rectangle {
@@ -158,7 +158,7 @@ Item {
                         color: parent.segColor
                         Behavior on width {
                             enabled: timerPage.motion
-                            NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic }
                         }
                     }
                 }
@@ -179,8 +179,8 @@ Item {
         opacity: timerPage.running ? 0.0 : 1.0
         scale: timerPage.running ? 0.95 : 1.0
 
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutQuint } }
 
         RowLayout {
             Layout.fillWidth: true
@@ -243,8 +243,8 @@ Item {
                 visible: opacity > 0.01
                 opacity: timerPage.focusMode ? 0.0 : 1.0
                 x: timerPage.focusMode ? -24 : 0
-                Behavior on opacity { enabled: timerPage.motion; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on x { enabled: timerPage.motion; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: timerPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                Behavior on x { enabled: timerPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
 
                 // Chrono Dial Box with -5 / -1 / +1 / +5 Quick Steppers & Wheel Scroll
                 Rectangle {
@@ -292,7 +292,7 @@ Item {
                                 pixelSize: 40
                                 weight: Font.Light
                                 spacing: -0.6
-                                duration: 320
+                                duration: Motion.slow
                                 // up for +, down for −, whichever stepper / wheel / preset changed it
                                 autoDirection: true
                                 color: Backend.theme.text || "#f5f5f7"
@@ -385,8 +385,8 @@ Item {
                 visible: opacity > 0.01
                 opacity: timerPage.focusMode ? 1.0 : 0.0
                 x: timerPage.focusMode ? 0 : 24
-                Behavior on opacity { enabled: timerPage.motion; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                Behavior on x { enabled: timerPage.motion; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: timerPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                Behavior on x { enabled: timerPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
 
                 Rectangle {
                     Layout.fillWidth: true
@@ -474,12 +474,15 @@ Item {
         opacity: timerPage.running ? 1.0 : 0.0
         scale: timerPage.running ? 1.0 : 0.95
 
-        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 240; easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutQuint } }
 
         Item {
             Layout.preferredWidth: 142
             Layout.preferredHeight: 142
+            // the same entrance as every page: opening the island on a running countdown
+            opacity: beats.beat(0)
+            transform: Translate { y: beats.lift(0) }
 
             // Soft halo in the ring colour while the countdown is live: two wide, faint strokes under the
             // ring (cheap vector shapes; a blur here re-ran on every tick of the countdown)
@@ -487,7 +490,7 @@ Item {
                 anchors.fill: parent
                 opacity: (timerPage.running && !timerPage.paused) ? 1.0 : 0.0
                 visible: opacity > 0.01
-                Behavior on opacity { NumberAnimation { duration: 300 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.slow } }
 
                 ProgressRing {
                     anchors.fill: parent
@@ -513,7 +516,7 @@ Item {
                 strokeWidth: 8.5
                 progress: timerPage.t.progress || 0
                 ringColor: timerPage.tint
-                Behavior on ringColor { ColorAnimation { duration: 400 } }
+                Behavior on ringColor { ColorAnimation { duration: Motion.slow } }
             }
 
             Column {
@@ -529,12 +532,12 @@ Item {
                     direction: -1
                     // counts down, but +1 min (or the next phase) rolls up
                     autoDirection: true
-                    duration: 360
+                    duration: Motion.slow
                     color: Backend.theme.text || "#f5f5f7"
 
                     // dimmed while paused (a fixed dim, not an endless blink: no 60 fps repaint)
                     opacity: timerPage.paused ? 0.5 : 1.0
-                    Behavior on opacity { NumberAnimation { duration: 260 } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.normal } }
                 }
 
                 Text {
@@ -552,6 +555,8 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             spacing: timerPage.inSession ? 8 : 10
+            opacity: beats.beat(1)
+            transform: Translate { y: beats.lift(1) }
 
             Rectangle {
                 implicitHeight: 22
@@ -560,7 +565,7 @@ Item {
                 color: timerPage.paused ? "#16ffffff" : timerPage.soft(timerPage.liveTint, 0.18)
                 border.width: 1
                 border.color: timerPage.paused ? "#22ffffff" : timerPage.soft(timerPage.liveTint, 0.27)
-                Behavior on color { ColorAnimation { duration: 300 } }
+                Behavior on color { ColorAnimation { duration: Motion.slow } }
 
                 Row {
                     id: stRow

@@ -55,7 +55,7 @@ Window {
     property real att: attachedTarget ? 1.0 : 0.0
     Behavior on att {
         enabled: islandWin.animScale > 0.01
-        NumberAnimation { duration: Math.round(520 * Math.max(0.3, islandWin.animScale)); easing.type: Easing.InOutCubic }
+        NumberAnimation { duration: Motion.ms(520); easing.type: Easing.InOutCubic }
     }
 
     property real wVel: 0
@@ -481,12 +481,12 @@ Window {
     SequentialAnimation {
         id: shakeAnim
         loops: 2
-        NumberAnimation { target: islandWin; property: "shakeX"; to: -10; duration: 45 }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: 10; duration: 60 }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: -7; duration: 55 }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: 7; duration: 55 }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: -3; duration: 50 }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: 0; duration: 45 }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: -10; duration: Motion.ms(45) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: 10; duration: Motion.ms(60) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: -7; duration: Motion.ms(55) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: 7; duration: Motion.ms(55) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: -3; duration: Motion.ms(50) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: 0; duration: Motion.ms(45) }
     }
 
     Timer {
@@ -626,8 +626,8 @@ Window {
                     return "#96000000"
                 }
                 opacity: keyRoot.showShadow ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: 400 } }
+                Behavior on opacity { NumberAnimation { duration: Motion.ms(240); easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: Motion.ms(400) } }
             }
 
             // Bubbles beside the pill (components/LiquidBubble.qml). Declared before the body so they
@@ -848,7 +848,7 @@ Window {
                     opacity: Math.max(0, 1 - islandWin.att * 2) * outlineFade * (morphing ? 0 : 1)
                     Behavior on opacity {
                         // out at once when a change starts, back in softly once it has settled
-                        NumberAnimation { duration: topRim.morphing ? 60 : 240; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: topRim.morphing ? Motion.ms(60) : Motion.ms(240); easing.type: Easing.OutCubic }
                     }
                     anchors.top: parent.top
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -886,8 +886,8 @@ Window {
                     scale: active ? 1.0 : 0.92
                     // leave fast (so it never ghosts over the opening stage), arrive a touch slower
                     // arrival is short enough to cross-fade with the Home clock it takes over from
-                    Behavior on opacity { NumberAnimation { duration: closedPill.active ? 150 : 75; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: closedPill.active ? Motion.ms(150) : Motion.ms(75); easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
                 }
 
                 // ============================================================
@@ -902,8 +902,8 @@ Window {
                     visible: opacity > 0.01
                     opacity: active ? 1.0 : 0.0
                     scale: active ? 1.0 : 0.94
-                    Behavior on opacity { NumberAnimation { duration: eventToast.active ? 190 : 85; easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
+                    Behavior on opacity { NumberAnimation { duration: eventToast.active ? Motion.ms(190) : Motion.ms(85); easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutQuint } }
                 }
 
                 // Closed Island Click Target
@@ -944,7 +944,7 @@ Window {
                     visible: opacity > 0.01
                     opacity: active ? 1.0 : 0.0
                     scale: active ? Math.min(1.0, islandWin.bodyW / 568.0) : 0.95
-                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
                 }
 
                 WallpaperOverlay {
@@ -956,7 +956,7 @@ Window {
                     visible: opacity > 0.01
                     opacity: active ? 1.0 : 0.0
                     scale: active ? Math.min(1.0, islandWin.bodyW / 668.0) : 0.95
-                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
                 }
 
                 // Incoming File Drag-and-Drop Overlay Ring & DropArea

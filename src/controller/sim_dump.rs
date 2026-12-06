@@ -40,3 +40,29 @@ fn dump_slices_for_qml_sims() {
     ctrl.expand(Some("home"), true);
     write_all("_open");
 }
+
+/// What building the controller costs, piece by piece:
+/// `cargo test --release controller_build_cost -- --ignored --nocapture`
+#[test]
+#[ignore]
+fn controller_build_cost() {
+    use std::time::Instant;
+    let t = |label: &str, f: &mut dyn FnMut()| {
+        let t0 = Instant::now();
+        f();
+        println!("{:>7.1} ms  {}", t0.elapsed().as_secs_f64() * 1000.0, label);
+    };
+    t("Store::load", &mut || drop(Store::load()));
+    t("current_wallpaper_seed", &mut || { let _ = crate::launcher::current_wallpaper_seed(); });
+    t("current_wallpaper_path", &mut || drop(crate::launcher::current_wallpaper_path()));
+    t("query_battery", &mut || { let _ = crate::services::power_sys::query_battery(); });
+    t("SystemPage::new", &mut || drop(crate::features::system::SystemPage::new()));
+    t("GamesState::new", &mut || drop(GamesState::new()));
+    t("AiChat::new", &mut || drop(crate::features::ai_chat::AiChat::new(Instant::now())));
+    let store = Store::load();
+    t("AppController::new (all)", &mut || {});
+    let t0 = Instant::now();
+    let c = AppController::new(store, true);
+    println!("{:>7.1} ms  AppController::new (all)", t0.elapsed().as_secs_f64() * 1000.0);
+    drop(c);
+}

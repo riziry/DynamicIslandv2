@@ -105,37 +105,37 @@ Column {
                     SequentialAnimation {
                         id: revealAnim
                         property int delay: 0
-                        PauseAnimation { duration: revealAnim.delay }
+                        PauseAnimation { duration: Motion.ms(revealAnim.delay) }
                         ParallelAnimation {
-                            NumberAnimation { target: mCell; property: "openT"; from: 0; to: 1; duration: 200; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: mCell; property: "popS"; from: 0.8; to: 1.0; duration: 300; easing.type: Easing.OutBack }
+                            NumberAnimation { target: mCell; property: "openT"; from: 0; to: 1; duration: Motion.ms(200); easing.type: Easing.OutCubic }
+                            NumberAnimation { target: mCell; property: "popS"; from: 0.8; to: 1.0; duration: Motion.ms(300); easing.type: Motion.pop }
                         }
                     }
                     SequentialAnimation {
                         id: mineAnim
                         property int delay: 0
-                        PauseAnimation { duration: mineAnim.delay }
-                        NumberAnimation { target: mCell; property: "mineT"; from: 0; to: 1; duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+                        PauseAnimation { duration: Motion.ms(mineAnim.delay) }
+                        NumberAnimation { target: mCell; property: "mineT"; from: 0; to: 1; duration: Motion.ms(320); easing.type: Motion.pop; easing.overshoot: 2.2 }
                     }
                     SequentialAnimation {
                         id: flagPop
-                        NumberAnimation { target: mCell; property: "flagS"; from: 0.4; to: 1.25; duration: 140; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: mCell; property: "flagS"; to: 1.0; duration: 220; easing.type: Easing.OutBack }
+                        NumberAnimation { target: mCell; property: "flagS"; from: 0.4; to: 1.25; duration: Motion.ms(140); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: mCell; property: "flagS"; to: 1.0; duration: Motion.ms(220); easing.type: Motion.pop }
                     }
                     ParallelAnimation {
                         id: boomAnim
-                        NumberAnimation { target: mCell; property: "ringT"; from: 0; to: 1; duration: 640; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: mCell; property: "ringT"; from: 0; to: 1; duration: Motion.ms(640); easing.type: Easing.OutCubic }
                         SequentialAnimation {
-                            NumberAnimation { target: mCell; property: "popS"; to: 1.45; duration: 100; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: mCell; property: "popS"; to: 1.0; duration: 420; easing.type: Easing.OutBack }
+                            NumberAnimation { target: mCell; property: "popS"; to: 1.45; duration: Motion.ms(100); easing.type: Easing.OutCubic }
+                            NumberAnimation { target: mCell; property: "popS"; to: 1.0; duration: Motion.ms(420); easing.type: Motion.pop }
                         }
                     }
                     SequentialAnimation {
                         id: winWave
                         property int delay: 0
-                        PauseAnimation { duration: winWave.delay }
-                        NumberAnimation { target: mCell; property: "popS"; to: 1.18; duration: 120; easing.type: Easing.OutCubic }
-                        NumberAnimation { target: mCell; property: "popS"; to: 1.0; duration: 260; easing.type: Easing.OutBack }
+                        PauseAnimation { duration: Motion.ms(winWave.delay) }
+                        NumberAnimation { target: mCell; property: "popS"; to: 1.18; duration: Motion.ms(120); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: mCell; property: "popS"; to: 1.0; duration: Motion.ms(260); easing.type: Motion.pop }
                     }
 
                     // opened look

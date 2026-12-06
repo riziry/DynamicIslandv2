@@ -13,21 +13,30 @@ use serde_json::{json, Value};
 
 impl AppController {
     pub fn push_all_slices(&mut self) {
-        self.push_theme();
-        self.push_settings();
-        self.push_media();
-        self.push_timer();
-        self.push_todos();
-        self.push_shelf();
-        self.push_stats();
-        self.push_ai();
-        self.push_games();
-        self.push_launcher();
-        self.push_wallpapers();
-        self.push_active_event();
-        self.push_windows();
-        self.push_island();
-        self.push_lyrics();
+        // DI_DEBUG: a slice that takes more than 5 ms to build is named in the log
+        fn timed(c: &mut AppController, name: &str, f: fn(&mut AppController)) {
+            let t = Instant::now();
+            f(c);
+            let ms = t.elapsed().as_millis();
+            if ms > 5 {
+                crate::app_info::log_trace(&format!("slow slice: {} {} ms", name, ms));
+            }
+        }
+        timed(self, "theme", |c| c.push_theme());
+        timed(self, "settings", |c| c.push_settings());
+        timed(self, "media", |c| c.push_media());
+        timed(self, "timer", |c| c.push_timer());
+        timed(self, "todos", |c| c.push_todos());
+        timed(self, "shelf", |c| c.push_shelf());
+        timed(self, "stats", |c| c.push_stats());
+        timed(self, "ai", |c| c.push_ai());
+        timed(self, "games", |c| c.push_games());
+        timed(self, "launcher", |c| c.push_launcher());
+        timed(self, "wallpapers", |c| c.push_wallpapers());
+        timed(self, "activeEvent", |c| c.push_active_event());
+        timed(self, "windows", |c| c.push_windows());
+        timed(self, "island", |c| c.push_island());
+        timed(self, "lyrics", |c| c.push_lyrics());
         qt::sync_tray(self.store.s.do_not_disturb, self.toggles.caffeine());
     }
 
@@ -143,10 +152,13 @@ impl AppController {
             .collect();
 
         let active_tiles = pages::home_shortcuts(s);
+        // the catalog's tiles, then your commands (config file)
         let tile_catalog: Vec<Value> = HOME_SHORTCUT_CATALOG
             .iter()
-            .map(|&(id, glyph, label)| {
-                let order = active_tiles.iter().position(|x| x == id).map(|i| (i + 1) as i32).unwrap_or(0);
+            .map(|&(id, glyph, label)| (id.to_string(), glyph, label.to_string()))
+            .chain(s.commands.iter().map(|(name, line)| (name.clone(), pages::command_glyph(line), pages::command_label(name))))
+            .map(|(id, glyph, label)| {
+                let order = active_tiles.iter().position(|x| x == &id).map(|i| (i + 1) as i32).unwrap_or(0);
                 json!({ "id": id, "glyph": glyph, "label": label, "selected": order > 0, "order": order })
             })
             .collect();
@@ -172,6 +184,8 @@ impl AppController {
                 "hotkeyRows": hk_rows,
                 "pageRows": page_rows,
                 "homeCatalog": tile_catalog,
+                // your commands (config file only, so not in the settings fields)
+                "userCommands": s.commands.keys().cloned().collect::<Vec<String>>(),
                 "recentNotifyApps": recent_chips,
                 "notifyStatus": self.notes.status(),
                 "notifyMutedCsv": s.notify_muted.join(", "),
@@ -186,6 +200,7 @@ impl AppController {
                 "dataDir": data_dir().to_string_lossy(),
                 "configProblems": self.store.conf.problems(),
                 "version": VERSION,
+                "appName": crate::app_info::APP_NAME,
                 "repo": REPO,
                 "defaultPrompt": DEFAULT_PROMPT,
                 "hasWallhavenKey": !crate::store::unprotect(&s.wallhaven_key_enc).is_empty(),

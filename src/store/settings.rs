@@ -35,6 +35,18 @@ pub struct AppSettings {
     pub springy: bool,
     #[serde(rename = "ContentMotion")]
     pub content_motion: bool,
+    /// The motion tiers' base lengths in ms (QML `Motion.fast` …), before the speed setting.
+    #[serde(rename = "MotionFastMs")]
+    pub motion_fast_ms: i32,
+    #[serde(rename = "MotionNormalMs")]
+    pub motion_normal_ms: i32,
+    #[serde(rename = "MotionSlowMs")]
+    pub motion_slow_ms: i32,
+    #[serde(rename = "MotionEmphasisMs")]
+    pub motion_emphasis_ms: i32,
+    /// How the open island goes from page to page: 0 slide · 1 fade.
+    #[serde(rename = "PageTransition")]
+    pub page_transition: i32,
     #[serde(rename = "ExtraMotion")]
     pub extra_motion: bool,
     #[serde(rename = "Shadows")]
@@ -341,6 +353,14 @@ pub struct AppSettings {
     /// config file sets these, so they aren't kept in settings.json.
     #[serde(skip)]
     pub color_overrides: HashMap<String, String>,
+    /// Your own commands (name → what to run), from the config file's `commands` section: the
+    /// launcher finds them by name, Home can have them as tiles, `hotkeys` can bind them. Like the
+    /// colors, only the config file sets them.
+    #[serde(skip)]
+    pub commands: std::collections::BTreeMap<String, String>,
+    /// Shortcuts for those commands (name → keys), from the config file's `hotkeys` section.
+    #[serde(skip)]
+    pub command_hotkeys: std::collections::BTreeMap<String, String>,
 }
 
 impl Default for AppSettings {
@@ -355,6 +375,11 @@ impl Default for AppSettings {
             anim_custom: 1.0,
             springy: true,
             content_motion: true,
+            motion_fast_ms: 140,
+            motion_normal_ms: 220,
+            motion_slow_ms: 340,
+            motion_emphasis_ms: 520,
+            page_transition: 0,
             extra_motion: false,
             shadows: true,
             renderer: 0,
@@ -485,6 +510,8 @@ impl Default for AppSettings {
             update_notified: String::new(),
             updated_from: String::new(),
             color_overrides: HashMap::new(),
+            commands: Default::default(),
+            command_hotkeys: Default::default(),
         }
     }
 }
@@ -515,6 +542,11 @@ impl AppSettings {
     }
 
     pub fn normalize(&mut self) {
+        self.motion_fast_ms = self.motion_fast_ms.clamp(20, 1000);
+        self.motion_normal_ms = self.motion_normal_ms.clamp(40, 1500);
+        self.motion_slow_ms = self.motion_slow_ms.clamp(60, 2000);
+        self.motion_emphasis_ms = self.motion_emphasis_ms.clamp(80, 3000);
+        self.page_transition = self.page_transition.clamp(0, 1);
         self.focus_mins = self.focus_mins.clamp(1, 180);
         self.break_mins = self.break_mins.clamp(1, 60);
         self.long_break_mins = self.long_break_mins.clamp(0, 90);
@@ -641,7 +673,10 @@ impl AppSettings {
         };
         obj.insert(key, new_json_val);
         if let Ok(mut updated) = serde_json::from_value::<AppSettings>(val) {
+            // what only the config file sets isn't in the JSON: carried over
             updated.color_overrides = std::mem::take(&mut self.color_overrides);
+            updated.commands = std::mem::take(&mut self.commands);
+            updated.command_hotkeys = std::mem::take(&mut self.command_hotkeys);
             updated.normalize();
             *self = updated;
             true

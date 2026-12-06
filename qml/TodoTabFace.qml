@@ -33,7 +33,7 @@ Item {
         }
         border.width: 1
         border.color: face.hot ? (Backend.theme.accentEdge || "#730a84ff") : (Backend.theme.hairline || "#22ffffff")
-        Behavior on border.color { ColorAnimation { duration: 140 } }
+        Behavior on border.color { ColorAnimation { duration: Motion.fast } }
     }
 
     Column {

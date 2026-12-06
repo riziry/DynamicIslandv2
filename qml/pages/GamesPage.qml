@@ -89,7 +89,7 @@ Item {
     property real shakeFreq: 38
     readonly property real shakeX: shakeT >= 1 ? 0 : shakeAmp * shakeKx * Math.pow(1 - shakeT, 2) * Math.sin(shakeT * shakeFreq)
     readonly property real shakeY: shakeT >= 1 ? 0 : shakeAmp * shakeKy * Math.pow(1 - shakeT, 2) * Math.sin(shakeT * shakeFreq * 0.83 + 0.9)
-    NumberAnimation { id: shakeAnim; target: gamesPage; property: "shakeT"; from: 0; to: 1; duration: 420 }
+    NumberAnimation { id: shakeAnim; target: gamesPage; property: "shakeT"; from: 0; to: 1; duration: Motion.ms(420) }
 
     function shake(power, vertical) {
         if (!fxMotion || power <= 0.01) return
@@ -119,7 +119,7 @@ Item {
     // ---- full-board flash ----
     property color flashColor: "#ffffff"
     property real flashLevel: 0
-    NumberAnimation { id: flashAnim; target: gamesPage; property: "flashLevel"; to: 0; duration: 460; easing.type: Easing.OutCubic }
+    NumberAnimation { id: flashAnim; target: gamesPage; property: "flashLevel"; to: 0; duration: Motion.ms(460); easing.type: Easing.OutCubic }
     function flash(col, strength) {
         if (!fxMotion) return
         flashColor = col
@@ -130,7 +130,7 @@ Item {
     // ---- Blocks: cleared rows flash and collapse ----
     property var flashRows: []
     property real rowFlashT: 1
-    NumberAnimation { id: rowFlashAnim; target: gamesPage; property: "rowFlashT"; from: 0; to: 1; duration: 480; easing.type: Easing.OutCubic }
+    NumberAnimation { id: rowFlashAnim; target: gamesPage; property: "rowFlashT"; from: 0; to: 1; duration: Motion.ms(480); easing.type: Easing.OutCubic }
     function flashRowsNow(rows) {
         if (!fxMotion || rows.length === 0) return
         flashRows = rows
@@ -140,7 +140,7 @@ Item {
     // ---- Merge: rings burst out of every merged tile ----
     property var burstCells: []
     property real burstT: 1
-    NumberAnimation { id: burstAnim; target: gamesPage; property: "burstT"; from: 0; to: 1; duration: 460; easing.type: Easing.OutCubic }
+    NumberAnimation { id: burstAnim; target: gamesPage; property: "burstT"; from: 0; to: 1; duration: Motion.ms(460); easing.type: Easing.OutCubic }
     function burstMergeCells(cells) {
         if (!fxMotion || cells.length === 0) return
         burstCells = cells
@@ -151,8 +151,8 @@ Item {
     property real statPop: 1
     SequentialAnimation {
         id: statPopAnim
-        NumberAnimation { target: gamesPage; property: "statPop"; to: 1.14; duration: 90; easing.type: Easing.OutCubic }
-        NumberAnimation { target: gamesPage; property: "statPop"; to: 1.0; duration: 280; easing.type: Easing.OutBack }
+        NumberAnimation { target: gamesPage; property: "statPop"; to: 1.14; duration: Motion.ms(90); easing.type: Easing.OutCubic }
+        NumberAnimation { target: gamesPage; property: "statPop"; to: 1.0; duration: Motion.ms(280); easing.type: Motion.pop }
     }
     function bumpStat() { if (fxMotion) statPopAnim.restart() }
 
@@ -252,14 +252,14 @@ Item {
             SequentialAnimation {
                 running: true
                 ParallelAnimation {
-                    NumberAnimation { target: pop; property: "opacity"; to: 1; duration: 110 }
-                    NumberAnimation { target: pop; property: "scale"; to: 1; duration: 340; easing.type: Easing.OutBack; easing.overshoot: 2.4 }
-                    NumberAnimation { target: pop; property: "rise"; to: -20; duration: 420; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: pop; property: "opacity"; to: 1; duration: Motion.ms(110) }
+                    NumberAnimation { target: pop; property: "scale"; to: 1; duration: Motion.ms(340); easing.type: Motion.pop; easing.overshoot: 2.4 }
+                    NumberAnimation { target: pop; property: "rise"; to: -20; duration: Motion.ms(420); easing.type: Easing.OutCubic }
                 }
-                PauseAnimation { duration: 160 }
+                PauseAnimation { duration: Motion.ms(160) }
                 ParallelAnimation {
-                    NumberAnimation { target: pop; property: "rise"; to: -40; duration: 460; easing.type: Easing.InCubic }
-                    NumberAnimation { target: pop; property: "opacity"; to: 0; duration: 460; easing.type: Easing.InCubic }
+                    NumberAnimation { target: pop; property: "rise"; to: -40; duration: Motion.ms(460); easing.type: Easing.InCubic }
+                    NumberAnimation { target: pop; property: "opacity"; to: 0; duration: Motion.ms(460); easing.type: Easing.InCubic }
                 }
                 ScriptAction { script: pop.destroy() }
             }
@@ -334,7 +334,7 @@ Item {
                         return ""
                     }
                     pixelSize: 11
-                    duration: 300
+                    duration: Motion.ms(300)
                     color: Backend.theme.text2 || "#99f5f5f7"
                 }
             }

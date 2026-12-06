@@ -49,7 +49,7 @@ Item {
         id: scrollAnim
         target: msgScroll
         property: "contentY"
-        duration: 380
+        duration: Motion.slow
         easing.type: Easing.OutCubic
     }
 
@@ -607,8 +607,8 @@ Item {
                                 SequentialAnimation on scale {
                                     running: aiPage.busy && aiPage.visible
                                     loops: Animation.Infinite
-                                    NumberAnimation { from: 1.0; to: 0.78; duration: 620; easing.type: Easing.InOutSine }
-                                    NumberAnimation { from: 0.78; to: 1.0; duration: 620; easing.type: Easing.InOutSine }
+                                    NumberAnimation { from: 1.0; to: 0.78; duration: Motion.emphasis; easing.type: Easing.InOutSine }
+                                    NumberAnimation { from: 0.78; to: 1.0; duration: Motion.emphasis; easing.type: Easing.InOutSine }
                                 }
                                 FluentIcon {
                                     anchors.centerIn: parent
@@ -644,10 +644,10 @@ Item {
                                         SequentialAnimation on opacity {
                                             running: aiPage.busy && aiPage.visible
                                             loops: Animation.Infinite
-                                            PauseAnimation { duration: index * 150 }
-                                            NumberAnimation { from: 0.25; to: 1.0; duration: 300; easing.type: Easing.OutSine }
-                                            NumberAnimation { from: 1.0; to: 0.25; duration: 300; easing.type: Easing.InSine }
-                                            PauseAnimation { duration: (2 - index) * 150 + 120 }
+                                            PauseAnimation { duration: Motion.ms(index * 150) }
+                                            NumberAnimation { from: 0.25; to: 1.0; duration: Motion.slow; easing.type: Easing.OutSine }
+                                            NumberAnimation { from: 1.0; to: 0.25; duration: Motion.slow; easing.type: Easing.InSine }
+                                            PauseAnimation { duration: Motion.ms((2 - index) * 150 + 120) }
                                         }
                                     }
                                 }

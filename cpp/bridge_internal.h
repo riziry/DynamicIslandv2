@@ -19,6 +19,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QSet>
 #include <QIcon>
 #include <QJSValue>
 #include <QJsonArray>

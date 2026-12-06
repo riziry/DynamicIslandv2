@@ -15,7 +15,7 @@ ColumnLayout {
         return ""
     }
     readonly property string pbits: s.wallhavenPurityBitsResolved || "100"
-    visible: win.showSec("launcher", "launcher search apps find open calculator web google duckduckgo bing index ranking file files folder folders documents downloads wallpaper wallpapers background folder fit fill span online wallhaven nsfw sfw sketchy api key")
+    visible: win.showSec("launcher", "launcher search apps find open calculator web google duckduckgo bing index ranking commands command custom run script terminal file files folder folders documents downloads wallpaper wallpapers background folder fit fill span online wallhaven nsfw sfw sketchy api key")
     Layout.fillWidth: true
     spacing: 14
 
@@ -60,6 +60,17 @@ ColumnLayout {
                 value: (s.FileSearchFolders || []).join(", ")
                 placeholder: "Your usual folders"
                 onCommitted: function(t) { win.setField("FileSearchFolders", t.trim()) }
+            }
+        }
+        SettingRow {
+            title: "Your commands"
+            desc: (s.userCommands || []).length > 0
+                ? (s.userCommands || []).join(", ") + ". Type a name to run it; they can be Home shortcuts and have shortcut keys too."
+                : "Name links, folders, programs or terminal commands in the config file (commands { … }), then type the name here."
+            PillButton {
+                glyph: "file"
+                text: "Edit…"
+                onClicked: Backend.dispatch("settings:openConfig")
             }
         }
         SettingRow {

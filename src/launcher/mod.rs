@@ -123,19 +123,99 @@ fn is_url(q: &str) -> bool {
 /// (not through `cmd /c start`, which read `&`, `^` and `%` in names as commands: a file called
 /// `a&b.txt` ran `b.txt`), on a short-lived thread, so a slow program never holds up the island.
 pub fn shell_open(url_or_path: &str) {
+    shell_execute(url_or_path, "");
+}
+
+/// `shell_open` with arguments for a program.
+fn shell_execute(file: &str, args: &str) {
     use windows::core::PCWSTR;
     use windows::Win32::UI::Shell::ShellExecuteW;
     use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
-    let target = to_wide_str(url_or_path);
+    let target = to_wide_str(file);
+    let params = (!args.is_empty()).then(|| to_wide_str(args));
     thread::spawn(move || unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-        let res = ShellExecuteW(None, windows::core::w!("open"), PCWSTR(target.as_ptr()), None, None, SW_SHOWNORMAL);
+        let p = params.as_ref().map_or(PCWSTR::null(), |p| PCWSTR(p.as_ptr()));
+        let res = ShellExecuteW(None, windows::core::w!("open"), PCWSTR(target.as_ptr()), p, None, SW_SHOWNORMAL);
         // values up to 32 are errors (no program for it, not found …)
         if res.0 as isize <= 32 {
             log_write(&format!("open failed ({}): {}", res.0 as isize, String::from_utf16_lossy(&target[..target.len().saturating_sub(1)])));
         }
         CoUninitialize();
     });
+}
+
+/// What a command from the config file's `commands` section does.
+#[derive(Debug, PartialEq)]
+pub enum CommandLine {
+    /// `>winget upgrade --all`: in a terminal
+    Terminal(String),
+    /// a link (`https://…`, `mailto:…`, `ms-settings:…`, `steam://…`) or a file / folder that exists
+    Open(String),
+    /// a program and its arguments, as in the Run dialog (quote a path with spaces)
+    Program { file: String, args: String },
+}
+
+pub fn parse_command_line(line: &str) -> CommandLine {
+    let l = line.trim();
+    if let Some(cmd) = l.strip_prefix('>') {
+        return CommandLine::Terminal(cmd.trim().to_string());
+    }
+    // a scheme of two letters or more ("C:\…" is a path)
+    let is_link = l.split_once(':').is_some_and(|(scheme, _)| {
+        scheme.len() >= 2 && scheme.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.'))
+    });
+    if is_link || Path::new(l).exists() {
+        return CommandLine::Open(l.to_string());
+    }
+    let (file, args) = match l.strip_prefix('"') {
+        Some(rest) => match rest.find('"') {
+            Some(i) => (&rest[..i], rest[i + 1..].trim()),
+            None => (rest, ""),
+        },
+        None => match l.find(char::is_whitespace) {
+            Some(i) => (&l[..i], l[i..].trim()),
+            None => (l, ""),
+        },
+    };
+    CommandLine::Program { file: file.to_string(), args: args.to_string() }
+}
+
+/// Runs one of the user's commands (`commands { name = … }`).
+pub fn run_command_line(line: &str) {
+    match parse_command_line(line) {
+        CommandLine::Terminal(cmd) => run_terminal_cmd(&cmd),
+        CommandLine::Open(target) => shell_open(&target),
+        CommandLine::Program { file, args } => shell_execute(&file, &args),
+    }
+}
+
+#[cfg(test)]
+mod command_tests {
+    use super::*;
+
+    #[test]
+    fn command_lines_read_like_the_run_dialog() {
+        use CommandLine::*;
+        assert_eq!(parse_command_line(">winget upgrade --all"), Terminal("winget upgrade --all".into()));
+        assert_eq!(parse_command_line("https://github.com"), Open("https://github.com".into()));
+        assert_eq!(parse_command_line("ms-settings:display"), Open("ms-settings:display".into()));
+        assert_eq!(parse_command_line("mailto:me@example.com"), Open("mailto:me@example.com".into()));
+        assert_eq!(
+            parse_command_line(r#"notepad.exe C:\notes.txt"#),
+            Program { file: "notepad.exe".into(), args: r"C:\notes.txt".into() }
+        );
+        assert_eq!(
+            parse_command_line(r#""C:\Program Files\App\app.exe" --new-window"#),
+            Program { file: r"C:\Program Files\App\app.exe".into(), args: "--new-window".into() }
+        );
+        // a folder that exists, spaces and all
+        let dir = std::env::temp_dir();
+        let d = dir.to_string_lossy().into_owned();
+        assert_eq!(parse_command_line(&d), Open(d.clone()));
+        // a drive path isn't a link
+        assert!(matches!(parse_command_line(r"C:\does-not-exist\x.exe -v"), Program { .. }));
+    }
 }
 
 pub fn launch_app_entry(path: &str, s: &mut AppSettings) {

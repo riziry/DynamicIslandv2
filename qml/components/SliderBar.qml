@@ -46,7 +46,7 @@ Item {
         radius: height * 0.5
         color: slider.trackColor
 
-        Behavior on height { NumberAnimation { duration: 120 } }
+        Behavior on height { NumberAnimation { duration: Motion.fast } }
 
         Rectangle {
             width: parent.width * slider.norm
@@ -56,7 +56,7 @@ Item {
             // glide between external updates (volume keys, seeking); follow the finger exactly while dragging
             Behavior on width {
                 enabled: !dragArea.pressed
-                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic }
             }
         }
     }
@@ -73,12 +73,12 @@ Item {
         x: Math.max(0, Math.min(slider.width - width, slider.width * slider.norm - width * 0.5))
         Behavior on x {
             enabled: !dragArea.pressed
-            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic }
         }
         visible: slider.alwaysShowKnob || dragArea.containsMouse || dragArea.pressed
         scale: dragArea.pressed ? 1.12 : 1.0
 
-        Behavior on scale { NumberAnimation { duration: 110 } }
+        Behavior on scale { NumberAnimation { duration: Motion.fast } }
     }
 
     MouseArea {

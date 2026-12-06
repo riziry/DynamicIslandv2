@@ -9,7 +9,7 @@ ColumnLayout {
     readonly property var s: win.s
     readonly property bool hoverOn: s.HoverExpand !== false
     readonly property int speed: s.AnimMode !== undefined ? s.AnimMode : 2
-    visible: win.showSec("mouse", "mouse pointer cursor hover point open delay pause scroll wheel volume touchpad swipe reverse direction loop pages animation motion speed fast slow off springy bounce try sample")
+    visible: win.showSec("mouse", "mouse pointer cursor hover point open delay pause scroll wheel volume touchpad swipe reverse direction loop pages animation motion speed fast slow off springy bounce transition page slide fade length duration config try sample")
     Layout.fillWidth: true
     spacing: 14
 
@@ -105,10 +105,33 @@ ColumnLayout {
         SettingRow {
             available: speed !== 0
             title: "Springy"
-            desc: "A little bounce when the island changes shape."
+            desc: "A little bounce when the island changes shape and as things pop in."
             ToggleSwitch {
                 checked: s.Springy !== false
                 onToggled: function(v) { win.setField("Springy", v) }
+            }
+        }
+        SettingRow {
+            available: speed !== 0
+            title: "Page transition"
+            desc: (s.PageTransition || 0) === 1
+                ? "Pages cross-fade in place."
+                : "Pages glide in from the side you're going to."
+            SegmentedControl {
+                model: ["Slide", "Fade"]
+                segWidth: 70
+                currentIndex: s.PageTransition || 0
+                onSelected: function(i) { win.setField("PageTransition", i) }
+            }
+        }
+        SettingRow {
+            available: speed !== 0
+            title: "Lengths"
+            desc: "How long quick, ordinary, big and showpiece moves take: the animation section of the config file."
+            PillButton {
+                glyph: "file"
+                text: "Edit…"
+                onClicked: Backend.dispatch("settings:openConfig")
             }
         }
         SettingRow {

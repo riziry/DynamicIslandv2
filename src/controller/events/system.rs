@@ -110,7 +110,7 @@ impl AppController {
                         .queueable()
                         .glyph("\u{E896}")
                         .accent(self.accent())
-                        .title(format!("Dynamic Island v{} is available", ver))
+                        .title(format!("{} v{} is available", crate::app_info::APP_NAME, ver))
                         .subtitle("Click to open Settings → About")
                         .on_click(ToastAction::OpenSettings("about"));
                     self.post_toast(note);

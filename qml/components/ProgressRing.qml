@@ -10,10 +10,10 @@ Item {
 
     property real animProgress: progress
     Behavior on animProgress {
-        NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic }
     }
     Behavior on ringColor {
-        ColorAnimation { duration: 260 }
+        ColorAnimation { duration: Motion.normal }
     }
 
     readonly property real pad: strokeWidth * 0.5 + 0.5

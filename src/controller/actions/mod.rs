@@ -127,8 +127,22 @@ impl AppController {
                     self.expand(Some(page), true);
                 }
             }
-            _ => {}
+            // a shortcut for one of your commands (config file)
+            name => {
+                self.run_user_command(name);
+            }
         }
+    }
+
+    /// Runs one of the user's commands (config file: `commands { name = … }`). False when there's
+    /// no command of that name.
+    pub(crate) fn run_user_command(&mut self, name: &str) -> bool {
+        let Some(line) = self.store.s.commands.get(&name.to_ascii_lowercase()).cloned() else {
+            return false;
+        };
+        crate::app_info::log_trace(&format!("command {}: {}", name, line));
+        crate::launcher::run_command_line(&line);
+        true
     }
 }
 

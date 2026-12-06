@@ -13,7 +13,7 @@ Item {
     width: iconSize
     height: iconSize
 
-    Behavior on iconColor { ColorAnimation { duration: 140 } }
+    Behavior on iconColor { ColorAnimation { duration: Motion.fast } }
 
     readonly property var spec: resolveIcon(glyph)
 

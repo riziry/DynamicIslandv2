@@ -40,9 +40,9 @@ Rectangle {
         : danger ? (hot ? "#ffffff" : (Backend.theme.red || "#ff453a"))
         : (Backend.theme.text || "#f5f5f7")
 
-    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
-    Behavior on color { ColorAnimation { duration: 130 } }
-    Behavior on border.color { ColorAnimation { duration: 130 } }
+    Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
+    Behavior on color { ColorAnimation { duration: Motion.fast } }
+    Behavior on border.color { ColorAnimation { duration: Motion.fast } }
 
     Row {
         id: row

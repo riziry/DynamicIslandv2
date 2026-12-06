@@ -16,6 +16,16 @@ use crate::updater::{Updater, UpdaterSnapshot};
 use crate::win_msg::WinMsgHost;
 use std::time::{Duration, Instant};
 
+/// The shortcuts to register: the island's own actions and your commands' (config file). A
+/// command's name can't be an action's (the config file refuses it), so they never collide.
+fn all_hotkeys(s: &AppSettings) -> std::collections::HashMap<String, String> {
+    let mut all = s.hotkeys.clone();
+    for (name, keys) in &s.command_hotkeys {
+        all.insert(name.clone(), keys.clone());
+    }
+    all
+}
+
 pub(super) struct Services {
     pub msg_host: Option<WinMsgHost>,
     pub audio: Option<AudioService>,
@@ -58,26 +68,36 @@ impl Services {
         let host = WinMsgHost::create(sink.clone());
         let msg_hwnd = host.hwnd;
         self.msg_host = Some(host);
+        crate::app_info::startup_mark("  message window");
 
         self.audio = Some(AudioService::new(sink.clone()));
+        crate::app_info::startup_mark("  audio");
         self.brightness = Some(BrightnessService::new(sink.clone()));
+        crate::app_info::startup_mark("  brightness");
         self.media = Some(MediaService::new(sink.clone()));
+        crate::app_info::startup_mark("  media");
         self.visualizer = Some(Visualizer::new());
+        crate::app_info::startup_mark("  visualizer");
         start_network_monitor(sink.clone());
         crate::services::privacy::start_privacy_monitor(sink.clone());
+        crate::app_info::startup_mark("  network + privacy");
         self.bt = Some(BluetoothService::new(sink.clone()));
+        crate::app_info::startup_mark("  bluetooth");
         self.notify = Some(NotifyService::new(sink.clone()));
+        crate::app_info::startup_mark("  notifications");
         self.mouse_hook = Some(MouseOutsideHook::new(sink.clone()));
         self.topo_watcher = Some(WindowTopologyWatcher::new(sink.clone()));
+        crate::app_info::startup_mark("  mouse hook + topology");
 
         let upd = Updater::new(sink.clone());
         if s.auto_check_updates {
             upd.check_async(true);
         }
         self.updater = Some(upd);
+        crate::app_info::startup_mark("  updater");
 
         if !msg_hwnd.0.is_null() {
-            self.hotkeys.apply(msg_hwnd, &s.hotkeys);
+            self.hotkeys.apply(msg_hwnd, &all_hotkeys(s));
             let mut wk = WinKeysManager::new(sink.clone());
             wk.apply(msg_hwnd, s.linux_win_keys);
             self.winkeys = Some(wk);
@@ -111,7 +131,7 @@ impl Services {
     /// Registers the hotkeys again (they changed).
     pub fn apply_hotkeys(&mut self, s: &AppSettings) {
         if let Some(host) = &self.msg_host {
-            self.hotkeys.apply(host.hwnd, &s.hotkeys);
+            self.hotkeys.apply(host.hwnd, &all_hotkeys(s));
         }
     }
 

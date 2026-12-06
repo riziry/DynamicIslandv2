@@ -16,14 +16,79 @@ pub fn current_wallpaper_path() -> String {
     }
 }
 
+const DEFAULT_SEED: &str = "#5b7cfa";
+
+/// The current wallpaper's color seed (the "Wallpaper" palette is made from it).
 pub fn current_wallpaper_seed() -> Color {
     let p = current_wallpaper_path();
     if p.is_empty() {
-        return Color::hex("#5b7cfa");
+        return Color::hex(DEFAULT_SEED);
     }
-    load_local_wall_thumb(Path::new(&p), 48)
+    seed_for(&p)
+}
+
+/// A wallpaper's color seed. Working it out decodes the picture (about 100 ms for a large one,
+/// and it was done at every start), so it's remembered per wallpaper in the data folder.
+pub fn seed_for(path: &str) -> Color {
+    seed_for_in(path, &crate::app_info::data_dir().join("wallpaper-seed.txt"))
+}
+
+/// `seed_for`, remembered in `cache` (one line: path, size and modified time, color).
+fn seed_for_in(path: &str, cache: &Path) -> Color {
+    let stamp = file_stamp(path);
+    let remembered = fs::read_to_string(cache).ok().and_then(|text| {
+        let mut parts = text.trim_end().splitn(3, '\t');
+        let (p, st, c) = (parts.next()?, parts.next()?, parts.next()?);
+        (p.eq_ignore_ascii_case(path) && st == stamp && c.starts_with('#')).then(|| Color::hex(c))
+    });
+    if let Some(c) = remembered {
+        return c;
+    }
+    let c = load_local_wall_thumb(Path::new(path), 48)
         .map(|img| img.wallpaper_seed())
-        .unwrap_or_else(|| Color::hex("#5b7cfa"))
+        .unwrap_or_else(|| Color::hex(DEFAULT_SEED));
+    let _ = fs::write(cache, format!("{}\t{}\t{}\n", path, stamp, c.to_qml()));
+    c
+}
+
+/// "<size>:<modified seconds>": a picture replaced under the same name gets its color worked out
+/// again.
+fn file_stamp(path: &str) -> String {
+    fs::metadata(path)
+        .map(|m| {
+            let secs = m
+                .modified()
+                .ok()
+                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                .map_or(0, |d| d.as_secs());
+            format!("{}:{}", m.len(), secs)
+        })
+        .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod seed_tests {
+    use super::*;
+
+    #[test]
+    fn a_wallpapers_color_is_worked_out_once() {
+        let dir = std::env::temp_dir().join(format!("di-seed-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let pic = dir.join("wall.png");
+        image::RgbImage::from_pixel(64, 64, image::Rgb([200, 40, 30])).save(&pic).unwrap();
+        let cache = dir.join("seed.txt");
+        let path = pic.to_string_lossy().into_owned();
+        let first = seed_for_in(&path, &cache);
+        assert!(fs::read_to_string(&cache).unwrap().contains(&first.to_qml()));
+        // remembered: the cache answers (a different color in it proves it's read)
+        fs::write(&cache, format!("{}\t{}\t#123456\n", path, file_stamp(&path))).unwrap();
+        assert_eq!(seed_for_in(&path, &cache).to_qml(), "#123456");
+        // the picture changed: worked out again
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        image::RgbImage::from_pixel(65, 64, image::Rgb([20, 40, 200])).save(&pic).unwrap();
+        assert_ne!(seed_for_in(&path, &cache).to_qml(), "#123456");
+        let _ = fs::remove_dir_all(&dir);
+    }
 }
 
 pub fn list_local_wallpapers(dir: &str) -> Vec<String> {
@@ -114,9 +179,8 @@ pub fn apply_wallpaper_async(path: String, fit: i32, announce: bool, sink: Event
 
         let p = PathBuf::from(&path);
         let thumb = load_local_wall_thumb(&p, 80);
-        let seed = load_local_wall_thumb(&p, 48)
-            .map(|img| img.wallpaper_seed())
-            .unwrap_or_else(|| Color::hex("#5b7cfa"));
+        // remembered for the next start, too
+        let seed = seed_for(&path);
         let _ = unprotect(""); // keep import live
         sink.send(AppEvent::WallpaperApplied {
             path,

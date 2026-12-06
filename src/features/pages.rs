@@ -79,14 +79,16 @@ pub fn ordered(s: &AppSettings, ctx: &PageContext, include_hidden: bool) -> Vec<
     res
 }
 
-/// Home's tiles (at most 5, in the user's order; the default five when none are picked).
+/// Home's tiles (at most 5, in the user's order; the default five when none are picked). A tile is
+/// one of the catalog's or one of the user's commands (config file).
 pub fn home_shortcuts(s: &AppSettings) -> Vec<String> {
     if s.home_tiles.is_empty() {
         return ["search", "caffeine", "walls", "timer", "settings"].into_iter().map(String::from).collect();
     }
     let mut out: Vec<String> = Vec::new();
     for id in &s.home_tiles {
-        if HOME_SHORTCUT_CATALOG.iter().any(|(k, _, _)| k == id) && !out.contains(id) {
+        let known = HOME_SHORTCUT_CATALOG.iter().any(|(k, _, _)| k == id) || s.commands.contains_key(id);
+        if known && !out.contains(id) {
             out.push(id.clone());
             if out.len() >= 5 {
                 break;
@@ -97,6 +99,29 @@ pub fn home_shortcuts(s: &AppSettings) -> Vec<String> {
         out.push("search".to_string());
     }
     out
+}
+
+/// A command's tile and launcher label: `update-all` → "Update all".
+pub fn command_label(name: &str) -> String {
+    let spaced = name.replace(['-', '_'], " ");
+    let mut cs = spaced.chars();
+    match cs.next() {
+        Some(c) => c.to_uppercase().chain(cs).collect(),
+        None => String::new(),
+    }
+}
+
+/// A command's tile glyph (a FluentIcon name), from what it runs.
+pub fn command_glyph(line: &str) -> &'static str {
+    use crate::launcher::{parse_command_line, CommandLine};
+    match parse_command_line(line) {
+        CommandLine::Terminal(_) => "terminal",
+        CommandLine::Open(t) if t.to_ascii_lowercase().starts_with("ms-settings:") => "settings",
+        CommandLine::Open(t) if t.contains("://") || t.to_ascii_lowercase().starts_with("mailto:") => "globe",
+        CommandLine::Open(t) if std::path::Path::new(&t).is_dir() => "folder",
+        CommandLine::Open(_) => "file",
+        CommandLine::Program { .. } => "app",
+    }
 }
 
 #[cfg(test)]
@@ -118,5 +143,21 @@ mod tests {
         // a hidden page asked for right now shows
         let ctx = PageContext { media_session: false, transient: Some("games") };
         assert!(ordered(&s, &ctx, false).iter().any(|p| p == "games"));
+    }
+
+    #[test]
+    fn commands_can_be_home_tiles() {
+        let mut s = AppSettings::default();
+        s.commands.insert("update-all".into(), ">winget upgrade --all".into());
+        s.home_tiles = vec!["search".into(), "update-all".into(), "nope".into(), "update-all".into()];
+        assert_eq!(home_shortcuts(&s), vec!["search".to_string(), "update-all".to_string()]);
+        // the command went away (config edited): so does its tile
+        s.commands.clear();
+        assert_eq!(home_shortcuts(&s), vec!["search".to_string()]);
+        assert_eq!(command_label("update-all"), "Update all");
+        assert_eq!(command_glyph(">winget upgrade --all"), "terminal");
+        assert_eq!(command_glyph("https://github.com"), "globe");
+        assert_eq!(command_glyph("ms-settings:display"), "settings");
+        assert_eq!(command_glyph("notepad.exe"), "app");
     }
 }

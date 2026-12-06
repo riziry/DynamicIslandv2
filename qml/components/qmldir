@@ -1,0 +1,3 @@
+# The shared motion tokens (a singleton). Other components here need no entry: QML finds them
+# by file name.
+singleton Motion 1.0 Motion.qml

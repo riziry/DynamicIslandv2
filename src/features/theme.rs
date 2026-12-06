@@ -95,6 +95,15 @@ pub fn slice(s: &AppSettings, wall_seed: Color) -> Value {
         "iconFontFamily": "Segoe Fluent Icons",
         "animScale": s.anim_scale(),
         "springy": s.springy,
+        // the motion tokens QML's Motion singleton reads (before the speed setting)
+        "motion": {
+            "instantMs": (s.motion_fast_ms / 2).max(20),
+            "fastMs": s.motion_fast_ms,
+            "normalMs": s.motion_normal_ms,
+            "slowMs": s.motion_slow_ms,
+            "emphasisMs": s.motion_emphasis_ms,
+            "pageTransition": if s.page_transition == 1 { "fade" } else { "slide" },
+        },
         "contentMotion": s.content_motion,
         "shadows": s.shadows,
         "extraMotion": s.extra_motion,

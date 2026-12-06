@@ -1,4 +1,4 @@
-// Build script for Dynamic Island (Rust + Qt 6 QML):
+// Build script for Customizable Dynamic Island (Rust + Qt 6 QML):
 // 1. Compiles `cpp/*.cpp` (moc on `cpp/qt_bridge.h`) + auto-generated `resources.qrc` (`qml/**` + `DynamicIsland.ico`)
 //    via Qt 6 `moc`, `rcc`, and MinGW `g++` into `di_qt_bridge.dll` + `libdi_qt_bridge.dll.a` (cached by content hash).
 // 2. Generates pure-Rust PE/COFF `.rsrc` (`DynamicIsland.ico`, `VS_VERSION_INFO`, PerMonitorV2 DPI manifest).
@@ -7,6 +7,13 @@ use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+/// The app's name as people see it (windows, tray, installer, file properties, toasts). The single
+/// source: Rust reads it as `env!("DI_APP_NAME")` (`app_info::APP_NAME`), the C++ bridge as the
+/// `DI_APP_NAME` define, QML from the settings slice's `appName`. Not the identifiers: the exe,
+/// %APPDATA%DynamicIsland, the update zip and the IPC window keep "DynamicIsland" so installs,
+/// updates and scripts keep working.
+const APP_NAME: &str = "Customizable Dynamic Island";
 
 fn main() {
     println!("cargo:rerun-if-changed=DynamicIsland.ico");
@@ -18,6 +25,7 @@ fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
     let version = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.0".to_string());
+    println!("cargo:rustc-env=DI_APP_NAME={}", APP_NAME);
 
     // 1. Build & cache Qt 6 C++ QML bridge (`di_qt_bridge.dll` + `libdi_qt_bridge.dll.a`)
     build_qt_bridge(&manifest_dir, &out_dir, &version);
@@ -246,8 +254,9 @@ fn build_qt_bridge(manifest_dir: &Path, out_dir: &Path, version: &str) {
     let ico_path = manifest_dir.join("DynamicIsland.ico");
 
     let mut hash = 0xcbf29ce484222325u64;
-    // the version is compiled in (DI_APP_VERSION): a bump must not reuse a cached bridge
+    // the version and name are compiled in (DI_APP_VERSION, DI_APP_NAME): a change must not reuse a cached bridge
     hash = fnv1a_update(hash, version.as_bytes());
+    hash = fnv1a_update(hash, APP_NAME.as_bytes());
     for f in &cpp_files {
         let name = f.strip_prefix(&cpp_root).unwrap_or(f).to_string_lossy().replace('\\', "/");
         hash = fnv1a_update(hash, name.as_bytes());
@@ -352,6 +361,7 @@ fn build_qt_bridge(manifest_dir: &Path, out_dir: &Path, version: &str) {
             .env("PATH", &tool_path)
             .args(["-shared", "-std=c++20", "-O2"])
             .arg(format!("-DDI_APP_VERSION=\"{}\"", version))
+            .arg(format!("-DDI_APP_NAME=\"{}\"", APP_NAME))
             .arg(format!("-I{}", manifest_dir.join("cpp").display()))
             .arg(format!("-I{}", inc.display()))
             .arg(format!("-I{}", inc.join("QtCore").display()))
@@ -468,12 +478,12 @@ fn build_version_info(ver: &str) -> Vec<u8> {
 
     let file_ver_quad = format!("{}.{}.{}.{}", q[0], q[1], q[2], q[3]);
     let strings = vec![
-        ver_string("CompanyName", "Dynamic Island"),
-        ver_string("FileDescription", "Dynamic Island"),
+        ver_string("CompanyName", APP_NAME),
+        ver_string("FileDescription", APP_NAME),
         ver_string("FileVersion", &file_ver_quad),
         ver_string("InternalName", "DynamicIsland.exe"),
         ver_string("OriginalFilename", "DynamicIsland.exe"),
-        ver_string("ProductName", "Dynamic Island"),
+        ver_string("ProductName", APP_NAME),
         ver_string("ProductVersion", ver),
     ];
     let str_table = ver_node("040904B0", &[], true, &strings);

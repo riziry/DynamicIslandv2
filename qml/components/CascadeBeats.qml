@@ -11,7 +11,7 @@ Item {
     property string pageKey: ""
     property int count: 4
     property int stagger: 45
-    property int duration: 400
+    property int duration: Motion.ms(400)
     property real distance: 9
 
     readonly property real animScale: Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0

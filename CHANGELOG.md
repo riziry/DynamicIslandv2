@@ -7,6 +7,41 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ## [Unreleased]
 
+### Added
+
+- **Your own commands**, in the config file. Name a link, a folder, a settings page, a program with its arguments, or a terminal command, and run it from everywhere the island runs its own actions:
+  ```ini
+  commands {
+      github     = https://github.com
+      display    = ms-settings:display
+      code       = "C:\Program Files\Microsoft VS Code\Code.exe" --new-window
+      update-all = >winget upgrade --all
+  }
+  hotkeys:github = Ctrl+Alt+G
+  pages:home_tiles = search, timer, github, update-all
+  ```
+  - **Launcher:** type the name; the exact name comes first, above apps, and Enter runs it.
+  - **Home:** as a shortcut tile (config file, or Settings → Pages & Home → Home shortcuts), with a globe, terminal, folder or app icon from what it runs.
+  - **Shortcut keys:** under its name in `hotkeys`.
+  - **Command line:** `--ipc run <name>`.
+  - Settings → Launcher & wallpapers lists them, with a button to edit the file. See [the config file guide](docs/config.md#your-own-commands).
+- **Page transitions:** pages slide (as before) or cross-fade. Settings → Mouse & animation → Page transition, or `animation:page_transition = fade`.
+- **Animation lengths in the config file:** `animation { fast_ms, normal_ms, slow_ms, emphasis_ms }` set the four lengths everything on the island is built from (the speed setting still scales them).
+
+### Changed
+
+- **Consistent motion.** Every animation (the island, toasts, pages, Settings, the games) now uses the same small set of lengths and curves instead of each file picking its own, so things that appear together move together. The springy bounce is the same everywhere too, and with *Springy* off nothing overshoots.
+- The Timer page's running countdown comes in the way other pages' content does, instead of appearing at once.
+- **Faster start, less memory.** On a test PC the island is on screen 450 ms after launch instead of 670 ms, and uses about 35 MB less memory (208 MB instead of 243 MB, 6 s after start; under 210 MB once settled):
+  - the wallpaper's accent color is worked out once per wallpaper and remembered, not at every start (100 ms saved);
+  - the bundled fonts are loaded once, not again from each folder they're found in, and the italic files nobody uses aren't loaded at all.
+- Dragging a slider in Settings (colors, depth, animation speed, how long things stay, battery levels, Shelf and to-do limits) no longer refreshes every page at each step and writes the settings file each time; it saves once, half a second after you let go.
+
+### Fixed
+
+- **Animation speed and *Animations off* now apply to every animation.** Before, many (Settings, toasts, details inside pages, the games) kept their own fixed lengths, so they still moved with animations off.
+- Config file: a quoted value keeps its backslashes, so `"C:\Program Files\App\app.exe"` reads as written (before, the backslashes were dropped). Two quoted parts on one line (`"C:\a b.exe" "D:\c d.txt"`) stay as written too.
+
 ## [2.5.0] - 2026-12-06
 
 ### Added

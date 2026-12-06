@@ -344,11 +344,14 @@ impl AppController {
         let tiles: Vec<Value> = pages::home_shortcuts(s)
             .into_iter()
             .map(|id| {
-                let (_, glyph, label) = HOME_SHORTCUT_CATALOG
-                    .iter()
-                    .find(|&&(k, _, _)| k == id)
-                    .copied()
-                    .unwrap_or(("search", "\u{E721}", "Search"));
+                let (glyph, label) = match HOME_SHORTCUT_CATALOG.iter().find(|&&(k, _, _)| k == id) {
+                    Some(&(_, glyph, label)) => (glyph, label.to_string()),
+                    // one of your commands
+                    None => match s.commands.get(&id) {
+                        Some(line) => (pages::command_glyph(line), pages::command_label(&id)),
+                        None => ("search", "Search".to_string()),
+                    },
+                };
                 let caffeine = self.toggles.caffeine();
                 let (badge, badge_kind, active) = match id.as_str() {
                     "caffeine" => (if caffeine { "On".to_string() } else { String::new() }, "orange", caffeine),

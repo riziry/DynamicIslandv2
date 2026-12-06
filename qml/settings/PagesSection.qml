@@ -95,7 +95,7 @@ ColumnLayout {
             Layout.rightMargin: 12
             Layout.topMargin: 4
             wrapMode: Text.WordWrap
-            text: "Up to 5 buttons on Home (" + pickedTiles + " picked). They appear in the order you pick them; click one again to remove it."
+            text: "Up to 5 buttons on Home (" + pickedTiles + " picked). They appear in the order you pick them; click one again to remove it. Commands from your config file (commands { … }) can be shortcuts too."
             font.family: Backend.theme.fontFamily || "Segoe UI"
             font.pixelSize: 12
             color: Backend.theme.text2 || "#99f5f5f7"

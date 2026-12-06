@@ -14,7 +14,7 @@ Rectangle {
     property bool shown: false
     visible: opacity > 0.01
     opacity: shown ? 1.0 : 0.0
-    Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Motion.ms(240); easing.type: Easing.OutCubic } }
 
     readonly property bool wanted: page.ov.active || false
     Component.onCompleted: shown = wanted
@@ -49,7 +49,7 @@ Rectangle {
         anchors.centerIn: parent
         spacing: 8
         scale: ovCard.shown ? 1.0 : 0.92
-        Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+        Behavior on scale { NumberAnimation { duration: Motion.ms(320); easing.type: Motion.pop } }
 
         Text {
             anchors.horizontalCenter: parent.horizontalCenter

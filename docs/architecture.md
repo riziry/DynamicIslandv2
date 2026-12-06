@@ -184,7 +184,8 @@ A new song starts playing in Firefox:
 Conventions worth knowing before touching a page:
 
 - **Lists that are re-published often** (most slices) bind `model: arr.length` and read `arr[index]` in the delegate, or sync a keyed `ListModel` with `components/listsync.js`. Binding a model straight to a slice's array rebuilds every row on every push (flicker, lost hover, no row animations).
-- **Motion respects Settings:** animations check `Backend.theme.animScale` (0 = off).
+- **Motion comes from `components/Motion.qml`** (a singleton): lengths `Motion.instant` · `fast` · `normal` · `slow` · `emphasis`, curves `Motion.enter` · `exit` · `move` · `settle` · `pop`. They follow Settings (the speed scales them, *Animations off* makes them 0, *Springy* off turns `pop` into a plain ease) and the config file's `animation` lengths. A one-off length goes through `Motion.ms(n)` (or `Motion.ms(n, floor)`), never a bare number: a bare `duration: 200` ignores all of those.
+- **Pages in the carousel** sit in `ExpandedStage.qml`'s `PageSlot`, which does the slide or fade (`Motion.pageTransition`); a page only lays out its content.
 - **Text whose width changes inside a Layout** sizes with `implicitWidth`, not `width`.
 - **Images with rounded corners** use `RoundedImage.qml`: `clip: true` on a rounded Rectangle clips square.
 
@@ -225,6 +226,8 @@ Conventions worth knowing before touching a page:
 
 **An `--ipc` command:** a case in `handle_ipc` (`actions/ipc.rs`) and a row in [ipc.md](ipc.md). Prefer dispatching an existing action over a second copy of its logic.
 
+**Something users can run** (a page, a tile, a hotkey action): the user's own commands from the config file (`commands { … }`, kept in `AppSettings::commands`, never in `settings.json`) run through one place, `run_user_command` (`actions/mod.rs`), which the launcher, Home tiles, hotkeys and `--ipc run` all call. `launcher::parse_command_line` decides what a line is (link, path, program + arguments, `>` terminal). A new built-in name for a tile or hotkey must not collide with users' command names: `config::reserved_name` reserves the hotkey ids and Home tile ids.
+
 ## Rules that keep it fast
 
 The island is an always-on transparent window, so every animated frame costs a full repaint. These rules took an idle island with music playing from about 10 % of a CPU core to about 3 %:
@@ -235,3 +238,9 @@ The island is an always-on transparent window, so every animated frame costs a f
 - The equalizer's audio capture runs only while bars are on screen and music plays.
 - Slices are published when something visible changed: the media service re-sends a snapshot every second, the timer pushes when its shown second changes, Home's progress at ~4 Hz.
 - Before adding an effect, check that it doesn't repaint every frame while nothing moves.
+
+And for startup (on screen in ~450 ms, ~208 MB):
+
+- Nothing slow before Qt is up: `AppController::new` takes a few milliseconds. Work that can wait (the app list, the file index) goes to a thread or a later tick; results that rarely change are cached (the wallpaper's accent color, in `wallpaper-seed.txt`, keyed by the file's size and date: worked out again only for a new wallpaper).
+- Fonts are loaded once, by file name, wherever they're found (`cpp/c_api.cpp`).
+- With `DI_DEBUG=1`, `error.log` has a `startup +N ms …` line for each step, with the memory at that point (see [development.md](development.md#logs)).

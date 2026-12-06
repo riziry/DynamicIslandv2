@@ -41,8 +41,8 @@ Column {
                     border.width: (cd.glow || false) ? 1.5 : 0
                     border.color: Qt.lighter(cd.bg || "#222228", 1.45)
                     scale: cd.pop ? 1.12 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
-                    Behavior on color { ColorAnimation { duration: 140 } }
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(160); easing.type: Motion.pop } }
+                    Behavior on color { ColorAnimation { duration: Motion.ms(140) } }
 
                     Text {
                         anchors.centerIn: parent

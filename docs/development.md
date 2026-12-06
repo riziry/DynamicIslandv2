@@ -87,6 +87,9 @@ Everything goes to `%APPDATA%\DynamicIsland\error.log`: errors always, and with 
 | `file index: FileIndex(20211 entries, 2302 folders, 416ms)` | Each time the launcher's file index is rebuilt |
 | `online_walls loaded …` · `online_thumb ok …` | Wallpaper lists and thumbnails |
 | `config: line 12: …` · `config reloaded: scale, …` | Config file problems and what a reload changed (written even without `DI_DEBUG`) |
+| `startup +50 ms Qt up (on_ready) · private 43 MB` | The startup timeline: time since the process started and its private memory, at each step (settings loaded, controller built, each service, first slices, first tick = QML loaded) |
+| `slow slice: island 7 ms` | A slice that took over 5 ms to build when every slice is published (startup, config reload) |
+| `command github: https://github.com` | One of the user's commands running |
 
 For QML problems, `DI_QML_LOG` catches what `error.log` doesn't: binding loops, `TypeError`s, missing properties.
 

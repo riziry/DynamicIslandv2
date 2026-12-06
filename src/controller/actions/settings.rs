@@ -243,6 +243,34 @@ impl AppController {
                 self.update_topology();
                 return;
             }
+            // The other sliders fire on every move too: only what shows them, one write at the end.
+            // Colors and motion …
+            "depth" | "tinthue" | "tintstrength" | "outlinewidth" | "animcustom" => {
+                self.sched.save_due = Some(now + Duration::from_millis(500));
+                self.push_theme();
+                self.push_settings();
+                return;
+            }
+            // … numbers only Settings shows (or reads when the moment comes) …
+            "appnotifyms" | "criticalbattery" | "lowbattery" | "hoverdelay" | "osdms" | "systemms"
+            | "trackms" => {
+                self.sched.save_due = Some(now + Duration::from_millis(500));
+                self.push_settings();
+                return;
+            }
+            // … and the Shelf's and the to-do list's limits, which their pages show
+            "shelfmax" => {
+                self.sched.save_due = Some(now + Duration::from_millis(500));
+                self.push_settings();
+                self.publish_shelf();
+                return;
+            }
+            "todomax" => {
+                self.sched.save_due = Some(now + Duration::from_millis(500));
+                self.push_settings();
+                self.push_todos();
+                return;
+            }
             // only Home and the settings page show it; fetch for the new city now
             "weathercity" | "weatherfahrenheit" => {
                 self.store.save_settings();

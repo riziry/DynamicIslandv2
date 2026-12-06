@@ -172,7 +172,7 @@ impl AppController {
                 _ => self.reload_config(),
             },
             "event" => {
-                let title = if arg1.is_empty() { "Dynamic Island" } else { arg1 };
+                let title = if arg1.is_empty() { crate::app_info::APP_NAME } else { arg1 };
                 let sub = parts.get(2).cloned().unwrap_or_default();
                 let note = ToastEvent::system("ipc-event", PRI_SYSTEM, self.store.s.system_ms.max(1500) as u64)
                     .queueable()
@@ -188,6 +188,12 @@ impl AppController {
                 if crate::app_info::debug_enabled() && !arg1.is_empty() {
                     let prefix = parts.get(2).map(|s| s.as_str()).unwrap_or("");
                     qt::snap(arg1, prefix);
+                }
+            }
+            // `run <name>`: one of your commands (config file)
+            "run" => {
+                if !self.run_user_command(arg1) {
+                    log_write(&format!("ipc run: no command named `{}`", arg1));
                 }
             }
             "welcome" => self.preview_welcome(),

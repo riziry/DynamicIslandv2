@@ -42,7 +42,7 @@ LiquidBubble {
                     weight: Font.Bold
                     direction: -1
                     autoDirection: true
-                    duration: 320
+                    duration: Motion.slow
                     color: tb.tint
                 }
                 RollingText {
@@ -52,7 +52,7 @@ LiquidBubble {
                     weight: Font.DemiBold
                     direction: -1
                     autoDirection: true
-                    duration: 320
+                    duration: Motion.slow
                     color: tb.paused ? (Backend.theme.text3 || "#66f5f5f7") : (Backend.theme.text2 || "#99f5f5f7")
                 }
             }

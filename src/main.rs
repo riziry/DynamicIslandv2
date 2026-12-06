@@ -36,6 +36,7 @@ use windows::Win32::System::Com::{CoInitializeEx, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::Threading::CreateMutexW;
 
 fn main() {
+    app_info::mark_process_start();
     let args: Vec<String> = env::args().skip(1).collect();
 
     // 1. `--uninstall`
@@ -103,9 +104,12 @@ fn main() {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
     }
 
+    app_info::startup_mark("main");
     let store = Store::load();
+    app_info::startup_mark("settings loaded");
     let renderer_mode = store.s.renderer;
     let mut ctrl = AppController::new(store, silent);
+    app_info::startup_mark("controller built");
 
     let code = qt::run_qt_app(&mut ctrl, renderer_mode);
     // where the song was, for a restart in the middle of it

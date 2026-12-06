@@ -52,7 +52,7 @@ ColumnLayout {
                     color: tileHover.hovered ? (Backend.theme.hover || "#222228") : "transparent"
                     readonly property bool on: s[modelData.key] !== false
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
 
                     RowLayout {
                         anchors.fill: parent

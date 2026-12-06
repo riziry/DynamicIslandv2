@@ -76,7 +76,7 @@ pub struct AppController {
     store: Store,
     sink: EventSink,
     rx: Receiver<AppEvent>,
-    /// started by Windows (no "Dynamic Island is on" note)
+    /// started by Windows (no "<name> is on" note)
     silent_start: bool,
 
     svc: Services,
