@@ -21,6 +21,19 @@ pub fn font_family(s: &AppSettings) -> String {
     }
 }
 
+/// How much wider text runs in the picked font than in Inter, which the size estimates assume
+/// (the closed pill's clock, a note's card, the lyrics line, the song on the pill). JetBrains Mono
+/// gives every character 0.6 em (~9% wider than Inter on average); a custom font is unknown, so it
+/// gets room to spare. QML still elides what doesn't fit, but a pill sized for its text shouldn't
+/// have to.
+pub fn text_width_factor(s: &AppSettings) -> f64 {
+    match s.font {
+        3 => 1.1,
+        2 if !s.font_custom.trim().is_empty() => 1.12,
+        _ => 1.0,
+    }
+}
+
 fn card(key: &str, label: &str, p: &Palette) -> Value {
     json!({
         "key": key,
@@ -53,6 +66,9 @@ pub fn slice(s: &AppSettings, wall_seed: Color) -> Value {
     );
     cards.push(card("custom", "Custom", &cust_p));
     let rainbow_hex: Vec<String> = RAINBOW.iter().map(|c| c.to_qml()).collect();
+    let (anim_scale, moments) = crate::motion::slice(s);
+    let page_transition = moments["pages"]["style"].as_str().unwrap_or("slide").to_string();
+    let content_on = moments["content"]["on"].as_bool().unwrap_or(true);
 
     json!({
         "paletteKey": s.palette,
@@ -93,18 +109,21 @@ pub fn slice(s: &AppSettings, wall_seed: Color) -> Value {
         "fontFamily": font_family(s),
         "monoFontFamily": "JetBrainsMono Nerd Font",
         "iconFontFamily": "Segoe Fluent Icons",
-        "animScale": s.anim_scale(),
+        // the speed setting times the `global` moment's pace (0 = no animation)
+        "animScale": anim_scale,
         "springy": s.springy,
         // the motion tokens QML's Motion singleton reads (before the speed setting)
         "motion": {
+            // each animation moment, resolved (crate::motion): Motion.enabled / dur / curve / style
+            "moments": moments,
             "instantMs": (s.motion_fast_ms / 2).max(20),
             "fastMs": s.motion_fast_ms,
             "normalMs": s.motion_normal_ms,
             "slowMs": s.motion_slow_ms,
             "emphasisMs": s.motion_emphasis_ms,
-            "pageTransition": if s.page_transition == 1 { "fade" } else { "slide" },
+            "pageTransition": page_transition,
         },
-        "contentMotion": s.content_motion,
+        "contentMotion": content_on,
         "shadows": s.shadows,
         "extraMotion": s.extra_motion,
         "ambientMedia": s.ambient_media,

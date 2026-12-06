@@ -47,7 +47,7 @@ Item {
     Behavior on opacity {
         NumberAnimation {
             duration: expandedStage.active ? Motion.ms(220) : Motion.ms(115)
-            easing.type: Easing.OutCubic
+            easing.type: Motion.enter
         }
     }
 
@@ -159,7 +159,7 @@ Item {
                 // bare chevron: the rectangle only keeps the hit area, no button chrome
                 color: "transparent"
 
-                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.enter } }
                 Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                 FluentIcon {
@@ -203,7 +203,7 @@ Item {
                 // bare chevron: the rectangle only keeps the hit area, no button chrome
                 color: "transparent"
 
-                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.enter } }
                 Behavior on scale { NumberAnimation { duration: Motion.fast; easing.type: Motion.pop } }
 
                 FluentIcon {

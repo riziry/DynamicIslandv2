@@ -11,7 +11,7 @@ ColumnLayout {
     readonly property bool fsTab: s.FullscreenNotch !== false
     readonly property bool clockOn: s.IdleClock !== false
     readonly property bool dateOn: s.IdleDate !== false
-    visible: win.showSec("visibility", "visibility show hide hidden auto-hide autohide smart always tab idle nothing fullscreen video game quiet clock time 24 hour 24h seconds date bubble beside music timer")
+    visible: win.showSec("visibility", "visibility show hide hidden auto-hide autohide smart always tab idle nothing fullscreen video game quiet clock time 24 hour 24h seconds date bubble bubbles beside music timer countdown")
     Layout.fillWidth: true
     spacing: 14
 
@@ -110,13 +110,31 @@ ColumnLayout {
                 onToggled: function(v) { win.setField("IdleDate", v) }
             }
         }
+    }
+
+    // The round bubbles that split off the pill while music or a timer has it. (How they move is
+    // Mouse & animation → What moves → Bubbles.)
+    SettingCard {
+        header: "BUBBLES BESIDE THE PILL"
         SettingRow {
             available: clockOn || dateOn
-            title: "Keep the time beside music and timers"
-            desc: "While music or a timer has the island, the time moves into a small round bubble beside it. Point at it for the date; click it for Home."
+            title: "Clock bubble"
+            desc: s.ClockBubble !== false
+                ? "While music or a timer has the island, the time sits in a small round bubble on its right. Point at it for the date; click it for Home."
+                : "Off: while music or a timer has the island, the time isn't shown."
             ToggleSwitch {
                 checked: s.ClockBubble !== false
                 onToggled: function(v) { win.setField("ClockBubble", v) }
+            }
+        }
+        SettingRow {
+            title: "Timer bubble"
+            desc: s.TimerBubble !== false
+                ? "A timer running while music plays sits in a bubble on the left; the music keeps the island."
+                : "Off: a running timer takes the island from the music (the song is still on the Media page)."
+            ToggleSwitch {
+                checked: s.TimerBubble !== false
+                onToggled: function(v) { win.setField("TimerBubble", v) }
             }
         }
     }

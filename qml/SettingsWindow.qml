@@ -33,7 +33,7 @@ Window {
         from: 0.0
         to: 1.0
         duration: Motion.normal
-        easing.type: Easing.OutQuint
+        easing.type: Motion.settle
     }
 
     width: Math.min(900, Screen.desktopAvailableWidth - 40)

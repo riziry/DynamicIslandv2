@@ -67,7 +67,7 @@ RowLayout {
                     }
                     SequentialAnimation {
                         id: sdPop
-                        NumberAnimation { target: sdCell; property: "popS"; to: 1.24; duration: Motion.ms(90); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: sdCell; property: "popS"; to: 1.24; duration: Motion.ms(90); easing.type: Motion.enter }
                         NumberAnimation { target: sdCell; property: "popS"; to: 1.0; duration: Motion.ms(300); easing.type: Motion.pop }
                     }
                     SequentialAnimation {
@@ -82,7 +82,7 @@ RowLayout {
                         id: sdGlow
                         property int delay: 0
                         PauseAnimation { duration: Motion.ms(sdGlow.delay) }
-                        NumberAnimation { target: sdCell; property: "glow"; from: 1.0; to: 0.0; duration: Motion.ms(560); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: sdCell; property: "glow"; from: 1.0; to: 0.0; duration: Motion.ms(560); easing.type: Motion.enter }
                     }
 
                     color: {

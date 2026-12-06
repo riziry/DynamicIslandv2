@@ -24,10 +24,10 @@ Item {
     property real outlineWidth: Backend.theme.outlineWidth !== undefined ? Backend.theme.outlineWidth : 1.0
     property int outlineMode: Backend.theme.outlineMode !== undefined ? Backend.theme.outlineMode : 1
 
-    Behavior on fillStart { ColorAnimation { duration: Motion.ms(420); easing.type: Easing.InOutCubic } }
-    Behavior on fillEnd { ColorAnimation { duration: Motion.ms(500); easing.type: Easing.InOutCubic } }
-    Behavior on outlineStart { ColorAnimation { duration: Motion.ms(420); easing.type: Easing.InOutCubic } }
-    Behavior on outlineEnd { ColorAnimation { duration: Motion.ms(500); easing.type: Easing.InOutCubic } }
+    Behavior on fillStart { ColorAnimation { duration: Motion.ms(420); easing.type: Motion.move } }
+    Behavior on fillEnd { ColorAnimation { duration: Motion.ms(500); easing.type: Motion.move } }
+    Behavior on outlineStart { ColorAnimation { duration: Motion.ms(420); easing.type: Motion.move } }
+    Behavior on outlineEnd { ColorAnimation { duration: Motion.ms(500); easing.type: Motion.move } }
 
     width: bodyW + earS * 2
     height: bodyH
@@ -63,8 +63,9 @@ Item {
     property real shineProgress: -0.4
     property bool shineActive: false
 
+    // the light running along the border as the island opens (the `shine` moment)
     function triggerShine() {
-        if ((Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0) <= 0.01) return
+        if (!Motion.enabled("shine")) return
         shineAnim.restart()
     }
 
@@ -76,8 +77,8 @@ Item {
             property: "shineProgress"
             from: -0.35
             to: 1.35
-            duration: Motion.ms(760, 240)
-            easing.type: Easing.InOutCubic
+            duration: Motion.dur("shine", 760, 240)
+            easing: Motion.curve("shine", Easing.InOutCubic)
         }
         ScriptAction { script: root.shineActive = false }
     }

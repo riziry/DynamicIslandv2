@@ -51,6 +51,10 @@ pub struct AppSettings {
     /// How the open island goes from page to page: 0 slide · 1 fade.
     #[serde(rename = "PageTransition")]
     pub page_transition: i32,
+    /// Animation moments switched or tuned on their own (Settings → Mouse & animation, or the
+    /// config file's `animations`): name → `on|off, pace, curve, style` (see `crate::motion`).
+    #[serde(rename = "Animations", deserialize_with = "null_default")]
+    pub animations: std::collections::BTreeMap<String, String>,
     #[serde(rename = "ExtraMotion")]
     pub extra_motion: bool,
     #[serde(rename = "Shadows")]
@@ -105,6 +109,14 @@ pub struct AppSettings {
     /// While music has the closed pill, keep the clock / date in a bubble beside it
     #[serde(rename = "ClockBubble")]
     pub clock_bubble: bool,
+    /// While music has the closed pill, a running timer sits in a bubble on its left (off: the
+    /// timer takes the pill)
+    #[serde(rename = "TimerBubble")]
+    pub timer_bubble: bool,
+    /// The music pill shows the song and artist between the artwork and the bars (when no lyric
+    /// line is there)
+    #[serde(rename = "PillTrackInfo")]
+    pub pill_track_info: bool,
 
     #[serde(rename = "HoverExpand")]
     pub hover_expand: bool,
@@ -365,6 +377,10 @@ pub struct AppSettings {
     /// Shortcuts for those commands (name → keys), from the config file's `hotkeys` section.
     #[serde(skip)]
     pub command_hotkeys: std::collections::BTreeMap<String, String>,
+    /// Your own easing curves (name → cubic Bézier x1, y1, x2, y2), from the config file's
+    /// `curves` section, for `animations` lines to use. Only the config file sets them.
+    #[serde(skip)]
+    pub curves: std::collections::BTreeMap<String, [f64; 4]>,
 }
 
 impl Default for AppSettings {
@@ -384,6 +400,7 @@ impl Default for AppSettings {
             motion_slow_ms: 340,
             motion_emphasis_ms: 520,
             page_transition: 0,
+            animations: Default::default(),
             extra_motion: false,
             shadows: true,
             renderer: 0,
@@ -408,6 +425,8 @@ impl Default for AppSettings {
             clock_seconds: false,
             idle_date: true,
             clock_bubble: true,
+            timer_bubble: true,
+            pill_track_info: true,
             hover_expand: true,
             pause_on_hover: true,
             scroll_volume: true,
@@ -516,6 +535,7 @@ impl Default for AppSettings {
             color_overrides: HashMap::new(),
             commands: Default::default(),
             command_hotkeys: Default::default(),
+            curves: Default::default(),
         }
     }
 }
@@ -551,6 +571,7 @@ impl AppSettings {
         self.motion_slow_ms = self.motion_slow_ms.clamp(60, 2000);
         self.motion_emphasis_ms = self.motion_emphasis_ms.clamp(80, 3000);
         self.page_transition = self.page_transition.clamp(0, 1);
+        crate::motion::normalize(&mut self.animations);
         self.focus_mins = self.focus_mins.clamp(1, 180);
         self.break_mins = self.break_mins.clamp(1, 60);
         self.long_break_mins = self.long_break_mins.clamp(0, 90);
@@ -682,6 +703,7 @@ impl AppSettings {
             updated.color_overrides = std::mem::take(&mut self.color_overrides);
             updated.commands = std::mem::take(&mut self.commands);
             updated.command_hotkeys = std::mem::take(&mut self.command_hotkeys);
+            updated.curves = std::mem::take(&mut self.curves);
             updated.normalize();
             *self = updated;
             true

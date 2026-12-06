@@ -137,7 +137,7 @@ Item {
                     height: parent.height
                     radius: parent.radius
                     color: Backend.theme.green || "#30d158"
-                    Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
+                    Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Motion.enter } }
                 }
             }
         }
@@ -227,7 +227,7 @@ Item {
                 visible: opacity > 0.01
                 opacity: todoPage.items.length === 0 ? 1.0 : 0.0
                 scale: todoPage.items.length === 0 ? 1.0 : 0.94
-                Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
                 Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
 
                 Rectangle {
@@ -275,20 +275,20 @@ Item {
                 add: Transition {
                     enabled: todoPage.animateList && beats.animScale > 0.01
                     ParallelAnimation {
-                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.normal; easing.type: Easing.OutCubic }
+                        NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.normal; easing.type: Motion.enter }
                         NumberAnimation { property: "scale"; from: 0.94; to: 1; duration: Motion.slow; easing.type: Motion.pop }
                     }
                 }
                 remove: Transition {
                     enabled: todoPage.animateList && beats.animScale > 0.01
                     ParallelAnimation {
-                        NumberAnimation { property: "opacity"; to: 0; duration: Motion.normal; easing.type: Easing.InCubic }
-                        NumberAnimation { property: "x"; to: 28; duration: Motion.normal; easing.type: Easing.InCubic }
+                        NumberAnimation { property: "opacity"; to: 0; duration: Motion.normal; easing.type: Motion.exit }
+                        NumberAnimation { property: "x"; to: 28; duration: Motion.normal; easing.type: Motion.exit }
                     }
                 }
                 displaced: Transition {
                     enabled: todoPage.animateList && beats.animScale > 0.01
-                    NumberAnimation { properties: "x,y"; duration: Motion.normal; easing.type: Easing.OutQuint }
+                    NumberAnimation { properties: "x,y"; duration: Motion.normal; easing.type: Motion.settle }
                     NumberAnimation { property: "opacity"; to: 1; duration: Motion.fast }
                     NumberAnimation { property: "scale"; to: 1; duration: Motion.fast }
                 }
@@ -336,7 +336,7 @@ Item {
 
                             SequentialAnimation {
                                 id: checkPop
-                                NumberAnimation { target: checkCircle; property: "scale"; to: 1.28; duration: Motion.fast; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: checkCircle; property: "scale"; to: 1.28; duration: Motion.fast; easing.type: Motion.enter }
                                 NumberAnimation { target: checkCircle; property: "scale"; to: 1.0; duration: Motion.slow; easing.type: Motion.pop }
                             }
 
@@ -403,7 +403,7 @@ Item {
                                 radius: 0.75
                                 width: rowRect.isDone ? Math.min(taskTxt.paintedWidth, taskTxt.width) : 0
                                 color: Backend.theme.text3 || "#66f5f5f7"
-                                Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
+                                Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Motion.enter } }
                             }
 
                             TextInput {

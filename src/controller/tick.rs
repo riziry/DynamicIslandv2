@@ -300,7 +300,7 @@ impl AppController {
         let pill_bars = !self.shell.is_open()
             && !self.toasts.is_showing()
             && !self.in_tab()
-            && self.media.on_pill(now);
+            && self.music_has_pill(now);
         let page_bars = self.shell.expanded && self.shell.overlay.is_empty() && self.shell.page == "media";
         let wanted = mode != 2 && self.media.playing() && (pill_bars || page_bars);
         viz.set_wanted(wanted, if mode == 0 { 33 } else { 70 });

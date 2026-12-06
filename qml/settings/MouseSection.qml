@@ -4,12 +4,32 @@ import "../components"
 
 // Settings → Mouse & animation. `win` is the Settings window (its settings slice `s`, `setField`, …).
 ColumnLayout {
+    id: sec
     required property var win
     readonly property string sectionKey: "mouse"
     readonly property var s: win.s
     readonly property bool hoverOn: s.HoverExpand !== false
     readonly property int speed: s.AnimMode !== undefined ? s.AnimMode : 2
-    visible: win.showSec("mouse", "mouse pointer cursor hover point open delay pause scroll wheel volume touchpad swipe reverse direction loop pages animation motion speed fast slow off springy bounce transition page slide fade length duration config try sample")
+    // each animation moment as it plays now (src/motion.rs resolves the file's lines and parents)
+    readonly property var moments: (Backend.theme.motion && Backend.theme.motion.moments) || ({})
+    visible: win.showSec("mouse", "mouse pointer cursor hover point open delay pause scroll wheel volume touchpad swipe reverse direction loop pages animation animations motion speed fast slow off springy bounce transition page slide fade length duration config try sample moments what moves nudge bump blip blink bounce notification note arrive ping flash tab fullscreen shine shake lift bubbles rolling digits cascade confetti extras curve bezier hyprland pace")
+
+    // One animation moment's switch. Off keeps its pace, curve and style in the config file.
+    component MomentRow: SettingRow {
+        id: mr
+        required property string moment
+        required property var moments
+        required property bool animOn
+        property string descOn: ""
+        property string descOff: ""
+        readonly property bool isOn: (moments[moment] || ({})).on !== false
+        available: animOn
+        desc: isOn || descOff.length === 0 ? descOn : descOff
+        ToggleSwitch {
+            checked: mr.isOn
+            onToggled: function(v) { Backend.dispatch("settings:setMoment", { name: mr.moment, on: v }) }
+        }
+    }
     Layout.fillWidth: true
     spacing: 14
 
@@ -141,6 +161,88 @@ ColumnLayout {
                 glyph: "play"
                 text: "Play a sample"
                 onClicked: Backend.dispatch("settings:sampleEvent")
+            }
+        }
+    }
+
+    // Each moment on its own, like Hyprland's animations: the switches here, the pace, curve and
+    // style of each in the config file's `animations` section.
+    SettingCard {
+        header: "WHEN A NOTE ARRIVES"
+        MomentRow {
+            moment: "bump"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Nudge the island"
+            descOn: "The island bounces a little as a notification or event comes in."
+            descOff: "Off: the island changes without a bounce."
+        }
+        MomentRow {
+            moment: "notifications"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Slide the note in"
+            descOn: "The note's icon and text glide into place."
+            descOff: "Off: the note's content is simply there."
+        }
+        MomentRow {
+            moment: "ping"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Stretch the tab over fullscreen apps"
+            descOn: "Over a game or video, the tab stretches in the note's color."
+            descOff: "Off: over a game or video, the tab only lights up in the note's color."
+        }
+    }
+
+    SettingCard {
+        header: "WHAT ELSE MOVES"
+        MomentRow {
+            moment: "shine"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Shine as it opens"
+            descOn: "Light runs along the border when the island opens."
+        }
+        MomentRow {
+            moment: "hover"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Lift under the pointer"
+            descOn: "The closed island grows a little as you point at it and dips as you click."
+        }
+        MomentRow {
+            moment: "bubbles"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Bubbles split off"
+            descOn: "The clock and timer bubbles pull away from the pill like a drop of liquid. (To hide the bubbles themselves: Visibility & clock.)"
+            descOff: "Off: the bubbles appear beside the pill at once. (To hide them: Visibility & clock.)"
+        }
+        MomentRow {
+            moment: "text"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Rolling digits"
+            descOn: "Clocks, timers and lyrics roll as they change."
+        }
+        MomentRow {
+            moment: "cascade"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Pages build up"
+            descOn: "A page's parts come in one after another as it opens."
+        }
+        MomentRow {
+            moment: "shake"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Shake when a timer ends"
+            descOn: "The island shakes when a countdown runs out."
+        }
+        MomentRow {
+            moment: "effects"; moments: sec.moments; animOn: sec.speed !== 0
+            title: "Little extras"
+            descOn: "Confetti, the shine on the charging battery, the outline while you drag a file over."
+        }
+        SettingRow {
+            available: sec.speed !== 0
+            title: "Pace, curves and more"
+            desc: "Every moment can have its own pace, curve (your own Bézier too) and style, like Hyprland: the animations section of the config file."
+            RowLayout {
+                spacing: 8
+                PillButton {
+                    glyph: "refresh"
+                    text: "Reset"
+                    onClicked: Backend.dispatch("settings:resetMoments")
+                }
+                PillButton {
+                    glyph: "file"
+                    text: "Edit…"
+                    onClicked: Backend.dispatch("settings:openConfig")
+                }
             }
         }
     }

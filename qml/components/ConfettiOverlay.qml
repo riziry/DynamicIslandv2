@@ -7,10 +7,16 @@ Item {
 
     ListModel { id: confettiModel }
 
+    // The `confetti` moment: off = none; its pace stretches the fall (with the speed setting,
+    // which it used to ignore) and its strength is how much is thrown.
     function burst() {
         confettiModel.clear()
+        if (!Motion.enabled("confetti"))
+            return
+        var pace = Math.max(0.3, Motion.pace("confetti"))
+        var count = Math.round(56 * Math.max(0, Math.min(3, Motion.strength("confetti"))))
         var cols = Backend.theme.rainbow || ["#ff5f6d", "#ffa74f", "#ffe066", "#7ae582", "#5ac8fa", "#a78bfa", "#f472b6"]
-        for (var i = 0; i < 56; ++i) {
+        for (var i = 0; i < count; ++i) {
             confettiModel.append({
                 "sx": originX + (Math.random() - 0.5) * 60,
                 "sy": originY,
@@ -18,8 +24,8 @@ Item {
                 "peakY": -(40 + Math.random() * 105),
                 "endY": 180 + Math.random() * 190,
                 "rot": (Math.random() - 0.5) * 1400,
-                "dur": 1500 + Math.random() * 850,
-                "delay": Math.random() * 120,
+                "dur": (1500 + Math.random() * 850) * pace,
+                "delay": Math.random() * 120 * pace,
                 "col": cols[i % cols.length],
                 "round": (i % 3 === 0),
                 "pw": 5 + Math.random() * 3,

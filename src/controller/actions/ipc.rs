@@ -151,6 +151,19 @@ impl AppController {
             "set" => {
                 if parts.len() >= 3 {
                     let val = parts[2..].join(" ");
+                    // one animation moment: its whole line (`set animations:bump off`)
+                    if let Some(name) = arg1.to_ascii_lowercase().strip_prefix("animations:") {
+                        let s = &mut self.store.s;
+                        match crate::motion::set_line(&mut s.animations, &s.curves, name, &val) {
+                            Ok(()) => {
+                                self.store.save_settings();
+                                self.push_theme();
+                                self.push_settings();
+                            }
+                            Err(e) => log_write(&format!("ipc set {}: {}", arg1, e)),
+                        }
+                        return;
+                    }
                     let (field, val) = match crate::config::settings_field(arg1, &val) {
                         Some(Ok(fv)) => fv,
                         Some(Err(e)) => {

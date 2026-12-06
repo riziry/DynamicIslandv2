@@ -122,7 +122,7 @@ Window {
     property real peekShown: peek
     Behavior on peekShown {
         enabled: !tabWin.pressed && !tabWin.opening
-        NumberAnimation { duration: Motion.ms(200); easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Motion.ms(200); easing.type: Motion.enter }
     }
 
     TodoTabFace {

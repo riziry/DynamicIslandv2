@@ -24,7 +24,7 @@ Item {
     // ======================================================================
     readonly property var fx: g.fx || ({})
     readonly property int fxSeq: fx.seq !== undefined ? fx.seq : 0
-    readonly property bool fxMotion: (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0) > 0.01
+    readonly property bool fxMotion: Motion.scale > 0.01
     property int seenFxSeq: -1
     // cell the latest reveal / explosion started from (Mines ripple origin)
     property int revealOrigin: -1
@@ -119,7 +119,7 @@ Item {
     // ---- full-board flash ----
     property color flashColor: "#ffffff"
     property real flashLevel: 0
-    NumberAnimation { id: flashAnim; target: gamesPage; property: "flashLevel"; to: 0; duration: Motion.ms(460); easing.type: Easing.OutCubic }
+    NumberAnimation { id: flashAnim; target: gamesPage; property: "flashLevel"; to: 0; duration: Motion.ms(460); easing.type: Motion.enter }
     function flash(col, strength) {
         if (!fxMotion) return
         flashColor = col
@@ -130,7 +130,7 @@ Item {
     // ---- Blocks: cleared rows flash and collapse ----
     property var flashRows: []
     property real rowFlashT: 1
-    NumberAnimation { id: rowFlashAnim; target: gamesPage; property: "rowFlashT"; from: 0; to: 1; duration: Motion.ms(480); easing.type: Easing.OutCubic }
+    NumberAnimation { id: rowFlashAnim; target: gamesPage; property: "rowFlashT"; from: 0; to: 1; duration: Motion.ms(480); easing.type: Motion.enter }
     function flashRowsNow(rows) {
         if (!fxMotion || rows.length === 0) return
         flashRows = rows
@@ -140,7 +140,7 @@ Item {
     // ---- Merge: rings burst out of every merged tile ----
     property var burstCells: []
     property real burstT: 1
-    NumberAnimation { id: burstAnim; target: gamesPage; property: "burstT"; from: 0; to: 1; duration: Motion.ms(460); easing.type: Easing.OutCubic }
+    NumberAnimation { id: burstAnim; target: gamesPage; property: "burstT"; from: 0; to: 1; duration: Motion.ms(460); easing.type: Motion.enter }
     function burstMergeCells(cells) {
         if (!fxMotion || cells.length === 0) return
         burstCells = cells
@@ -151,7 +151,7 @@ Item {
     property real statPop: 1
     SequentialAnimation {
         id: statPopAnim
-        NumberAnimation { target: gamesPage; property: "statPop"; to: 1.14; duration: Motion.ms(90); easing.type: Easing.OutCubic }
+        NumberAnimation { target: gamesPage; property: "statPop"; to: 1.14; duration: Motion.ms(90); easing.type: Motion.enter }
         NumberAnimation { target: gamesPage; property: "statPop"; to: 1.0; duration: Motion.ms(280); easing.type: Motion.pop }
     }
     function bumpStat() { if (fxMotion) statPopAnim.restart() }
@@ -254,12 +254,12 @@ Item {
                 ParallelAnimation {
                     NumberAnimation { target: pop; property: "opacity"; to: 1; duration: Motion.ms(110) }
                     NumberAnimation { target: pop; property: "scale"; to: 1; duration: Motion.ms(340); easing.type: Motion.pop; easing.overshoot: 2.4 }
-                    NumberAnimation { target: pop; property: "rise"; to: -20; duration: Motion.ms(420); easing.type: Easing.OutCubic }
+                    NumberAnimation { target: pop; property: "rise"; to: -20; duration: Motion.ms(420); easing.type: Motion.enter }
                 }
                 PauseAnimation { duration: Motion.ms(160) }
                 ParallelAnimation {
-                    NumberAnimation { target: pop; property: "rise"; to: -40; duration: Motion.ms(460); easing.type: Easing.InCubic }
-                    NumberAnimation { target: pop; property: "opacity"; to: 0; duration: Motion.ms(460); easing.type: Easing.InCubic }
+                    NumberAnimation { target: pop; property: "rise"; to: -40; duration: Motion.ms(460); easing.type: Motion.exit }
+                    NumberAnimation { target: pop; property: "opacity"; to: 0; duration: Motion.ms(460); easing.type: Motion.exit }
                 }
                 ScriptAction { script: pop.destroy() }
             }

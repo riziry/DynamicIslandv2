@@ -34,7 +34,7 @@ RowLayout {
             transform: [
                 Translate {
                     y: (!gCardMa.pressed && gCardMa.containsMouse) ? -2.5 : 0.0
-                    Behavior on y { NumberAnimation { duration: Motion.ms(150); easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: Motion.ms(150); easing.type: Motion.enter } }
                 },
                 Translate { y: page.cascade.lift(1 + index) * 1.4 }
             ]

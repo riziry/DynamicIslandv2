@@ -11,7 +11,7 @@ Item {
     readonly property bool focusMode: t.focusMode || false
     readonly property bool inSession: t.inSession || false
     readonly property bool onBreak: t.phase === "break" || t.phase === "long"
-    readonly property bool motion: (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0) > 0.01
+    readonly property bool motion: Motion.scale > 0.01
 
     readonly property color orange: Backend.theme.orange || "#ff9f0a"
     readonly property color green: Backend.theme.green || "#30d158"
@@ -147,7 +147,7 @@ Item {
 
                     Behavior on width {
                         enabled: timerPage.motion
-                        NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: Motion.slow; easing.type: Motion.enter }
                     }
 
                     Rectangle {
@@ -158,7 +158,7 @@ Item {
                         color: parent.segColor
                         Behavior on width {
                             enabled: timerPage.motion
-                            NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Motion.normal; easing.type: Motion.enter }
                         }
                     }
                 }
@@ -179,8 +179,8 @@ Item {
         opacity: timerPage.running ? 0.0 : 1.0
         scale: timerPage.running ? 0.95 : 1.0
 
-        Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
+        Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Motion.settle } }
 
         RowLayout {
             Layout.fillWidth: true
@@ -243,8 +243,8 @@ Item {
                 visible: opacity > 0.01
                 opacity: timerPage.focusMode ? 0.0 : 1.0
                 x: timerPage.focusMode ? -24 : 0
-                Behavior on opacity { enabled: timerPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
-                Behavior on x { enabled: timerPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: timerPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
+                Behavior on x { enabled: timerPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Motion.enter } }
 
                 // Chrono Dial Box with -5 / -1 / +1 / +5 Quick Steppers & Wheel Scroll
                 Rectangle {
@@ -385,8 +385,8 @@ Item {
                 visible: opacity > 0.01
                 opacity: timerPage.focusMode ? 1.0 : 0.0
                 x: timerPage.focusMode ? 0 : 24
-                Behavior on opacity { enabled: timerPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
-                Behavior on x { enabled: timerPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: timerPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
+                Behavior on x { enabled: timerPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Motion.enter } }
 
                 Rectangle {
                     Layout.fillWidth: true
@@ -474,8 +474,8 @@ Item {
         opacity: timerPage.running ? 1.0 : 0.0
         scale: timerPage.running ? 1.0 : 0.95
 
-        Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
+        Behavior on scale { NumberAnimation { duration: Motion.normal; easing.type: Motion.settle } }
 
         Item {
             Layout.preferredWidth: 142

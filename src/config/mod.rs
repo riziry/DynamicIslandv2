@@ -92,6 +92,17 @@ impl Config {
                 .iter()
                 .filter_map(|e| e.path.strip_prefix("commands:").map(|n| n.to_ascii_lowercase()))
                 .collect(),
+            // the same for curves: an animations line may use one defined further down
+            curve_names: parsed
+                .entries
+                .iter()
+                .filter_map(|e| {
+                    let name = e.path.strip_prefix("curves:")?;
+                    (crate::motion::valid_curve_name(name).is_ok()
+                        && crate::motion::parse_bezier(&e.value).is_ok())
+                    .then(|| name.to_ascii_lowercase())
+                })
+                .collect(),
             ..Default::default()
         };
         for e in &parsed.entries {
@@ -106,6 +117,7 @@ impl Config {
                 updated.color_overrides = file_only.colors;
                 updated.commands = file_only.commands;
                 updated.command_hotkeys = file_only.command_hotkeys;
+                updated.curves = file_only.curves;
                 *s = updated;
             }
             Err(e) => problems.push(format!("couldn't apply the values: {}", e)),
@@ -280,6 +292,10 @@ struct FileOnly {
     command_hotkeys: std::collections::BTreeMap<String, String>,
     /// every command the file defines (hotkeys may name one before its line)
     command_names: std::collections::HashSet<String>,
+    /// `curves { … }`: name → cubic Bézier
+    curves: std::collections::BTreeMap<String, [f64; 4]>,
+    /// every curve the file defines (animations may name one before its line)
+    curve_names: std::collections::HashSet<String>,
 }
 
 /// A command name the island already uses for something (a hotkey action, a Home tile).
@@ -323,6 +339,33 @@ fn apply_entry(
             let line = raw.trim();
             if !line.is_empty() {
                 file_only.commands.insert(name.to_ascii_lowercase(), line.to_string());
+            }
+            Ok(())
+        }
+        "curves" => {
+            crate::motion::valid_curve_name(name)?;
+            if raw.trim().is_empty() {
+                return Ok(());
+            }
+            let b = crate::motion::parse_bezier(raw)?;
+            file_only.curves.insert(name.to_ascii_lowercase(), b);
+            Ok(())
+        }
+        "animations" => {
+            let m = crate::motion::find(name).ok_or_else(|| crate::motion::unknown_moment(name))?;
+            let names = &file_only.curve_names;
+            // empty = nothing set here: the moment takes its parent's values
+            let line = if raw.trim().is_empty() {
+                None
+            } else {
+                Some(crate::motion::Spec::parse(m, raw, &|c| names.contains(c))?.to_line())
+            };
+            let map = obj.entry("Animations").or_insert_with(|| Value::Object(Map::new()));
+            if let Value::Object(map) = map {
+                match line {
+                    Some(l) => map.insert(m.name.to_string(), Value::String(l)),
+                    None => map.remove(m.name),
+                };
             }
             Ok(())
         }
@@ -487,6 +530,12 @@ fn snapshot_of(s: &AppSettings) -> HashMap<String, String> {
     for (id, _, _) in DEFAULT_HOTKEYS {
         let combo = s.hotkeys.get(*id).cloned().unwrap_or_default();
         out.insert(format!("hotkeys:{}", id.to_ascii_lowercase()), combo);
+    }
+    // every moment, "" when nothing sets it: switching one back to "nothing set" (Settings → Reset)
+    // then empties its line in the file instead of leaving the old value there
+    for m in crate::motion::MOMENTS {
+        let line = s.animations.get(m.name).cloned().unwrap_or_default();
+        out.insert(format!("animations:{}", m.name), line);
     }
     out
 }
@@ -727,6 +776,63 @@ commands {
         fs::write(&p, "island {\n  scale = 1.2\n}\n").unwrap();
         c.load(&mut s);
         assert!(s.commands.is_empty() && s.command_hotkeys.is_empty());
+    }
+
+    #[test]
+    fn animation_moments_and_curves() {
+        let text = r#"animations {
+    bump = off                    # no nudge for notes
+    pages = on, 0.8, snappy, fade # a curve defined further down
+    island = on, , bounce
+    hover = on, 1, bounce
+    nope = on
+}
+curves {
+    snappy = 0.05, 0.9, 0.1, 1.05
+    linear = 0, 0, 1, 1
+    broken = 1, 2
+}
+"#;
+        let p = temp_conf("anims", text);
+        let c = Config::new(p.clone());
+        let mut s = AppSettings::default();
+        let problems = c.load(&mut s);
+        assert_eq!(problems.len(), 4, "{:?}", problems);
+        assert!(problems[0].contains("keeps its own motion"), "{:?}", problems);
+        assert!(problems[1].contains("unknown animation `nope`"), "{:?}", problems);
+        assert!(problems[2].contains("built-in curve"), "{:?}", problems);
+        assert!(problems[3].contains("four numbers"), "{:?}", problems);
+        assert_eq!(s.animations.get("bump").map(String::as_str), Some("off"));
+        assert_eq!(s.animations.get("pages").map(String::as_str), Some("on, 0.8, snappy, fade"));
+        assert_eq!(s.animations.get("island").map(String::as_str), Some("on, , bounce"));
+        assert!(!s.animations.contains_key("hover"));
+        assert_eq!(s.curves.get("snappy"), Some(&[0.05, 0.9, 0.1, 1.05]));
+        assert_eq!(s.curves.len(), 1);
+
+        // the Settings window switches bump back on: its line changes in place
+        crate::motion::set_on(&mut s.animations, "bump", true);
+        crate::motion::set_on(&mut s.animations, "shine", false);
+        c.sync(&s);
+        let written = fs::read_to_string(&p).unwrap();
+        assert!(written.contains("    bump = on                    # no nudge for notes"), "{}", written);
+        assert!(written.contains("    shine = off\n}"), "{}", written);
+
+        // Reset: every line it set is emptied, so the next load leaves them to their parents
+        s.animations.clear();
+        c.sync(&s);
+        let mut s2 = AppSettings::default();
+        let problems = c.load(&mut s2);
+        assert_eq!(problems.len(), 4, "{:?}", problems);
+        assert!(!s2.animations.contains_key("bump") && !s2.animations.contains_key("pages"), "{:?}", s2.animations);
+
+        // the first file written from these settings reads back the same, curves included
+        s.animations.insert("pages".into(), "on, 0.8, snappy, fade".into());
+        let p2 = temp_conf("anims-template", &template::render(&s));
+        let mut s3 = AppSettings::default();
+        let problems = Config::new(p2).load(&mut s3);
+        assert!(problems.is_empty(), "{:?}", problems);
+        assert_eq!(s3.animations, s.animations);
+        assert_eq!(s3.curves, s.curves);
     }
 
     #[test]

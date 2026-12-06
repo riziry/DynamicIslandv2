@@ -19,7 +19,7 @@ Window {
     property var morph: null
     readonly property var s: Backend.settings || ({})
 
-    readonly property real animScale: Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0
+    readonly property real animScale: Motion.scale
     readonly property bool motionOn: animScale > 0.01
 
     property bool placed: false
@@ -48,9 +48,9 @@ Window {
     property int armedEdge: -1
     property int hintSide: 1
     property real squeeze: armedEdge >= 0 ? 0.97 : 1.0
-    Behavior on squeeze { NumberAnimation { duration: Motion.ms(170); easing.type: Easing.OutCubic } }
+    Behavior on squeeze { NumberAnimation { duration: Motion.ms(170); easing.type: Motion.enter } }
     property real hintShown: armedEdge >= 0 ? 1.0 : 0.0
-    Behavior on hintShown { NumberAnimation { duration: Motion.ms(170); easing.type: Easing.OutCubic } }
+    Behavior on hintShown { NumberAnimation { duration: Motion.ms(170); easing.type: Motion.enter } }
 
     width: 320
     height: 400
@@ -382,14 +382,14 @@ Window {
     // Fallbacks when there is no morph to ride: a quick settle in place
     ParallelAnimation {
         id: fadeIn
-        NumberAnimation { target: todoWin; property: "cardScale"; from: 0.96; to: 1.0; duration: todoWin.dur(260); easing.type: Easing.OutCubic }
-        NumberAnimation { target: todoWin; property: "cardOpacity"; from: 0.0; to: 1.0; duration: todoWin.dur(200); easing.type: Easing.OutCubic }
+        NumberAnimation { target: todoWin; property: "cardScale"; from: 0.96; to: 1.0; duration: todoWin.dur(260); easing.type: Motion.enter }
+        NumberAnimation { target: todoWin; property: "cardOpacity"; from: 0.0; to: 1.0; duration: todoWin.dur(200); easing.type: Motion.enter }
     }
     SequentialAnimation {
         id: fadeOut
         ParallelAnimation {
-            NumberAnimation { target: todoWin; property: "cardScale"; to: 0.94; duration: todoWin.dur(170); easing.type: Easing.InCubic }
-            NumberAnimation { target: todoWin; property: "cardOpacity"; to: 0.0; duration: todoWin.dur(170); easing.type: Easing.InCubic }
+            NumberAnimation { target: todoWin; property: "cardScale"; to: 0.94; duration: todoWin.dur(170); easing.type: Motion.exit }
+            NumberAnimation { target: todoWin; property: "cardOpacity"; to: 0.0; duration: todoWin.dur(170); easing.type: Motion.exit }
         }
         ScriptAction {
             script: {
@@ -403,7 +403,7 @@ Window {
     // or out of its tab if it is tucked away
     SequentialAnimation {
         id: nudge
-        NumberAnimation { target: todoWin; property: "cardScale"; to: 1.035; duration: Motion.ms(110); easing.type: Easing.OutCubic }
+        NumberAnimation { target: todoWin; property: "cardScale"; to: 1.035; duration: Motion.ms(110); easing.type: Motion.enter }
         NumberAnimation { target: todoWin; property: "cardScale"; to: 1.0; duration: Motion.ms(280); easing.type: Motion.pop }
     }
 

@@ -3,6 +3,7 @@
 use super::parse::quote_if_needed;
 use super::schema::{KEYS, SECTIONS, THEME_COLORS};
 use super::{format_value, FILE_NAME};
+use crate::motion::{Styles, BUILTIN_CURVES, MOMENTS};
 use crate::store::{AppSettings, DEFAULT_HOTKEYS};
 use serde_json::Value;
 
@@ -73,6 +74,19 @@ pub fn render(s: &AppSettings) -> String {
                     out.push_str(&format!("    {} = {}\n", name, quote_if_needed(line)));
                 }
             }
+            "animations" => render_animations(s, &mut out),
+            "curves" => {
+                out.push_str("    # Shape one at https://cubic-bezier.com, then use its name in `animations`:
+");
+                out.push_str("    #   snappy = 0.05, 0.9, 0.1, 1.05
+");
+                out.push_str("    #   (and in animations: island = on, 1.0, snappy)
+");
+                for (name, b) in &s.curves {
+                    out.push_str(&format!("    {} = {}, {}, {}, {}
+", name, b[0], b[1], b[2], b[3]));
+                }
+            }
             "theme" => {
                 out.push_str("    # Uncomment a line to replace that color of the palette; text, cards and\n");
                 out.push_str("    # the rest follow from these.\n");
@@ -103,4 +117,48 @@ pub fn render(s: &AppSettings) -> String {
         out.push_str("}\n");
     }
     out
+}
+
+/// The `animations` section: how a line reads, then every moment (commented out unless set), each
+/// under its description, in the tree's order.
+fn render_animations(s: &AppSettings, out: &mut String) {
+    let curves: Vec<&str> = BUILTIN_CURVES.iter().map(|(n, _)| *n).collect();
+    out.push_str("    # name = on|off [, pace [, curve [, style]]]
+");
+    out.push_str("    #   pace   1.0 = as designed, 0.5 = twice as quick, 2 = twice as long
+");
+    out.push_str(&format!("    #   curve  {}
+", curves.join(" | ")));
+    out.push_str("    #          or one of your `curves` (below)
+");
+    out.push_str("    # A value left out or empty comes from the moment above (in [brackets]):
+");
+    out.push_str("    # `bump = , 0.6` changes only the pace; `island = on, 1.4` slows the island and
+");
+    out.push_str("    # everything under it. Uncomment a line to change that moment.
+");
+    for m in MOMENTS {
+        let under = m.parent.map(|p| format!(" [{}]", p)).unwrap_or_default();
+        let styles = match m.styles {
+            Styles::None => String::new(),
+            Styles::Words(w) => format!(" Style: {}.", w.join(" | ")),
+            Styles::Percent => " Style: a strength (100% = as designed).".to_string(),
+        };
+        let curve = if m.curve { "" } else { " No curve: it keeps its own motion." };
+        out.push_str(&format!("    #{} {}.{}{}
+", under, m.doc, styles, curve));
+        match s.animations.get(m.name) {
+            Some(line) => out.push_str(&format!("    {} = {}
+", m.name, line)),
+            None => {
+                let example = match m.styles {
+                    Styles::None => "on, 1.0".to_string(),
+                    Styles::Words(w) => format!("on, 1.0, default, {}", w[0]),
+                    Styles::Percent => "on, 1.0, default, 100%".to_string(),
+                };
+                out.push_str(&format!("    # {} = {}
+", m.name, example));
+            }
+        }
+    }
 }

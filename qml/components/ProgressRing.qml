@@ -10,7 +10,7 @@ Item {
 
     property real animProgress: progress
     Behavior on animProgress {
-        NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Motion.slow; easing.type: Motion.enter }
     }
     Behavior on ringColor {
         ColorAnimation { duration: Motion.normal }

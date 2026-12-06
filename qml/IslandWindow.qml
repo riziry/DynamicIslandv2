@@ -17,8 +17,10 @@ Window {
     readonly property var pagesList: isl.pages || []
     readonly property bool cursorInIsland: Backend.cursorInside || false
 
-    readonly property real animScale: Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0
-    readonly property bool springy: (Backend.theme.springy !== false) && animScale > 0.01
+    readonly property real animScale: Motion.scale
+    // The island's own motion is the `island` moment (Settings → What moves, the config file's
+    // `animations`): bouncy or smooth springs, or a glide along a curve when one is set for it.
+    readonly property bool springy: Motion.enabled("island") && Motion.style("island") !== "smooth"
 
     width: 860
     height: 680
@@ -40,9 +42,11 @@ Window {
     readonly property real targetGap: isl.topGap !== undefined ? isl.topGap : 6
 
     readonly property bool canLift: !isExpanded && overlayMode === "" && closedMode !== "mini"
-    readonly property real targetScale: (closedTapArea.pressed && canLift)
+    // the pill lifts under the pointer and dips as it's pressed (the `hover` moment)
+    readonly property bool hoverLift: canLift && Motion.enabled("hover")
+    readonly property real targetScale: (closedTapArea.pressed && hoverLift)
         ? 0.972
-        : ((cursorInIsland && canLift) ? 1.032 : 1.0)
+        : ((cursorInIsland && hoverLift) ? 1.032 : 1.0)
 
     property real bodyW: targetW
     property real bodyH: targetH
@@ -55,8 +59,8 @@ Window {
     readonly property bool attachedTarget: isl.attached || false
     property real att: attachedTarget ? 1.0 : 0.0
     Behavior on att {
-        enabled: islandWin.animScale > 0.01
-        NumberAnimation { duration: Motion.ms(520); easing.type: Easing.InOutCubic }
+        enabled: Motion.enabled("morph")
+        NumberAnimation { duration: Motion.dur("morph", 520); easing: Motion.curve("morph", Easing.InOutCubic) }
     }
 
     property real wVel: 0
@@ -65,6 +69,24 @@ Window {
     property real earVel: 0
     property real gapVel: 0
     property real scaleVel: 0
+    // The nudge when a note arrives (the `bump` moment): a spring of its own on top of the hover
+    // lift, so it can have its own pace and strength.
+    property real bumpS: 0
+    property real bumpVel: 0
+    readonly property real bodyScale: Math.max(0.85, Math.min(1.15, interactScale + bumpS))
+
+    // Glides: with a curve set for `island` or `pages`, that part moves along the curve for a
+    // fixed time instead of on its spring. From / to / progress (1 = arrived) of each.
+    readonly property bool islandGlide: Motion.curveSet("island")
+    readonly property bool pageGlide: Motion.curveSet("pages")
+    property easingCurve islandEase: Motion.curve("island", Easing.OutCubic)
+    property easingCurve pageEase: Motion.curve("pages", Easing.OutCubic)
+    property var glideFrom: []
+    property var glideTo: []
+    property real glideT: 1
+    property real pageFrom: 0
+    property real pageTo: 0
+    property real pageT: 1
 
     // Page Carousel Spring State
     property real pgVal: 0
@@ -107,10 +129,11 @@ Window {
         // Snap (don't slide) while the pages stage isn't on screen yet: when the island opens straight
         // onto a page (hotkey, file drop), the page change and the expand arrive together, and sliding
         // would briefly show the previously open page first.
-        if (!animate || animScale <= 0.01 || lastSyncedPage === "" || expandedStage.opacity < 0.05) {
+        if (!animate || !Motion.enabled("pages") || lastSyncedPage === "" || expandedStage.opacity < 0.05) {
             pgVal = wantIdx
             pgTarget = wantIdx
             pgVel = 0
+            pageT = 1
             jumpFromKey = ""
             jumpToKey = ""
             lastSyncedPage = currentPage
@@ -122,6 +145,7 @@ Window {
             pgVal = wantIdx
             pgTarget = wantIdx
             pgVel = 0
+            pageT = 1
             jumpFromKey = ""
             return
         }
@@ -158,16 +182,17 @@ Window {
         kickSprings()
     }
 
+    // A target moved: what animates heads there (spring or glide), what doesn't is put there.
     function kickSprings() {
-        if (animScale <= 0.01) {
-            bodyW = targetW; wVel = 0
-            bodyH = targetH; hVel = 0
-            cornerR = targetR; rVel = 0
-            earS = targetEar; earVel = 0
-            topGap = targetGap; gapVel = 0
-            interactScale = targetScale; scaleVel = 0
-            pgVal = pgTarget; pgVel = 0
-            jumpFromKey = ""
+        var islandOn = Motion.enabled("island")
+        var pagesOn = Motion.enabled("pages")
+        var hoverOn = Motion.enabled("hover")
+        if (!islandOn) snapIsland()
+        else if (islandGlide) startIslandGlide()
+        if (!pagesOn) snapPages()
+        else if (pageGlide) startPageGlide()
+        if (!hoverOn) { interactScale = targetScale; scaleVel = 0 }
+        if (!islandOn && !pagesOn && !hoverOn && bumpS === 0 && bumpVel === 0) {
             springsRunning = false
             syncInteractiveRect()
             return
@@ -175,9 +200,52 @@ Window {
         springsRunning = true
     }
 
+    function snapIsland() {
+        bodyW = targetW; wVel = 0
+        bodyH = targetH; hVel = 0
+        cornerR = targetR; rVel = 0
+        earS = targetEar; earVel = 0
+        topGap = targetGap; gapVel = 0
+        glideT = 1
+    }
+
+    function snapPages() {
+        if (!pageDragging) { pgVal = pgTarget; pgVel = 0 }
+        jumpFromKey = ""
+        pageT = 1
+    }
+
+    // Starts a glide toward the targets, unless one is already on its way there undisturbed.
+    function startIslandGlide() {
+        var to = [targetW, targetH, targetR, targetEar, targetGap]
+        var cur = [bodyW, bodyH, cornerR, earS, topGap]
+        var e = islandEase.valueForProgress(glideT)
+        var onCourse = glideTo.length === 5 && glideFrom.length === 5
+        for (var i = 0; onCourse && i < 5; ++i) {
+            if (Math.abs(to[i] - glideTo[i]) > 0.01
+                    || Math.abs(cur[i] - (glideFrom[i] + (glideTo[i] - glideFrom[i]) * e)) > 0.5)
+                onCourse = false
+        }
+        if (onCourse) return
+        glideFrom = cur
+        glideTo = to
+        glideT = 0
+        wVel = 0; hVel = 0; rVel = 0; earVel = 0; gapVel = 0
+    }
+
+    function startPageGlide() {
+        var expected = pageFrom + (pageTo - pageFrom) * pageEase.valueForProgress(pageT)
+        if (Math.abs(pgTarget - pageTo) < 1e-4 && Math.abs(pgVal - expected) < 1e-3) return
+        pageFrom = pgVal
+        pageTo = pgTarget
+        pageT = Math.abs(pgTarget - pgVal) < 1e-4 ? 1 : 0
+        pgVel = 0
+    }
+
+    // The nudge when something arrives; impulse ≈ how hard (Settings → What moves → bump).
     function bumpIsland(impulse) {
-        if (animScale <= 0.01) return
-        scaleVel += (impulse !== undefined ? impulse : 0.55)
+        if (!Motion.enabled("bump")) return
+        bumpVel += (impulse !== undefined ? impulse : 0.55) * Motion.strength("bump")
         springsRunning = true
     }
 
@@ -275,7 +343,19 @@ Window {
             var steps = Math.max(1, Math.ceil(dt / 0.004))
             var h = dt / steps
 
-            var sc = Math.max(0.3, islandWin.animScale)
+            // Each part moves at its own moment's pace (the speed setting × that moment's pace).
+            // A part whose moment is off sits at its target; one with a curve set glides (below).
+            var islandOn = Motion.enabled("island")
+            var pagesOn = Motion.enabled("pages")
+            var islandGliding = islandOn && islandWin.islandGlide
+            var pagesGliding = pagesOn && islandWin.pageGlide && !islandWin.pageDragging
+            var islandSpring = islandOn && !islandWin.islandGlide
+            var pageSpring = pagesOn && !islandWin.pageGlide && !islandWin.pageDragging
+
+            var sc = Math.max(0.3, Motion.pace("island"))
+            var sHover = Math.max(0.3, Motion.pace("hover"))
+            var sBump = Math.max(0.3, Motion.pace("bump"))
+            var sPg = Math.max(0.3, Motion.pace("pages"))
             var calm = islandWin.closedMode === "mini" && !islandWin.isExpanded && islandWin.overlayMode === ""
             var kBase = (calm ? 340.0 : 255.0) / (sc * sc)
             var zW = (islandWin.springy && !calm) ? 0.75 : 1.0
@@ -285,9 +365,10 @@ Window {
             var zR = Math.min(1.0, zW + 0.14)
             var kY = kBase
             var zY = 0.95
-            var kS = 430.0 / (sc * sc)
+            var kS = 430.0 / (sHover * sHover)
             var zS = islandWin.springy ? 0.82 : 1.0
-            var kPg = 295.0 / (sc * sc)
+            var kB = 430.0 / (sBump * sBump)
+            var kPg = 295.0 / (sPg * sPg)
             var zPg = islandWin.springy ? 0.86 : 0.96
 
             var cW = 2.0 * zW * Math.sqrt(kBase)
@@ -295,6 +376,7 @@ Window {
             var cR = 2.0 * zR * Math.sqrt(kR)
             var cY = 2.0 * zY * Math.sqrt(kY)
             var cS = 2.0 * zS * Math.sqrt(kS)
+            var cB = 2.0 * zS * Math.sqrt(kB)
             var cPg = 2.0 * zPg * Math.sqrt(kPg)
 
             var bw = islandWin.bodyW, wv = islandWin.wVel
@@ -303,31 +385,70 @@ Window {
             var be = islandWin.earS, ev = islandWin.earVel
             var bg = islandWin.topGap, gv = islandWin.gapVel
             var bs = islandWin.interactScale, sv = islandWin.scaleVel
+            var bb = islandWin.bumpS, bv = islandWin.bumpVel
             var bp = islandWin.pgVal, pv = islandWin.pgVel
 
             for (var i = 0; i < steps; ++i) {
-                wv += (-kBase * (bw - islandWin.targetW) - cW * wv) * h
-                bw += wv * h
+                if (islandSpring) {
+                    wv += (-kBase * (bw - islandWin.targetW) - cW * wv) * h
+                    bw += wv * h
 
-                hv += (-kH * (bh - islandWin.targetH) - cH * hv) * h
-                bh += hv * h
+                    hv += (-kH * (bh - islandWin.targetH) - cH * hv) * h
+                    bh += hv * h
 
-                rv += (-kR * (br - islandWin.targetR) - cR * rv) * h
-                br += rv * h
+                    rv += (-kR * (br - islandWin.targetR) - cR * rv) * h
+                    br += rv * h
 
-                ev += (-kR * (be - islandWin.targetEar) - cR * ev) * h
-                be += ev * h
+                    ev += (-kR * (be - islandWin.targetEar) - cR * ev) * h
+                    be += ev * h
 
-                gv += (-kY * (bg - islandWin.targetGap) - cY * gv) * h
-                bg += gv * h
+                    gv += (-kY * (bg - islandWin.targetGap) - cY * gv) * h
+                    bg += gv * h
+                }
 
                 sv += (-kS * (bs - islandWin.targetScale) - cS * sv) * h
                 bs += sv * h
 
-                if (!islandWin.pageDragging) {
+                bv += (-kB * bb - cB * bv) * h
+                bb += bv * h
+
+                if (pageSpring) {
                     pv += (-kPg * (bp - islandWin.pgTarget) - cPg * pv) * h
                     bp += pv * h
                 }
+            }
+
+            if (islandGliding) {
+                // (a curve set while the spring was on its way: the glide picks up from here)
+                islandWin.startIslandGlide()
+                var gMs = Math.max(1, Motion.dur("island", Motion.tokens.emphasisMs || 520))
+                islandWin.glideT = Math.min(1, islandWin.glideT + dt * 1000 / gMs)
+                var ge = islandWin.islandEase.valueForProgress(islandWin.glideT)
+                var gf = islandWin.glideFrom, gt = islandWin.glideTo
+                if (gf.length === 5 && gt.length === 5) {
+                    bw = gf[0] + (gt[0] - gf[0]) * ge
+                    bh = gf[1] + (gt[1] - gf[1]) * ge
+                    br = gf[2] + (gt[2] - gf[2]) * ge
+                    be = gf[3] + (gt[3] - gf[3]) * ge
+                    bg = gf[4] + (gt[4] - gf[4]) * ge
+                }
+                wv = 0; hv = 0; rv = 0; ev = 0; gv = 0
+            } else if (!islandOn) {
+                bw = islandWin.targetW; bh = islandWin.targetH; br = islandWin.targetR
+                be = islandWin.targetEar; bg = islandWin.targetGap
+                wv = 0; hv = 0; rv = 0; ev = 0; gv = 0
+            }
+            if (pagesGliding) {
+                islandWin.startPageGlide()
+                if (islandWin.pageT < 1) {
+                    var pMs = Math.max(1, Motion.dur("pages", Motion.tokens.emphasisMs || 520))
+                    islandWin.pageT = Math.min(1, islandWin.pageT + dt * 1000 / pMs)
+                    bp = islandWin.pageFrom + (islandWin.pageTo - islandWin.pageFrom)
+                        * islandWin.pageEase.valueForProgress(islandWin.pageT)
+                }
+                pv = 0
+            } else if (!pagesOn && !islandWin.pageDragging) {
+                bp = islandWin.pgTarget; pv = 0
             }
 
             islandWin.bodyW = Math.max(12, bw); islandWin.wVel = wv
@@ -336,18 +457,23 @@ Window {
             islandWin.earS = Math.max(0, be); islandWin.earVel = ev
             islandWin.topGap = Math.max(0, bg); islandWin.gapVel = gv
             islandWin.interactScale = Math.max(0.85, Math.min(1.15, bs)); islandWin.scaleVel = sv
+            islandWin.bumpS = Math.max(-0.15, Math.min(0.15, bb)); islandWin.bumpVel = bv
             if (!islandWin.pageDragging) {
                 islandWin.pgVal = bp
                 islandWin.pgVel = pv
             }
 
+            // (a glide along an overshooting curve can pass its target mid-way: only its end counts)
             var settled = Math.abs(bw - islandWin.targetW) < 0.12 && Math.abs(wv) < 0.6
                 && Math.abs(bh - islandWin.targetH) < 0.12 && Math.abs(hv) < 0.6
                 && Math.abs(br - islandWin.targetR) < 0.08 && Math.abs(rv) < 0.4
                 && Math.abs(be - islandWin.targetEar) < 0.05 && Math.abs(ev) < 0.3
                 && Math.abs(bg - islandWin.targetGap) < 0.08 && Math.abs(gv) < 0.4
+                && (!islandGliding || islandWin.glideT >= 1)
                 && Math.abs(bs - islandWin.targetScale) < 0.002 && Math.abs(sv) < 0.01
-                && (islandWin.pageDragging || (Math.abs(bp - islandWin.pgTarget) < 0.004 && Math.abs(pv) < 0.02))
+                && Math.abs(bb) < 0.002 && Math.abs(bv) < 0.01
+                && (islandWin.pageDragging || (Math.abs(bp - islandWin.pgTarget) < 0.004 && Math.abs(pv) < 0.02
+                    && (!pagesGliding || islandWin.pageT >= 1)))
 
             if (settled) {
                 islandWin.bodyW = islandWin.targetW; islandWin.wVel = 0
@@ -356,6 +482,8 @@ Window {
                 islandWin.earS = islandWin.targetEar; islandWin.earVel = 0
                 islandWin.topGap = islandWin.targetGap; islandWin.gapVel = 0
                 islandWin.interactScale = islandWin.targetScale; islandWin.scaleVel = 0
+                islandWin.bumpS = 0; islandWin.bumpVel = 0
+                islandWin.glideT = 1
                 if (!islandWin.pageDragging) {
                     var n = islandWin.pagesList.length
                     if (n > 0) {
@@ -366,6 +494,7 @@ Window {
                         islandWin.pgVal = islandWin.pgTarget
                     }
                     islandWin.pgVel = 0
+                    islandWin.pageT = 1
                     islandWin.jumpFromKey = ""
                     islandWin.jumpToKey = ""
                 }
@@ -388,8 +517,8 @@ Window {
 
     // Union of live animated rect and target rect so clicks during open/resize never miss!
     function syncInteractiveRect() {
-        var curW = (bodyW + earS * 2) * uiScale * interactScale
-        var curH = bodyH * uiScale * interactScale
+        var curW = (bodyW + earS * 2) * uiScale * bodyScale
+        var curH = bodyH * uiScale * bodyScale
         var tgtW = (targetW + targetEar * 2) * uiScale
         var tgtH = targetH * uiScale
 
@@ -418,9 +547,13 @@ Window {
     // pill), the timer on the left (it runs while music holds the pill). Hovering a bubble only
     // stretches it to show more; clicking opens its page.
     readonly property bool clockBubbleWanted: (isl.clockBubble || false) && !isExpanded
-        && overlayMode === "" && (closedMode === "media" || closedMode === "timer")
+        && overlayMode === "" && (closedMode === "media" || closedMode === "timer") && pillFormed
     readonly property bool timerBubbleWanted: (isl.timerBubble || false) && !isExpanded
-        && overlayMode === "" && closedMode === "media"
+        && overlayMode === "" && closedMode === "media" && pillFormed
+    // A bubble splits off only once the pill has (nearly) its shape: coming back from the fullscreen
+    // tab, splitting off a sliver still hanging from the edge looked like a block stuck on it.
+    readonly property bool pillFormed: Math.abs(att - (attachedTarget ? 1 : 0)) < 0.2
+        && bodyH > (isl.pillH || 34) * 0.8
     // which bubble the cursor is on (bridge hit-test): 0 clock, 1 timer, -1 none
     readonly property int cursorBubble: Backend.cursorBubble !== undefined ? Backend.cursorBubble : -1
 
@@ -470,7 +603,7 @@ Window {
             closedPill.triggerMiniPing(colHex)
         }
         function onShakeTriggered() {
-            shakeAnim.restart()
+            if (Motion.enabled("shake")) shakeAnim.restart()
         }
         function onActiveEventChanged() {
             if ((Backend.activeEvent.kind || "").length > 0 && !islandWin.isExpanded) {
@@ -479,15 +612,17 @@ Window {
         }
     }
 
+    // The shake when a countdown ends (the `shake` moment: its pace, curve and strength)
+    readonly property real shakeK: Motion.strength("shake")
     SequentialAnimation {
         id: shakeAnim
         loops: 2
-        NumberAnimation { target: islandWin; property: "shakeX"; to: -10; duration: Motion.ms(45) }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: 10; duration: Motion.ms(60) }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: -7; duration: Motion.ms(55) }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: 7; duration: Motion.ms(55) }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: -3; duration: Motion.ms(50) }
-        NumberAnimation { target: islandWin; property: "shakeX"; to: 0; duration: Motion.ms(45) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: -10 * islandWin.shakeK; duration: Motion.dur("shake", 45); easing: Motion.curve("shake", Easing.Linear) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: 10 * islandWin.shakeK; duration: Motion.dur("shake", 60); easing: Motion.curve("shake", Easing.Linear) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: -7 * islandWin.shakeK; duration: Motion.dur("shake", 55); easing: Motion.curve("shake", Easing.Linear) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: 7 * islandWin.shakeK; duration: Motion.dur("shake", 55); easing: Motion.curve("shake", Easing.Linear) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: -3 * islandWin.shakeK; duration: Motion.dur("shake", 50); easing: Motion.curve("shake", Easing.Linear) }
+        NumberAnimation { target: islandWin; property: "shakeX"; to: 0; duration: Motion.dur("shake", 45); easing: Motion.curve("shake", Easing.Linear) }
     }
 
     Timer {
@@ -597,8 +732,8 @@ Window {
             transform: Scale {
                 origin.x: islandContainer.width * 0.5
                 origin.y: 0
-                xScale: islandWin.uiScale * islandWin.interactScale
-                yScale: islandWin.uiScale * islandWin.interactScale
+                xScale: islandWin.uiScale * islandWin.bodyScale
+                yScale: islandWin.uiScale * islandWin.bodyScale
             }
 
             // Soft drop shadow / playing aura / party halo.
@@ -627,7 +762,7 @@ Window {
                     return "#96000000"
                 }
                 opacity: keyRoot.showShadow ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: Motion.ms(240); easing.type: Easing.OutCubic } }
+                Behavior on opacity { NumberAnimation { duration: Motion.ms(240); easing.type: Motion.enter } }
                 Behavior on color { ColorAnimation { duration: Motion.ms(400) } }
             }
 
@@ -639,14 +774,16 @@ Window {
                 id: clockBubble
                 wanted: islandWin.clockBubbleWanted
                 hovered: islandWin.cursorBubble === 0
-                animScale: islandWin.animScale
+                animScale: Motion.pace("bubbles")
                 springy: islandWin.springy
-                h: islandWin.isl.pillH || 34
+                // never taller than the pill: it shrinks with it as the pill tucks into the tab
+                h: Math.min(islandWin.isl.pillH || 34, islandWin.bodyH)
                 capR: Math.min(islandWin.bodyH * 0.5, islandWin.cornerR)
                 capCx: islandWin.earS + islandWin.bodyW - capR
                 capCy: islandWin.bodyH * 0.5
-                capsule: islandWin.cornerR >= islandWin.bodyH * 0.45
-                notch: islandWin.att > 0.5 && islandWin.earS > 0.05
+                capsuleStyle: islandWin.cornerR >= islandWin.bodyH * 0.45
+                notchStyle: islandWin.att > 0.5 && islandWin.earS > 0.05
+                tuck: islandWin.closedMode === "mini"
                 earS: islandWin.earS
                 cornerRadius: Math.max(6, islandWin.cornerR)
                 hour: islandWin.isl.bubbleHour || ""
@@ -663,14 +800,16 @@ Window {
                 id: timerBubble
                 wanted: islandWin.timerBubbleWanted
                 hovered: islandWin.cursorBubble === 1
-                animScale: islandWin.animScale
+                animScale: Motion.pace("bubbles")
                 springy: islandWin.springy
-                h: islandWin.isl.pillH || 34
+                // never taller than the pill: it shrinks with it as the pill tucks into the tab
+                h: Math.min(islandWin.isl.pillH || 34, islandWin.bodyH)
                 capR: Math.min(islandWin.bodyH * 0.5, islandWin.cornerR)
                 capCx: islandWin.earS + capR
                 capCy: islandWin.bodyH * 0.5
-                capsule: islandWin.cornerR >= islandWin.bodyH * 0.45
-                notch: islandWin.att > 0.5 && islandWin.earS > 0.05
+                capsuleStyle: islandWin.cornerR >= islandWin.bodyH * 0.45
+                notchStyle: islandWin.att > 0.5 && islandWin.earS > 0.05
+                tuck: islandWin.closedMode === "mini"
                 earS: islandWin.earS
                 cornerRadius: Math.max(6, islandWin.cornerR)
                 onClicked: Backend.dispatch("island:openPage", "timer")
@@ -849,7 +988,7 @@ Window {
                     opacity: Math.max(0, 1 - islandWin.att * 2) * outlineFade * (morphing ? 0 : 1)
                     Behavior on opacity {
                         // out at once when a change starts, back in softly once it has settled
-                        NumberAnimation { duration: topRim.morphing ? Motion.ms(60) : Motion.ms(240); easing.type: Easing.OutCubic }
+                        NumberAnimation { duration: topRim.morphing ? Motion.ms(60) : Motion.ms(240); easing.type: Motion.enter }
                     }
                     anchors.top: parent.top
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -887,8 +1026,8 @@ Window {
                     scale: active ? 1.0 : 0.92
                     // leave fast (so it never ghosts over the opening stage), arrive a touch slower
                     // arrival is short enough to cross-fade with the Home clock it takes over from
-                    Behavior on opacity { NumberAnimation { duration: closedPill.active ? Motion.ms(150) : Motion.ms(75); easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: closedPill.active ? Motion.ms(150) : Motion.ms(75); easing.type: Motion.enter } }
+                    Behavior on scale { NumberAnimation { duration: Motion.ms(180); easing.type: Motion.enter } }
                 }
 
                 // ============================================================
@@ -902,9 +1041,10 @@ Window {
                     anchors.centerIn: parent
                     visible: opacity > 0.01
                     opacity: active ? 1.0 : 0.0
-                    scale: active ? 1.0 : 0.94
-                    Behavior on opacity { NumberAnimation { duration: eventToast.active ? Motion.ms(190) : Motion.ms(85); easing.type: Easing.OutCubic } }
-                    Behavior on scale { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutQuint } }
+                    // the card itself comes in with the `notifications` moment too ("fade": no scale)
+                    scale: (active || !slideIn) ? 1.0 : 0.94
+                    Behavior on opacity { NumberAnimation { duration: eventToast.active ? Motion.dur("notifications", 190) : Motion.dur("notifications", 85); easing.type: Motion.enter } }
+                    Behavior on scale { NumberAnimation { duration: Motion.dur("notifications", 220); easing: Motion.curve("notifications", Easing.OutQuint) } }
                 }
 
                 // Closed Island Click Target
@@ -945,7 +1085,7 @@ Window {
                     visible: opacity > 0.01
                     opacity: active ? 1.0 : 0.0
                     scale: active ? Math.min(1.0, islandWin.bodyW / 568.0) : 0.95
-                    Behavior on opacity { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.ms(180); easing.type: Motion.enter } }
                 }
 
                 WallpaperOverlay {
@@ -957,7 +1097,7 @@ Window {
                     visible: opacity > 0.01
                     opacity: active ? 1.0 : 0.0
                     scale: active ? Math.min(1.0, islandWin.bodyW / 668.0) : 0.95
-                    Behavior on opacity { NumberAnimation { duration: Motion.ms(180); easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.ms(180); easing.type: Motion.enter } }
                 }
 
                 // Incoming File Drag-and-Drop Overlay Ring & DropArea

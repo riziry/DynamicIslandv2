@@ -7,6 +7,43 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ## [Unreleased]
 
+### Added
+
+- **Every animation on its own, like Hyprland.** The things the island animates that you notice (the nudge when a notification arrives, the shine as it opens, the tab stretching over fullscreen apps, page changes, rolling digits, the bubbles, confetti …) can each be switched off, and in the config file given their own pace, curve and style:
+  ```ini
+  animations {
+      bump   = off                     # no nudge when a notification arrives
+      island = on, 1.2, snappy         # glide along your own curve, a little slower
+      pages  = on, 0.8, , fade         # quicker page changes that cross-fade
+      shake  = on, 1.0, default, 50%   # a gentler shake when a timer ends
+  }
+  curves {
+      snappy = 0.05, 0.9, 0.1, 1.05    # a cubic Bézier, like Hyprland's bezier
+  }
+  ```
+  - **Settings → Mouse & animation** has switches for the ones you see most: *When a note arrives* (nudge the island, slide the note in, stretch the tab over fullscreen apps) and *What else moves* (shine, lift under the pointer, bubbles, rolling digits, pages building up, the timer's shake, little extras), with **Reset** and a button to the file for the rest.
+  - **Twenty moments in a tree** (`global` › `island` › `bump` …): a value a line leaves out comes from the moment above it, so `island = on, 1.4` slows the island and everything under it.
+  - **Curves:** eleven by name (`linear`, `ease_out`, `soft`, `overshoot`, `bounce`, `elastic` …) or your own Béziers. The island and pages normally move on springs; give them a curve and they glide along it instead.
+  - From a script: `--ipc set animations:bump off`. The full list is in [the config file guide](docs/config.md#animations).
+- **The song on the closed island.** While music has the island and no lyric line is showing, the song and its artist sit between the artwork and the bars instead of an empty middle. The pill widens a little to fit them, and cuts a long title short with "…". Settings → Media → *Song on the closed island*, or `media:pill_track_info`.
+- **Bubbles can be switched off.** Settings → Visibility & clock → *Bubbles beside the pill* has a switch for each: the clock bubble (as before) and now the timer bubble. With the timer bubble off, a running timer takes the island from the music. In the config file: `clock:bubble`, `timer:bubble`.
+
+### Changed
+
+- **One set of curves.** Over a hundred animations that picked their own easing now take it from the same few named curves as the rest, so things that arrive, leave and move together ease the same way (nothing looks different by default).
+
+### Fixed
+
+- **The clock bubble going into the tab looked broken.** When the island tucked into the small tab (Smart or Auto-hide, or a fullscreen app), the bubble stayed full size and turned into a square block hanging off the thin tab, then vanished. It now shrinks with the pill and is drawn back into it as a drop. Coming back, the pill takes its shape first, then the bubble splits off.
+- **Text cut short in wide fonts (JetBrains Mono, custom fonts):**
+  - Home's greeting line cut the date mid-word when the weather sat beside it. It now uses a shorter date (*Sun, Dec 6*) when the long one doesn't fit, or only the greeting.
+  - Choice buttons (Files / Clipboard on the Shelf, Timer / Focus, the choices in Settings) grow to fit their words instead of letting them spill out.
+  - Home's shortcut labels (*Wallpapers*) step down a size instead of touching the tile's edges.
+  - The closed island, notes and the lyric line now leave room for a wider font when they size themselves to their text.
+- **Rolling digits and page cascades ran at the wrong speed.** They applied the speed setting twice: at *Slow* a digit rolled for 0.8 s instead of 0.6 s, at *Fast* it was cut to under half. They now follow the setting like everything else.
+- Confetti ignored the speed setting and played even with animations off.
+- The shine on the charging note looped for as long as the note showed; it now runs a few times and stops (nothing on the island loops endlessly).
+
 ## [2.7.0] - 2026-12-06
 
 ### Changed

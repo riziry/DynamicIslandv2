@@ -68,7 +68,7 @@ Row {
 
                 Behavior on height {
                     enabled: eq.settling
-                    NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: Motion.slow; easing.type: Motion.enter }
                 }
             }
         }

@@ -19,7 +19,8 @@ Item {
     property bool wanted: false
     // the cursor is on it: stretch into the capsule
     property bool hovered: false
-    property real animScale: 1.0
+    // the `bubbles` moment's speed factor (Motion.pace: 0 = it doesn't animate)
+    property real animScale: Motion.pace("bubbles")
     property bool springy: true
 
     property real h: 34
@@ -29,15 +30,28 @@ Item {
     property real capCy: h * 0.5
     property real capR: h * 0.5
     // the liquid neck needs round ends; square / rounded islands just slide
-    property bool capsule: true
+    property bool capsuleStyle: true
     property real cornerRadius: h * 0.5
     property bool interactive: wanted
     // Notch style (the island hangs from the screen's top edge): the bubble is a small notch of its
     // own, hanging from the edge with the same concave shoulders (`earS`). It slides out from under
     // the island along the top edge, joined to it by a web that clings to the edge, thins in the
     // middle and snaps; there is no round neck (a floating circle beside a notch looked stuck on).
-    property bool notch: false
+    property bool notchStyle: false
     property real earS: 0
+    // The pill is tucking into the fullscreen tab: the bubble goes in quickly, before the pill is a
+    // sliver.
+    property bool tuck: false
+
+    // While it merges back, the bubble keeps the look it had when it was let go. The pill may be
+    // turning into the tab meanwhile (hanging from the edge, tiny corners); following that halfway
+    // made the drop a square block hanging off a thin bar.
+    property bool heldNotch: false
+    property bool heldCapsule: true
+    onNotchStyleChanged: if (wanted) heldNotch = notchStyle
+    onCapsuleStyleChanged: if (wanted) heldCapsule = capsuleStyle
+    readonly property bool notch: wanted ? notchStyle : heldNotch
+    readonly property bool capsule: wanted ? capsuleStyle : heldCapsule
 
     property Component face
     property Component extra
@@ -52,7 +66,7 @@ Item {
     // is too quick to see the liquid): the drop pulls away slowly while the neck stretches and thins,
     // the neck snaps (pop), then it settles into its gap. Merging glides back in.
     property real out: 0
-    function ms(v) { return Motion.ms(v) }
+    function ms(v) { return motionOn ? Math.round(v * animScale) : 0 }
     function step() {
         split.stop()
         merge.stop()
@@ -64,19 +78,30 @@ Item {
             merge.start()
         }
     }
-    onWantedChanged: step()
+    onWantedChanged: {
+        if (wanted) {
+            heldNotch = notchStyle
+            heldCapsule = capsuleStyle
+        }
+        step()
+    }
     // already wanted when the island starts: simply there
-    Component.onCompleted: out = wanted ? 1.0 : 0.0
+    Component.onCompleted: {
+        heldNotch = notchStyle
+        heldCapsule = capsuleStyle
+        out = wanted ? 1.0 : 0.0
+    }
 
     SequentialAnimation {
         id: split
-        NumberAnimation { target: lb; property: "out"; to: 0.93; duration: lb.ms(340); easing.type: Easing.InOutSine }
-        NumberAnimation { target: lb; property: "out"; to: 1.0; duration: lb.ms(220); easing.type: Easing.OutCubic }
+        NumberAnimation { target: lb; property: "out"; to: 0.93; duration: lb.ms(340); easing.type: Motion.wave }
+        NumberAnimation { target: lb; property: "out"; to: 1.0; duration: lb.ms(220); easing.type: Motion.enter }
     }
     NumberAnimation {
         id: merge
         target: lb; property: "out"; to: 0.0
-        duration: lb.ms(380); easing.type: Easing.InOutCubic
+        duration: lb.tuck ? lb.ms(230) : lb.ms(380)
+        easing.type: lb.tuck ? Motion.settle : Motion.move
     }
 
     property real peek: (hovered && wanted) ? 1.0 : 0.0
@@ -234,8 +259,8 @@ Item {
     }
     SequentialAnimation {
         id: popAnim
-        NumberAnimation { target: lb; property: "pop"; to: 1.12; duration: Motion.ms(90); easing.type: Easing.OutCubic }
-        NumberAnimation { target: lb; property: "pop"; to: 1.0; duration: Motion.ms(360); easing.type: Motion.pop; easing.overshoot: 2.4 }
+        NumberAnimation { target: lb; property: "pop"; to: 1.12; duration: lb.ms(90); easing.type: Motion.enter }
+        NumberAnimation { target: lb; property: "pop"; to: 1.0; duration: lb.ms(360); easing.type: Motion.pop; easing.overshoot: 2.4 }
     }
 
     // how much the capsule grows when hovered: the extra content plus breathing room. Measured on the

@@ -21,13 +21,13 @@ Item {
     property real privacyInset: privacy.inset || 0
     Behavior on privacyInset {
         enabled: pill.motionOn
-        NumberAnimation { duration: Motion.ms(360); easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Motion.dur("pill", 360); easing: Motion.curve("pill", Easing.OutCubic) }
     }
 
     // Centre-outward "ears in" choreography: content glides in from the pill's ends
     property real earsSpread: 1.0
-    readonly property bool motionOn: (Backend.theme.contentMotion !== false)
-        && (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0) > 0.05
+    // the pill's own content motion is the `pill` moment (under `content`)
+    readonly property bool motionOn: Motion.enabled("pill")
 
     onModeChanged: {
         if (motionOn && mode !== "mini" && visible) {
@@ -46,6 +46,10 @@ Item {
     // ears-in glide, like a change of activity.
     readonly property var lyric: Backend.island.pillLyric || ({})
     readonly property bool lyricOn: lyric.on || false
+    // Without a lyric line, the song and its artist sit between the artwork and the bars
+    // (Settings → Media → "Song on the closed island"); the Rust side widened the pill for them.
+    readonly property var track: Backend.island.pillTrack || ({})
+    readonly property bool trackOn: (track.on || false) && !lyricOn
     onLyricOnChanged: {
         if (motionOn && visible && mode === "media") {
             earsAnim.restart()
@@ -58,21 +62,35 @@ Item {
         property: "earsSpread"
         from: 0.0
         to: 1.0
-        duration: Motion.ms(440, 180)
-        easing.type: Easing.OutQuint
+        duration: Motion.dur("pill", 440, 180)
+        easing: Motion.curve("pill", Easing.OutQuint)
     }
 
+    // A note over a fullscreen app: the tab stretches in its color instead of opening (the `ping`
+    // moment). With the moment off it only lights up in that color for a moment, without moving.
     function triggerMiniPing(colHex) {
         pingColor = colHex
-        pingAnim.restart()
+        pingAnim.stop()
+        pingStill.stop()
+        if (Motion.enabled("ping")) {
+            pingAnim.restart()
+        } else {
+            pingScaleX = 1.0
+            pingStill.restart()
+        }
     }
 
     SequentialAnimation {
         id: pingAnim
-        NumberAnimation { target: pill; property: "pingScaleX"; from: 1.0; to: 1.9; duration: Motion.ms(220); easing.type: Motion.pop }
-        PauseAnimation { duration: Motion.ms(680) }
-        NumberAnimation { target: pill; property: "pingScaleX"; to: 1.0; duration: Motion.ms(500); easing.type: Easing.OutCubic }
+        NumberAnimation { target: pill; property: "pingScaleX"; from: 1.0; to: 1.0 + 0.9 * Motion.strength("ping"); duration: Motion.dur("ping", 220); easing: Motion.curve("ping", Motion.pop) }
+        PauseAnimation { duration: Motion.dur("ping", 680) }
+        NumberAnimation { target: pill; property: "pingScaleX"; to: 1.0; duration: Motion.dur("ping", 500); easing: Motion.curve("ping", Easing.OutCubic) }
         ScriptAction { script: pill.pingColor = "transparent" }
+    }
+    Timer {
+        id: pingStill
+        interval: 1400
+        onTriggered: pill.pingColor = "transparent"
     }
 
     // One privacy dot: pops in (overshoot) and shrinks away; its slot narrows with it so the other
@@ -87,7 +105,7 @@ Item {
         height: size
         Behavior on width {
             enabled: pill.motionOn
-            NumberAnimation { duration: Motion.ms(260); easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Motion.dur("pill", 260); easing: Motion.curve("pill", Easing.OutCubic) }
         }
         // a soft halo so the dot reads on light palettes and over the artwork's glow
         Rectangle {
@@ -103,7 +121,7 @@ Item {
             scale: pd.on ? 1.0 : 0.0
             Behavior on scale {
                 enabled: pill.motionOn
-                NumberAnimation { duration: Motion.ms(340); easing.type: Motion.pop; easing.overshoot: 2.2 }
+                NumberAnimation { duration: Motion.dur("pill", 340); easing.type: Motion.pop; easing.overshoot: 2.2 }
             }
         }
     }
@@ -153,7 +171,7 @@ Item {
                 return pill.miniPeek ? "#8cf5f5f7" : "#4df5f5f7"
             }
 
-            Behavior on width { NumberAnimation { duration: Motion.ms(220); easing.type: Easing.OutCubic } }
+            Behavior on width { NumberAnimation { duration: Motion.ms(220); easing.type: Motion.enter } }
 
             // privacy dots ride beside the handle (the tab has no room inside)
             Row {
@@ -206,7 +224,8 @@ Item {
     function endFly() { flyActive = false }
 
     function flyFrom(hero) {
-        if (!hero || !motionOn || (Backend.island.closedMode || "idle") !== "idle" || clockTime.length === 0) return
+        // the `fly` moment: off, the pill's clock simply comes in with the rest
+        if (!hero || !Motion.enabled("fly") || (Backend.island.closedMode || "idle") !== "idle" || clockTime.length === 0) return
         idleRow.forceLayout()
         clockRow.forceLayout()
         var h0 = hero.mapToItem(pill, 0, 0)
@@ -353,6 +372,59 @@ Item {
 
         // the line being sung, between the artwork and the bars (the Rust side sized the pill
         // for it: artwork ph + 5 from the left, bars 48 from the right)
+        // the song and the artist (no lyric line): the title in full colour, the artist dimmed after
+        // it; the artist is cut short first, then the title. A new song rolls in like a lyric line.
+        Item {
+            id: trackLine
+            visible: pill.trackOn
+            x: 7 + artBox.width + 10
+            width: Math.max(0, parent.width - x - (13 + pillBars.width + 10) - pill.privacyInset)
+            height: pill.pillH - 6
+            anchors.verticalCenter: parent.verticalCenter
+            clip: true
+            opacity: (0.2 + 0.8 * pill.earsSpread) * (1 - roll)
+
+            readonly property string title: pill.track.title || ""
+            readonly property string artist: pill.track.artist || ""
+            readonly property real gap: artist.length > 0 ? 7 : 0
+            readonly property real titleW: Math.min(titleText.implicitWidth, width)
+            readonly property real artistRoom: width - titleW - gap
+            property real roll: 0
+            onTitleChanged: if (visible && Motion.enabled("text")) rollIn.restart()
+            NumberAnimation {
+                id: rollIn
+                target: trackLine; property: "roll"; from: 1; to: 0
+                duration: Motion.dur("text", 380)
+                easing: Motion.curve("text", Easing.OutCubic)
+            }
+
+            Text {
+                id: titleText
+                width: trackLine.titleW
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.verticalCenterOffset: trackLine.roll * 8
+                text: trackLine.title
+                elide: Text.ElideRight
+                font.family: Backend.theme.fontFamily || "Segoe UI"
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                color: Backend.theme.text || "#f5f5f7"
+            }
+            Text {
+                x: trackLine.titleW + trackLine.gap
+                width: Math.max(0, trackLine.artistRoom)
+                // too little room left for a readable piece of it: leave it out
+                visible: trackLine.artistRoom >= 26
+                anchors.baseline: titleText.baseline
+                text: trackLine.artist
+                elide: Text.ElideRight
+                font.family: Backend.theme.fontFamily || "Segoe UI"
+                font.pixelSize: 11
+                font.weight: Font.Medium
+                color: Backend.theme.text2 || "#a6f5f5f7"
+            }
+        }
+
         LyricTicker {
             visible: pill.lyricOn
             // resting edges of the artwork and the bars (not anchored to them: they glide during

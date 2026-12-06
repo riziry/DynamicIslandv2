@@ -50,7 +50,7 @@ fn pill_clock(s: &AppSettings, dt: &chrono::DateTime<Local>) -> String {
 }
 
 /// A toast's size on the closed pill.
-fn toast_size(ev: &crate::features::toasts::ToastEvent, m: &PillMetrics) -> (f64, f64) {
+fn toast_size(ev: &crate::features::toasts::ToastEvent, m: &PillMetrics, k: f64) -> (f64, f64) {
     match ev.kind.as_str() {
         "osd" | "charging" => (m.peek_w, m.peek_h),
         "track" => ((m.peek_w + 46.0).min(430.0), m.peek_h + 14.0),
@@ -59,16 +59,16 @@ fn toast_size(ev: &crate::features::toasts::ToastEvent, m: &PillMetrics) -> (f64
             // Fit the card to its text instead of a fixed 410 that left a wide empty tail.
             // Chrome: 15 margin + 44 icon + 13 gap + 18 margin + slack. Per-char widths lean
             // generous (16 px DemiBold title, 12 px subtitle) so a real name never gets elided.
-            let title_w = ev.title.chars().count() as f64 * 8.8;
-            let sub_w = ev.subtitle.chars().count() as f64 * 6.6;
+            let title_w = ev.title.chars().count() as f64 * 8.8 * k;
+            let sub_w = ev.subtitle.chars().count() as f64 * 6.6 * k;
             ((title_w.max(sub_w) + 100.0).ceil().clamp(250.0, 410.0), 76.0)
         }
         "drop" => (380.0, 116.0),
         _ => {
             // Title is 14 px DemiBold, subtitle 12 px regular: measure each line at its own size.
             // Chrome: 11 margin + 34 icon + 11 gap + 18 margin + slack.
-            let title_w = ev.title.chars().count() as f64 * 7.8;
-            let sub_w = ev.subtitle.chars().count() as f64 * 6.6;
+            let title_w = ev.title.chars().count() as f64 * 7.8 * k;
+            let sub_w = ev.subtitle.chars().count() as f64 * 6.6 * k;
             let est = (title_w.max(sub_w) + 84.0).ceil().clamp(m.peek_w - 30.0, 450.0);
             (est, m.peek_h + 12.0)
         }
@@ -81,10 +81,12 @@ impl AppController {
         let s = &self.store.s;
         let t = self.tokens();
         let m = size_metrics(s);
+        // text runs wider in some fonts than the estimates below assume (Inter)
+        let fk = crate::features::theme::text_width_factor(s);
         let ph = m.ph;
         let open = self.shell.is_open();
         let mini = self.in_tab();
-        let music_on = self.media.on_pill(now);
+        let music_on = self.music_has_pill(now);
         let dt = Local::now();
         let pill_clock = pill_clock(s, &dt);
 
@@ -94,6 +96,7 @@ impl AppController {
             "event"
         } else if music_on {
             // music keeps the pill even while a timer runs: the timer moves to a bubble on the left
+            // (with the timer bubble off, music_has_pill gives the pill to the timer instead)
             "media"
         } else if self.timer.running() {
             "timer"
@@ -111,7 +114,7 @@ impl AppController {
             && (s.idle_clock || s.idle_date)
             && !open;
         // A timer running under music: its own bubble, on the pill's left
-        let timer_bubble = self.timer.running() && closed_mode == "media" && !open;
+        let timer_bubble = s.timer_bubble && self.timer.running() && closed_mode == "media" && !open;
         let (bubble_hour, bubble_minute) = if s.idle_clock {
             (
                 dt.format(if s.clock_24h { "%H" } else { "%-I" }).to_string(),
@@ -136,7 +139,22 @@ impl AppController {
         let lyric_w = {
             let scale = s.scale.clamp(0.6, 1.6);
             let max_w = (800.0 / scale - 2.0 * (ph + 16.0)).min(460.0).max(m.act_w);
-            (self.lyrics.text_width() + ph + 59.0).ceil().clamp(m.act_w, max_w)
+            (self.lyrics.text_width() * fk + ph + 59.0).ceil().clamp(m.act_w, max_w)
+        };
+        // Without a lyric line, the music pill shows the song and the artist between the artwork
+        // and the bars, widening (up to a little past its usual size) to fit them; past that,
+        // they're cut short with "…".
+        let snap = self.media.snap();
+        let track_on = closed_mode == "media" && !lyric_mode && s.pill_track_info
+            && !snap.title.trim().is_empty();
+        let track_w = if track_on {
+            use crate::lyrics::est_width;
+            let artist = snap.artist.trim();
+            let text_w = est_width(snap.title.trim(), 12.0)
+                + if artist.is_empty() { 0.0 } else { 8.0 + est_width(artist, 11.0) };
+            (text_w * fk + ph + 59.0).ceil().clamp(m.act_w, m.act_w + 100.0)
+        } else {
+            m.act_w
         };
         let (lyric_text, lyric_dur) = if lyric_mode { self.lyrics.pill_text() } else { (String::new(), 0.0) };
 
@@ -148,13 +166,13 @@ impl AppController {
                     (84.0, 8.0)
                 }
             }
-            "event" => self.toasts.active().map_or((m.idle_w, ph), |ev| toast_size(ev, &m)),
-            "media" => (if lyric_mode { lyric_w } else { m.act_w }, ph),
+            "event" => self.toasts.active().map_or((m.idle_w, ph), |ev| toast_size(ev, &m, fk)),
+            "media" => (if lyric_mode { lyric_w } else { track_w }, ph),
             "timer" => ((m.act_w * 0.78).round(), ph),
             "empty" => (60.0, 6.0),
             _ => {
                 let shelf_extra = if s.shelf_items.is_empty() { 0.0 } else { 42.0 };
-                let text_w = (pill_clock.chars().count() as f64) * 7.2 + 40.0 + shelf_extra;
+                let text_w = (pill_clock.chars().count() as f64) * 7.2 * fk + 40.0 + shelf_extra;
                 (m.idle_w.max(text_w.ceil()), ph)
             }
         };
@@ -287,6 +305,12 @@ impl AppController {
                 "bubbleWeekday": bubble_weekday,
                 "bubbleDay": bubble_day,
                 "shelfCount": s.shelf_items.len(),
+                // the song on the music pill, when no lyric line is there (Settings → Media)
+                "pillTrack": {
+                    "on": track_on,
+                    "title": if track_on { snap.title.trim() } else { "" },
+                    "artist": if track_on { snap.artist.trim() } else { "" },
+                },
                 "pillLyric": {
                     "on": lyric_mode,
                     // "" = between lines: the pill shows the title, dimmed
@@ -376,6 +400,8 @@ impl AppController {
             "clock": dt.format(if s.clock_24h { "%H:%M" } else { "%-I:%M" }).to_string(),
             "ampm": if s.clock_24h { String::new() } else { dt.format("%p").to_string() },
             "date": dt.format("%A, %B %-d").to_string(),
+            // for a header with little room (a wide font, the weather beside it)
+            "dateShort": dt.format("%a, %b %-d").to_string(),
             "nowCard": now_card,
             "tiles": tiles,
             "weather": self.weather.home_json(&s.weather_city),

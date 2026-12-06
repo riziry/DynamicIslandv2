@@ -177,7 +177,14 @@ impl AppController {
     /// Synced lyrics ride on the closed pill: on in Settings, synced lyrics for this song, and
     /// music has the pill.
     fn lyrics_on_pill(&self, now: Instant) -> bool {
-        self.lyrics.may_ride_pill(&self.store.s) && self.media.on_pill(now)
+        self.lyrics.may_ride_pill(&self.store.s) && self.music_has_pill(now)
+    }
+
+    /// Music holds the closed pill: it plays (or just paused), and no running timer takes the pill
+    /// from it. A timer running under music waits in its bubble, unless the timer bubble is off:
+    /// then the countdown has the pill.
+    fn music_has_pill(&self, now: Instant) -> bool {
+        self.media.on_pill(now) && !(self.timer.running() && !self.store.s.timer_bubble)
     }
 
     /// Writes settings.json in a moment (several changes in a row are one write).

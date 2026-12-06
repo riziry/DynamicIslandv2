@@ -97,7 +97,7 @@ impl AppController {
                 // The page of whatever has the pill, by the pill's own rule: music while it plays
                 // (a running timer then waits in its bubble, which opens the timer itself), else a
                 // running timer.
-                _ if self.media.on_pill(Instant::now()) => "media".to_string(),
+                _ if self.music_has_pill(Instant::now()) => "media".to_string(),
                 _ if self.timer.running() => "timer".to_string(),
                 _ => "home".to_string(),
             }

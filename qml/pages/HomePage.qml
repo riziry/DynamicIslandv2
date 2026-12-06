@@ -32,10 +32,22 @@ Item {
                 spacing: 1
 
                 Text {
-                    // may shorten ("…") rather than push the status stack past the island's edge
+                    id: greetLine
+                    // The greeting and the date, in the longest form that fits beside the status
+                    // stack: the full date, a short one, or the greeting alone (then "…"). A wide
+                    // font (JetBrains Mono) with the weather beside it cut the full date mid-word.
+                    readonly property string greet: homePage.home.greeting || "Good day"
+                    readonly property string full: greet + "  ·  " + (homePage.home.date || "")
+                    readonly property string brief: greet + "  ·  " + (homePage.home.dateShort || homePage.home.date || "")
+                    TextMetrics { id: fullFit; font: greetLine.font; text: greetLine.full }
+                    TextMetrics { id: briefFit; font: greetLine.font; text: greetLine.brief }
                     Layout.fillWidth: true
+                    // asks for the full line whichever form shows, so the choice can't feed back
+                    // into the room it gets
+                    Layout.preferredWidth: Math.ceil(fullFit.advanceWidth)
                     elide: Text.ElideRight
-                    text: (homePage.home.greeting || "Good day") + "  ·  " + (homePage.home.date || "")
+                    text: fullFit.advanceWidth <= width + 0.5 ? full
+                        : (briefFit.advanceWidth <= width + 0.5 ? brief : greet)
                     font.family: Backend.theme.fontFamily || "Segoe UI"
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
@@ -309,7 +321,7 @@ Item {
                             height: parent.height
                             radius: parent.radius
                             color: homePage.nowCard.barColor || (Backend.theme.accent || "#0a84ff")
-                            Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
+                            Behavior on width { NumberAnimation { duration: Motion.slow; easing.type: Motion.enter } }
                         }
                     }
                 }
@@ -368,7 +380,7 @@ Item {
                     scale: tileMa.pressed ? 0.93 : 1.0
                     transform: Translate {
                         y: (!tileMa.pressed && tileMa.containsMouse) ? -2.0 : 0.0
-                        Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Motion.enter } }
                     }
                     color: {
                         if (tileRect.tile.active) return Backend.theme.orangeSoft || "#34ff9f0a"
@@ -401,8 +413,11 @@ Item {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: tileRect.tile.label || ""
+                            // a step smaller when a wide font doesn't fit the tile ("Wallpapers")
+                            TextMetrics { id: tileFit; font.family: Backend.theme.fontFamily || "Segoe UI"; font.pixelSize: 11; font.weight: Font.DemiBold; text: tileRect.tile.label || "" }
+                            readonly property real room: Math.max(20, tileRect.width - 10)
                             font.family: Backend.theme.fontFamily || "Segoe UI"
-                            font.pixelSize: 11
+                            font.pixelSize: tileFit.advanceWidth > room ? Math.max(8, Math.floor(11 * room / tileFit.advanceWidth)) : 11
                             font.weight: Font.DemiBold
                             color: tileRect.tile.active
                                 ? (Backend.theme.text || "#f5f5f7")

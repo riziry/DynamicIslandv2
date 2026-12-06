@@ -11,7 +11,7 @@ ColumnLayout {
     readonly property bool lyricsOn: s.Lyrics || false
     readonly property real delay: s.LyricsDelay || 0
     readonly property int bars: s.Waveform !== undefined ? s.Waveform : 1
-    visible: win.showSec("media", "media music song playing bars waveform visualizer equalizer glow album art artwork cover ambient lyrics lrclib words karaoke timing delay bluetooth")
+    visible: win.showSec("media", "media music song playing bars waveform visualizer equalizer glow album art artwork cover ambient lyrics lrclib words karaoke timing delay bluetooth title artist name closed pill track bubble timer")
     Layout.fillWidth: true
     spacing: 14
 
@@ -34,6 +34,16 @@ ColumnLayout {
                 segWidth: 66
                 currentIndex: bars
                 onSelected: function(i) { win.setField("Waveform", i) }
+            }
+        }
+        SettingRow {
+            title: "Song on the closed island"
+            desc: s.PillTrackInfo !== false
+                ? "The song and its artist sit between the artwork and the bars (a lyric line takes their place while one is sung)."
+                : "Only the artwork and the bars."
+            ToggleSwitch {
+                checked: s.PillTrackInfo !== false
+                onToggled: function(v) { win.setField("PillTrackInfo", v) }
             }
         }
         SettingRow {

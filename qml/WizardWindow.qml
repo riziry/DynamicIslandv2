@@ -25,7 +25,7 @@ Window {
         from: 0.0
         to: 1.0
         duration: Motion.normal
-        easing.type: Easing.OutQuint
+        easing.type: Motion.settle
     }
 
     property bool doInstall: !(wState.runningInstalled || false)
@@ -168,8 +168,8 @@ Window {
                         SequentialAnimation on scale {
                             running: wizWin.visible && wizWin.step === 0
                             loops: Animation.Infinite
-                            NumberAnimation { from: 1.0; to: 1.04; duration: Motion.ms(1800); easing.type: Easing.InOutSine }
-                            NumberAnimation { from: 1.04; to: 1.0; duration: Motion.ms(1800); easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 1.0; to: 1.04; duration: Motion.ms(1800); easing.type: Motion.wave }
+                            NumberAnimation { from: 1.04; to: 1.0; duration: Motion.ms(1800); easing.type: Motion.wave }
                         }
 
                         RowLayout {

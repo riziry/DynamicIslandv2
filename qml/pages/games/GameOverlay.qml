@@ -14,7 +14,7 @@ Rectangle {
     property bool shown: false
     visible: opacity > 0.01
     opacity: shown ? 1.0 : 0.0
-    Behavior on opacity { NumberAnimation { duration: Motion.ms(240); easing.type: Easing.OutCubic } }
+    Behavior on opacity { NumberAnimation { duration: Motion.ms(240); easing.type: Motion.enter } }
 
     readonly property bool wanted: page.ov.active || false
     Component.onCompleted: shown = wanted

@@ -16,6 +16,8 @@ Save the file and the island picks up the change right away, with no restart. Th
 - [Splitting it into several files](#splitting-it-into-several-files)
 - [Colors](#colors)
 - [Shortcuts](#shortcuts)
+- [Your own commands](#your-own-commands)
+- [Animations](#animations)
 - [Mistakes](#mistakes)
 - [From the command line](#from-the-command-line)
 - [What isn't in the file](#what-isnt-in-the-file)
@@ -206,6 +208,44 @@ Then use it by its name:
 
 Names are letters, digits, `-` and `_`, and case doesn't matter. The island's own names (`toggle`, `launcher`, `search`, `timer` …) are taken. Commands live only in the file: delete a line and the command, its tile and its shortcut are gone on the next save.
 
+## Animations
+
+Every moment the island animates can be switched off or tuned on its own, the way Hyprland's `animations` work. Settings → Mouse & animation has a switch for the ones you notice most (the nudge when a note arrives, the shine, the tab over fullscreen apps …); the file gives each one a pace, a curve and a style too:
+
+```ini
+animations {
+    # name = on|off, pace, curve, style
+    bump   = off                      # no nudge when a notification arrives
+    island = on, 1.2, snappy          # the island glides along your own curve, a little slower
+    pages  = on, 0.8, , fade          # quicker page changes that cross-fade
+    shake  = on, 1.0, default, 50%    # a gentler shake when a timer ends
+}
+
+curves {
+    snappy = 0.05, 0.9, 0.1, 1.05
+}
+```
+
+- **on | off** — whether it moves. Off, it simply changes at once (the fullscreen tab still lights up in the note's color, it just doesn't stretch).
+- **pace** — how long it takes, times its usual length: `0.5` is twice as quick, `2` twice as long (0.1 to 5). The speed setting (`animation:speed`) still applies on top.
+- **curve** — the shape of the motion: one of the [named curves](#animations-1) or one of your own from `curves`. `default` is the moment's own. The island and pages move on springs: give them a curve and they glide along it instead. A few moments (the bump, the bubbles, the pointer lift …) keep their own motion and take no curve.
+- **style** — a word or a strength, depending on the moment: `slide | fade` for `pages` and `notifications`, `bouncy | smooth` for `island`, a percentage for `bump`, `ping`, `shake` and `confetti`.
+
+**Leave a value out to inherit it.** The moments form a tree, and what a line doesn't say comes from the moment above it:
+
+```
+global ─┬─ island ─┬─ hover, bump, shine, morph, ping, shake, bubbles
+        ├─ pages
+        ├─ content ─┬─ cascade, text, pill, fly, notifications
+        └─ effects ─┬─ confetti, charging, drop
+```
+
+So `island = on, 1.4` slows the island *and* everything under it that doesn't set its own pace, and `bump = , 0.6` changes only the bump's pace. A child's own `on` wins over its parent's, except under `global = off`, which turns everything off like `animation:speed = off`. Styles belong to one moment and aren't passed down.
+
+Your own curves are cubic Béziers from (0, 0) to (1, 1), written `x1, y1, x2, y2` like CSS's `cubic-bezier()` and Hyprland's `bezier`: shape one at [cubic-bezier.com](https://cubic-bezier.com). The x values stay between 0 and 1; y values above 1 overshoot.
+
+The Settings switches write the same lines (and keep a moment's pace, curve and style when they switch it), Settings → Mouse & animation → **Reset** empties them again, and `--ipc set animations:bump off` sets one from a script. Every moment and curve name is in the [reference](#animations-1) below.
+
 ## Mistakes
 
 A mistake never stops the rest of the file. The line is skipped, everything else applies, and:
@@ -352,19 +392,70 @@ Shape, colors and type.
 
 ### `animation`
 
-Motion.
+Motion as a whole: the speed and the lengths everything is built from.
 
 | Key | Values | Default | What it does |
 |---|---|---|---|
 | `speed` | `off` · `fast` · `normal` · `slow` · `custom` | `normal` | off \| fast \| normal \| slow \| custom |
 | `custom_pace` | number | `1.0` | speed = custom: below 1.0 is faster, above is slower |
-| `springy` | `true` · `false` | `true` | Soft overshoot when the island changes shape |
-| `content_motion` | `true` · `false` | `true` | Text rolls and beats cascade as content changes |
-| `page_transition` | `slide` · `fade` | `slide` | Going from page to page: slide (sideways) \| fade (in place) |
+| `springy` | `true` · `false` | `true` | Soft overshoot when the island changes shape and things pop in (the `island` moment's usual style: bouncy \| smooth) |
+| `content_motion` | `true` · `false` | `true` | Text rolls and beats cascade as content changes (the `content` moment in `animations`) |
+| `page_transition` | `slide` · `fade` | `slide` | Going from page to page: slide (sideways) \| fade (in place) (the `pages` moment's usual style) |
 | `fast_ms` | whole number | `140` | Length of quick changes (hover, highlights), ms at normal speed |
 | `normal_ms` | whole number | `220` | Length of most changes (a panel showing, a value moving), ms |
 | `slow_ms` | whole number | `340` | Length of bigger moves and layout changes, ms |
 | `emphasis_ms` | whole number | `520` | Length of the big moments (the island, a page arriving), ms |
+
+### `animations`
+
+Each moment the island animates, on its own, like Hyprland: name = on|off, pace, curve, style. A value left out comes from the moment above it (global > island > bump …).
+
+Nothing set at first: every moment plays as designed. Each line is `name = on|off, pace, curve, style`; see [Animations](#animations).
+
+| Moment | Under | Curve | Style | What moves |
+|---|---|---|---|---|
+| `global` | — | yes | — | Everything. Off = no animation at all (like speed = off); its pace and curve pass down to the rest |
+| `island` | `global` | yes | `bouncy` · `smooth` | The island changing shape: opening, closing, resizing for a note. Its usual curve is a spring; any other curve glides instead |
+| `hover` | `island` | — | — | The pill growing a little under the pointer and dipping as you press it |
+| `bump` | `island` | — | strength, `100%` | The nudge when a notification or event arrives (or the floating to-do lands back in the island) |
+| `shine` | `island` | yes | — | Light running along the border as the island opens |
+| `morph` | `island` | yes | — | Switching between pill and notch, and dropping to the tab over fullscreen apps |
+| `ping` | `island` | yes | strength, `100%` | Over fullscreen apps, the tab stretching in a note's color instead of opening (off: it only lights up) |
+| `shake` | `island` | yes | strength, `100%` | The shake when a countdown ends |
+| `bubbles` | `island` | — | — | The clock and timer bubbles splitting off the pill and merging back |
+| `pages` | `global` | yes | `slide` · `fade` | Going from page to page. Its usual curve is a spring; any other curve glides instead |
+| `content` | `global` | yes | — | What's inside the island (animation:content_motion is its switch) |
+| `cascade` | `content` | yes | — | A page's parts arriving one after another as it opens |
+| `text` | `content` | yes | — | Digits and words rolling as they change, and the line being sung on the pill |
+| `pill` | `content` | yes | — | The closed island's content gliding in from its ends when what it shows changes |
+| `fly` | `content` | — | — | Home's clock shrinking into the closed pill's clock as the island closes |
+| `notifications` | `content` | yes | `slide` · `fade` | A note's or event's content coming in, and its counter popping when another message stacks on it |
+| `effects` | `global` | yes | — | Little extras |
+| `confetti` | `effects` | — | strength, `100%` | Party confetti (a stronger style throws more) |
+| `charging` | `effects` | yes | — | The battery filling up on the charging note, and the shine running through it |
+| `drop` | `effects` | — | — | The marching outline and bobbing arrow while a file is dragged over the island |
+
+Curves by name:
+
+| Curve | Feel |
+|---|---|
+| `default` | the moment's own curve (or spring) |
+| `linear` | the same speed all the way |
+| `ease_in` | starts slowly |
+| `ease_out` | ends slowly |
+| `ease_in_out` | slow at both ends |
+| `soft` | a long, soft landing |
+| `sine` | gentle at both ends |
+| `expo` | a quick start and a long tail |
+| `overshoot` | goes a little past, then settles back |
+| `bounce` | bounces as it lands |
+| `elastic` | wobbles as it lands |
+
+### `curves`
+
+Your own easing curves for `animations`: name = x1, y1, x2, y2 (a cubic Bézier, like Hyprland's bezier or CSS cubic-bezier).
+
+None at first: each line is `name = x1, y1, x2, y2`. See [Animations](#animations).
 
 ### `clock`
 
@@ -376,7 +467,7 @@ The clock on the idle island.
 | `24h` | `true` · `false` | `true` | 24-hour clock |
 | `seconds` | `true` · `false` | `false` | Show seconds |
 | `date` | `true` · `false` | `true` | Show the date |
-| `bubble` | `true` · `false` | `true` | While music plays, keep the clock in a bubble beside it |
+| `bubble` | `true` · `false` | `true` | While music or a timer has the island, keep the clock in a bubble beside it |
 
 ### `media`
 
@@ -389,6 +480,7 @@ Music on the island.
 | `ambient` | `true` · `false` | `true` | Blurred artwork behind the Media page |
 | `lyrics` | `true` · `false` | `false` | Synced lyrics from LRCLIB (sends title, artist, length) |
 | `lyrics_on_pill` | `true` · `false` | `true` | Show the line being sung on the closed island |
+| `pill_track_info` | `true` · `false` | `true` | Show the song and artist on the closed island while music plays (when no lyric line is there) |
 | `lyrics_delay` | number | `0.0` | Seconds to shift every song's lyrics (+ = later), -5..5 |
 
 ### `events`
@@ -435,6 +527,7 @@ Timer page and Focus sessions.
 |---|---|---|---|
 | `presets` | text | `1, 5, 10, 15, 25, 45` | Preset minutes on the Timer page, comma-separated |
 | `sound` | `true` · `false` | `true` | Ring when a countdown ends |
+| `bubble` | `true` · `false` | `true` | While music plays, a running timer sits in a bubble beside it (false: the timer takes the island) |
 | `focus_mode` | `true` · `false` | `false` | The Timer page shows Focus sessions instead of a countdown |
 | `focus_mins` | whole number | `25` | Focus length, minutes (1..180) |
 | `break_mins` | whole number | `5` | Break length, minutes (1..60) |

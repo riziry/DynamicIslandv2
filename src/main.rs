@@ -17,6 +17,7 @@ mod launcher;
 mod lyrics;
 mod markdown;
 mod migrate;
+mod motion;
 mod physics;
 mod qt;
 mod services;

@@ -9,7 +9,7 @@ Item {
     property real carouselPos: 0
     property string hoveredLabel: ""
     property real hoveredCenterX: 0
-    readonly property bool motionOn: (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0) > 0.01
+    readonly property bool motionOn: Motion.scale > 0.01
 
     readonly property int activeIndex: {
         var list = pages
@@ -50,9 +50,9 @@ Item {
         border.color: "#28ffffff"
         z: 20
 
-        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: Motion.fast; easing.type: Motion.enter } }
         Behavior on y { NumberAnimation { duration: Motion.normal; easing.type: Motion.pop } }
-        Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutQuint } }
+        Behavior on x { NumberAnimation { duration: Motion.fast; easing.type: Motion.settle } }
 
         Text {
             id: tipTxt
@@ -131,7 +131,7 @@ Item {
                         width: isActive ? (tabRow.implicitWidth + 18) : 30
                         anchors.verticalCenter: parent.verticalCenter
 
-                        Behavior on width { enabled: dock.visible; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutQuint } }
+                        Behavior on width { enabled: dock.visible; NumberAnimation { duration: Motion.normal; easing.type: Motion.settle } }
 
                         // Subtle hover highlight on inactive tabs
                         Rectangle {
@@ -173,7 +173,7 @@ Item {
 
                         SequentialAnimation {
                             id: iconPop
-                            NumberAnimation { target: tabIcon; property: "scale"; to: 1.3; duration: Motion.fast; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: tabIcon; property: "scale"; to: 1.3; duration: Motion.fast; easing.type: Motion.enter }
                             NumberAnimation { target: tabIcon; property: "scale"; to: 1.0; duration: Motion.slow; easing.type: Motion.pop }
                         }
 

@@ -59,7 +59,7 @@ Item {
                     id: statCard
                     readonly property var d: sysPage.card(index)
                     property real shownPct: d.pct
-                    Behavior on shownPct { NumberAnimation { duration: Motion.emphasis; easing.type: Easing.OutCubic } }
+                    Behavior on shownPct { NumberAnimation { duration: Motion.emphasis; easing.type: Motion.enter } }
 
                     Layout.fillWidth: true
                     Layout.preferredHeight: 112

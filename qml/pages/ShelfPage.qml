@@ -153,7 +153,7 @@ Item {
                     border.width: 1
                     border.color: parent.isMove ? "#48ff9f0a" : "#22ffffff"
 
-                    Behavior on x { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutQuint } }
+                    Behavior on x { NumberAnimation { duration: Motion.normal; easing.type: Motion.settle } }
                     Behavior on color { ColorAnimation { duration: Motion.fast } }
                 }
 
@@ -310,8 +310,8 @@ Item {
                 visible: opacity > 0.01
                 opacity: shelfPage.clipTab ? 0.0 : 1.0
                 x: shelfPage.clipTab ? -28 : 0
-                Behavior on opacity { enabled: shelfPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
-                Behavior on x { enabled: shelfPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: shelfPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
+                Behavior on x { enabled: shelfPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Motion.enter } }
 
     
                 Rectangle {
@@ -319,7 +319,7 @@ Item {
                     anchors.bottomMargin: 4
                     visible: opacity > 0.01
                     opacity: shelfPage.items.length === 0 ? 1.0 : 0.0
-                    Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
                     radius: 16
                     color: "#0affffff"
                     border.width: 1
@@ -346,8 +346,8 @@ Item {
                                 SequentialAnimation on anchors.verticalCenterOffset {
                                     running: beats.openHere && shelfPage.items.length === 0 && beats.motionOn
                                     loops: Animation.Infinite
-                                    NumberAnimation { from: 0; to: 3; duration: Motion.emphasis; easing.type: Easing.InOutSine }
-                                    NumberAnimation { from: 3; to: 0; duration: Motion.emphasis; easing.type: Easing.InOutSine }
+                                    NumberAnimation { from: 0; to: 3; duration: Motion.emphasis; easing.type: Motion.wave }
+                                    NumberAnimation { from: 3; to: 0; duration: Motion.emphasis; easing.type: Motion.wave }
                                 }
                             }
                         }
@@ -383,20 +383,20 @@ Item {
                     add: Transition {
                         enabled: beats.animScale > 0.01
                         ParallelAnimation {
-                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.normal; easing.type: Easing.OutCubic }
+                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.normal; easing.type: Motion.enter }
                             NumberAnimation { property: "scale"; from: 0.8; to: 1; duration: Motion.slow; easing.type: Motion.pop }
                         }
                     }
                     remove: Transition {
                         enabled: beats.animScale > 0.01
                         ParallelAnimation {
-                            NumberAnimation { property: "opacity"; to: 0; duration: Motion.fast; easing.type: Easing.InCubic }
-                            NumberAnimation { property: "scale"; to: 0.75; duration: Motion.normal; easing.type: Easing.InCubic }
+                            NumberAnimation { property: "opacity"; to: 0; duration: Motion.fast; easing.type: Motion.exit }
+                            NumberAnimation { property: "scale"; to: 0.75; duration: Motion.normal; easing.type: Motion.exit }
                         }
                     }
                     displaced: Transition {
                         enabled: beats.animScale > 0.01
-                        NumberAnimation { properties: "x,y"; duration: Motion.slow; easing.type: Easing.OutQuint }
+                        NumberAnimation { properties: "x,y"; duration: Motion.slow; easing.type: Motion.settle }
                         NumberAnimation { property: "opacity"; to: 1; duration: Motion.fast }
                         NumberAnimation { property: "scale"; to: 1; duration: Motion.fast }
                     }
@@ -423,7 +423,7 @@ Item {
                         border.color: hot ? "#2affffff" : "#16ffffff"
                         transform: Translate {
                             y: card.hot ? -2.0 : 0.0
-                            Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                            Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Motion.enter } }
                         }
     
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
@@ -568,15 +568,15 @@ Item {
                 visible: opacity > 0.01
                 opacity: shelfPage.clipTab ? 1.0 : 0.0
                 x: shelfPage.clipTab ? 0 : 28
-                Behavior on opacity { enabled: shelfPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
-                Behavior on x { enabled: shelfPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic } }
+                Behavior on opacity { enabled: shelfPage.motion; NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
+                Behavior on x { enabled: shelfPage.motion; NumberAnimation { duration: Motion.slow; easing.type: Motion.enter } }
 
                 Rectangle {
                     anchors.fill: parent
                     anchors.bottomMargin: 4
                     visible: opacity > 0.01
                     opacity: shelfPage.clips.length === 0 ? 1.0 : 0.0
-                    Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                    Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
                     radius: 16
                     color: "#0affffff"
                     border.width: 1
@@ -630,24 +630,24 @@ Item {
                     add: Transition {
                         enabled: shelfPage.motion
                         ParallelAnimation {
-                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.normal; easing.type: Easing.OutCubic }
+                            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Motion.normal; easing.type: Motion.enter }
                             NumberAnimation { property: "scale"; from: 0.8; to: 1; duration: Motion.slow; easing.type: Motion.pop }
                         }
                     }
                     remove: Transition {
                         enabled: shelfPage.motion
                         ParallelAnimation {
-                            NumberAnimation { property: "opacity"; to: 0; duration: Motion.fast; easing.type: Easing.InCubic }
-                            NumberAnimation { property: "scale"; to: 0.75; duration: Motion.normal; easing.type: Easing.InCubic }
+                            NumberAnimation { property: "opacity"; to: 0; duration: Motion.fast; easing.type: Motion.exit }
+                            NumberAnimation { property: "scale"; to: 0.75; duration: Motion.normal; easing.type: Motion.exit }
                         }
                     }
                     move: Transition {
                         enabled: shelfPage.motion
-                        NumberAnimation { properties: "x,y"; duration: Motion.slow; easing.type: Easing.OutQuint }
+                        NumberAnimation { properties: "x,y"; duration: Motion.slow; easing.type: Motion.settle }
                     }
                     displaced: Transition {
                         enabled: shelfPage.motion
-                        NumberAnimation { properties: "x,y"; duration: Motion.slow; easing.type: Easing.OutQuint }
+                        NumberAnimation { properties: "x,y"; duration: Motion.slow; easing.type: Motion.settle }
                         NumberAnimation { property: "opacity"; to: 1; duration: Motion.fast }
                         NumberAnimation { property: "scale"; to: 1; duration: Motion.fast }
                     }
@@ -675,7 +675,7 @@ Item {
                         border.color: hot ? "#2affffff" : (index === 0 ? (Backend.theme.accentEdge || "#550a84ff") : "#16ffffff")
                         transform: Translate {
                             y: clipCard.hot ? -2.0 : 0.0
-                            Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic } }
+                            Behavior on y { NumberAnimation { duration: Motion.fast; easing.type: Motion.enter } }
                         }
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                         Behavior on border.color { ColorAnimation { duration: Motion.fast } }

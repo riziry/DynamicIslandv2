@@ -52,7 +52,7 @@ The tick is adaptive: 16 ms while a game needs it, 50 ms while something is on s
 
 | Id | `Backend.` | Built by | What's in it |
 |---|---|---|---|
-| 0 | `theme` | `features/theme.rs` | Palette colors, fonts, motion settings |
+| 0 | `theme` | `features/theme.rs` | Palette colors, fonts, motion settings (`motion.moments`: every animation moment resolved, from `src/motion.rs`) |
 | 1 | `settings` | `controller/publish.rs` | Every setting, plus lists and statuses Settings shows |
 | 2 | `island` | `controller/island_view.rs` | The closed pill (mode, size, bubbles, privacy dots, lyric line), the open island (page, size), Home |
 | 3 | `activeEvent` | `features/toasts.rs` | The toast on screen |
@@ -84,7 +84,7 @@ Publishing costs a JSON round trip and re-evaluates every binding on that proper
 | `game:` | `games.rs` | action, key |
 | `launcher:` | `launcher.rs` | query, moveSel, setSel, exec, openApp |
 | `wall:` | `wallpaper.rs` | setTab, setProvider, setSort, search, toggleCat, togglePurity, loadMore, retryOnline, downloadOnline, applyLocal, shuffleLocal, cycleFit, openFolder, browseFolder, openPage |
-| `settings:` | `settings.rs` | set, open, close, section, and the Settings window's buttons (reset…, toggle…, movePage, setHotkey, …) |
+| `settings:` | `settings.rs` | set, open, close, section, and the Settings window's buttons (reset…, toggle…, movePage, setHotkey, setMoment, resetMoments, …) |
 | `wizard:` `updater:` | `setup.rs` | open, setStep, install, finish · check, install |
 
 `--ipc` commands ([ipc.md](ipc.md)) go through `controller/actions/ipc.rs`; many simply dispatch the same action.
@@ -184,7 +184,8 @@ A new song starts playing in Firefox:
 Conventions worth knowing before touching a page:
 
 - **Lists that are re-published often** (most slices) bind `model: arr.length` and read `arr[index]` in the delegate, or sync a keyed `ListModel` with `components/listsync.js`. Binding a model straight to a slice's array rebuilds every row on every push (flicker, lost hover, no row animations).
-- **Motion comes from `components/Motion.qml`** (a singleton): lengths `Motion.instant` · `fast` · `normal` · `slow` · `emphasis`, curves `Motion.enter` · `exit` · `move` · `settle` · `pop`. They follow Settings (the speed scales them, *Animations off* makes them 0, *Springy* off turns `pop` into a plain ease) and the config file's `animation` lengths. A one-off length goes through `Motion.ms(n)` (or `Motion.ms(n, floor)`), never a bare number: a bare `duration: 200` ignores all of those.
+- **Motion comes from `components/Motion.qml`** (a singleton): lengths `Motion.instant` · `fast` · `normal` · `slow` · `emphasis`, curves `Motion.enter` · `exit` · `move` · `settle` · `wave` · `pop`. They follow Settings (the speed scales them, *Animations off* makes them 0, *Springy* off turns `pop` into a plain ease) and the config file's `animation` lengths. A one-off length goes through `Motion.ms(n)` (or `Motion.ms(n, floor)`), never a bare number or a bare `Easing.OutCubic`: those ignore all of that.
+- **Animation moments** are the animations people notice on their own (the bump when a note arrives, the shine, page changes …). Each can be switched off and given a pace, curve and style (Settings → Mouse & animation, the config file's `animations`; the list and the inheritance live in `src/motion.rs`). An animation that belongs to one asks `Motion` by name: `enabled: Motion.enabled("shine")`, `duration: Motion.dur("shine", 760)` (a length as designed; `Motion.paced(name, ms)` for one that already follows the speed), `easing: Motion.curve("shine", Easing.InOutCubic)` (the designed curve as the fallback), `Motion.style(name)`, `Motion.strength(name)`, `Motion.pace(name)` for springs. A new moment is a row in `motion::MOMENTS` (its parent, whether a curve applies, its styles); the config file, its docs and the Settings switch helper pick it up from there.
 - **Pages in the carousel** sit in `ExpandedStage.qml`'s `PageSlot`, which does the slide or fade (`Motion.pageTransition`); a page only lays out its content.
 - **Text whose width changes inside a Layout** sizes with `implicitWidth`, not `width`.
 - **Images with rounded corners** use `RoundedImage.qml`: `clip: true` on a rounded Rectangle clips square.

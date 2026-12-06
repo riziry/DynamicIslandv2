@@ -10,16 +10,22 @@ Item {
     id: cb
     property string pageKey: ""
     property int count: 4
+    // as designed (ms at normal speed): the `cascade` moment's pace and the speed setting scale them
     property int stagger: 45
-    property int duration: Motion.ms(400)
+    property int duration: 400
     property real distance: 9
 
-    readonly property real animScale: Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0
-    readonly property bool motionOn: (Backend.theme.contentMotion !== false) && animScale > 0.05
+    // the speed setting (pages read it to know whether anything animates at all)
+    readonly property real animScale: Motion.scale
+    // the cascade's own speed factor (0 when the `cascade` moment is off)
+    readonly property real pace: Motion.pace("cascade")
+    readonly property bool motionOn: pace > 0.05
+    // the curve each section eases in on (quintic ease-out unless the moment sets one)
+    property easingCurve ease: Motion.curve("cascade", Easing.OutQuint)
     readonly property bool openHere: (Backend.island.expanded || false)
         && (Backend.island.currentPage === pageKey)
         && ((Backend.island.overlay || "") === "")
-    readonly property real span: (duration + stagger * Math.max(0, count - 1)) * Math.max(0.3, animScale)
+    readonly property real span: (duration + stagger * Math.max(0, count - 1)) * Math.max(0.3, pace)
 
     // ms since the cascade started; "huge" means settled (everything shown)
     property real clock: 1e6
@@ -53,14 +59,13 @@ Item {
         easing.type: Easing.Linear
     }
 
-    // 0 → 1 (ease-out quint) for section `i`
+    // 0 → 1 along `ease` for section `i`
     function beat(i) {
-        var sc = Math.max(0.3, animScale)
+        var sc = Math.max(0.3, pace)
         var t = (clock - i * stagger * sc) / (duration * sc)
         if (t <= 0) return 0
         if (t >= 1) return 1
-        var u = 1 - t
-        return 1 - u * u * u * u * u
+        return ease.valueForProgress(t)
     }
 
     // vertical offset that settles to 0 as the beat completes

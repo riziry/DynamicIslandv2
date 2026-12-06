@@ -23,7 +23,7 @@ Item {
     property real lyricsT: showLyrics ? 1.0 : 0.0
     Behavior on lyricsT {
         enabled: beats.motionOn
-        NumberAnimation { duration: Motion.slow; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Motion.slow; easing.type: Motion.enter }
     }
     // The line being sung. A small lead: a line that lights up a beat early reads as in time,
     // one that's late reads as lagging. While the seek bar is dragged, follow the preview.
@@ -397,7 +397,7 @@ Item {
                             from: 0
                             to: 1
                             duration: Motion.ms(2200)
-                            easing.type: Easing.InOutSine
+                            easing.type: Motion.wave
                         }
                     }
                 }
@@ -483,7 +483,7 @@ Item {
 
                     SequentialAnimation {
                         id: playPop
-                        NumberAnimation { target: playIcon; property: "scale"; to: 0.55; duration: Motion.instant; easing.type: Easing.InCubic }
+                        NumberAnimation { target: playIcon; property: "scale"; to: 0.55; duration: Motion.instant; easing.type: Motion.exit }
                         NumberAnimation { target: playIcon; property: "scale"; to: 1.0; duration: Motion.slow; easing.type: Motion.pop }
                     }
 
@@ -725,7 +725,7 @@ Item {
                     target: lyFlick
                     property: "contentY"
                     duration: Motion.emphasis
-                    easing.type: Easing.OutCubic
+                    easing.type: Motion.enter
                 }
             }
 

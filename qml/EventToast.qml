@@ -9,9 +9,12 @@ Item {
     readonly property string kind: ev.kind || "system"
     readonly property string evKey: (ev.key || "") + "|" + (ev.title || "")
 
+    // A note coming in is the `notifications` moment: "slide" (the usual) glides and scales its
+    // content into place, "fade" leaves it in place and only fades the card in.
     property real enterProg: 1.0
-    readonly property bool motionOn: (Backend.theme.contentMotion !== false)
-        && (Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0) > 0.05
+    readonly property bool motionOn: Motion.enabled("notifications")
+    readonly property bool slideIn: Motion.style("notifications") !== "fade"
+    readonly property real slideP: slideIn ? enterProg : 1.0
 
     onEvKeyChanged: {
         if (motionOn && visible && (ev.kind || "").length > 0 && kind !== "osd") {
@@ -31,15 +34,15 @@ Item {
         property: "enterProg"
         from: 0.0
         to: 1.0
-        duration: Motion.ms(400, 180)
-        easing.type: Easing.OutQuint
+        duration: Motion.dur("notifications", 400, 180)
+        easing: Motion.curve("notifications", Easing.OutQuint)
     }
 
     // 1. OSD Slider Card (Volume & Brightness)
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 16 + (1.0 - toast.enterProg) * 10.0
-        anchors.rightMargin: 16 + (1.0 - toast.enterProg) * 10.0
+        anchors.leftMargin: 16 + (1.0 - toast.slideP) * 10.0
+        anchors.rightMargin: 16 + (1.0 - toast.slideP) * 10.0
         spacing: 10
         visible: toast.kind === "osd"
 
@@ -84,15 +87,17 @@ Item {
     RowLayout {
         id: chargeView
         anchors.fill: parent
-        anchors.leftMargin: 16 + (1.0 - toast.enterProg) * 12.0
-        anchors.rightMargin: 16 + (1.0 - toast.enterProg) * 12.0
+        anchors.leftMargin: 16 + (1.0 - toast.slideP) * 12.0
+        anchors.rightMargin: 16 + (1.0 - toast.slideP) * 12.0
         spacing: 10
         visible: toast.kind === "charging"
 
         readonly property real level: Math.max(0, Math.min(1, toast.ev.value || 0))
+        // the `charging` moment
+        readonly property bool motionOn: Motion.enabled("charging")
         property real shown: 0.0
         onVisibleChanged: {
-            if (visible && toast.motionOn) {
+            if (visible && motionOn) {
                 fillAnim.stop()
                 shown = 0.0
                 fillAnim.to = level
@@ -109,8 +114,8 @@ Item {
             id: fillAnim
             target: chargeView
             property: "shown"
-            duration: Motion.ms(900)
-            easing.type: Easing.OutCubic
+            duration: Motion.dur("charging", 900)
+            easing: Motion.curve("charging", Easing.OutCubic)
         }
 
         Item {
@@ -150,10 +155,11 @@ Item {
                             GradientStop { position: 1.0; color: "#00ffffff" }
                         }
                         SequentialAnimation on pos {
-                            running: chargeView.visible && toast.motionOn
-                            loops: Animation.Infinite
-                            NumberAnimation { from: -8; to: 26; duration: Motion.ms(900); easing.type: Easing.InOutSine }
-                            PauseAnimation { duration: Motion.ms(500) }
+                            // a few passes, not forever: nothing on the island loops endlessly
+                            running: chargeView.visible && chargeView.motionOn
+                            loops: 3
+                            NumberAnimation { from: -8; to: 26; duration: Motion.dur("charging", 900); easing: Motion.curve("charging", Easing.InOutSine) }
+                            PauseAnimation { duration: Motion.dur("charging", 500) }
                         }
                     }
                 }
@@ -202,8 +208,8 @@ Item {
     // 3. Track Change Card (`vTrack`)
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 10 + (1.0 - toast.enterProg) * 12.0
-        anchors.rightMargin: 16 + (1.0 - toast.enterProg) * 12.0
+        anchors.leftMargin: 10 + (1.0 - toast.slideP) * 12.0
+        anchors.rightMargin: 16 + (1.0 - toast.slideP) * 12.0
         spacing: 11
         visible: toast.kind === "track"
 
@@ -214,7 +220,7 @@ Item {
             color: Backend.theme.raised || "#17171b"
             border.width: 1
             border.color: "#1affffff"
-            scale: 0.86 + 0.14 * toast.enterProg
+            scale: 0.86 + 0.14 * toast.slideP
             clip: true
 
             RoundedImage {
@@ -270,15 +276,15 @@ Item {
             anchors.fill: parent
             anchors.leftMargin: 12
             anchors.rightMargin: 10
-            anchors.topMargin: 10 + (1.0 - toast.enterProg) * 6.0
-            anchors.bottomMargin: 12 - (1.0 - toast.enterProg) * 6.0
+            anchors.topMargin: 10 + (1.0 - toast.slideP) * 6.0
+            anchors.bottomMargin: 12 - (1.0 - toast.slideP) * 6.0
             spacing: 12
 
             Item {
                 Layout.preferredWidth: 44
                 Layout.preferredHeight: 44
                 Layout.alignment: Qt.AlignTop
-                scale: 0.85 + 0.15 * toast.enterProg
+                scale: 0.85 + 0.15 * toast.slideP
 
                 Rectangle {
                     anchors.fill: parent
@@ -314,8 +320,8 @@ Item {
                     onCntChanged: if (cnt > 1 && toast.motionOn) badgePop.restart()
                     SequentialAnimation {
                         id: badgePop
-                        NumberAnimation { target: countBadge; property: "scale"; to: 1.35; duration: Motion.ms(110); easing.type: Easing.OutCubic }
-                        NumberAnimation { target: countBadge; property: "scale"; to: 1.0; duration: Motion.ms(320); easing.type: Motion.pop }
+                        NumberAnimation { target: countBadge; property: "scale"; to: 1.35; duration: Motion.dur("notifications", 110); easing.type: Motion.enter }
+                        NumberAnimation { target: countBadge; property: "scale"; to: 1.0; duration: Motion.dur("notifications", 320); easing.type: Motion.pop }
                     }
                     anchors.right: parent.right
                     anchors.top: parent.top
@@ -409,7 +415,7 @@ Item {
     // 5. Welcome Greeting Card (`vWelcome`)
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 15 + (1.0 - toast.enterProg) * 10.0
+        anchors.leftMargin: 15 + (1.0 - toast.slideP) * 10.0
         anchors.rightMargin: 18
         spacing: 13
         visible: toast.kind === "welcome"
@@ -418,7 +424,7 @@ Item {
             width: 44
             height: 44
             radius: 22
-            scale: 0.82 + 0.18 * toast.enterProg
+            scale: 0.82 + 0.18 * toast.slideP
             color: toast.ev.accent || "#ff9f0a"
 
             FluentIcon {
@@ -462,27 +468,28 @@ Item {
 
         property real dash: 0
         property real bob: 0
-        readonly property bool live: visible && toast.motionOn
+        // the `drop` moment
+        readonly property bool live: visible && Motion.enabled("drop")
 
         NumberAnimation on dash {
             running: dropView.live
             loops: Animation.Infinite
             from: 7
             to: 0
-            duration: Motion.ms(650)
+            duration: Motion.dur("drop", 650)
         }
         SequentialAnimation on bob {
             running: dropView.live
             loops: Animation.Infinite
-            NumberAnimation { from: 0; to: -4; duration: Motion.ms(520); easing.type: Easing.InOutSine }
-            NumberAnimation { from: -4; to: 0; duration: Motion.ms(520); easing.type: Easing.InOutSine }
+            NumberAnimation { from: 0; to: -4; duration: Motion.dur("drop", 520); easing.type: Motion.wave }
+            NumberAnimation { from: -4; to: 0; duration: Motion.dur("drop", 520); easing.type: Motion.wave }
         }
 
         Item {
             id: dropFrame
             anchors.fill: parent
             anchors.margins: 10
-            scale: 0.94 + 0.06 * toast.enterProg
+            scale: 0.94 + 0.06 * toast.slideP
 
             Rectangle {
                 anchors.fill: parent
@@ -541,7 +548,7 @@ Item {
     // 7. Generic System Event Card (`vSystem`)
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 11 + (1.0 - toast.enterProg) * 10.0
+        anchors.leftMargin: 11 + (1.0 - toast.slideP) * 10.0
         anchors.rightMargin: 18
         spacing: 11
         visible: toast.kind === "system"
@@ -550,7 +557,7 @@ Item {
             width: 34
             height: 34
             radius: 17
-            scale: 0.84 + 0.16 * toast.enterProg
+            scale: 0.84 + 0.16 * toast.slideP
             color: toast.ev.accent || (Backend.theme.accent || "#0a84ff")
 
             FluentIcon {

@@ -476,8 +476,8 @@ Item {
                             SequentialAnimation on opacity {
                                 running: true
                                 loops: Animation.Infinite
-                                NumberAnimation { from: 0.45; to: 0.9; duration: Motion.emphasis; easing.type: Easing.InOutSine }
-                                NumberAnimation { from: 0.9; to: 0.45; duration: Motion.emphasis; easing.type: Easing.InOutSine }
+                                NumberAnimation { from: 0.45; to: 0.9; duration: Motion.emphasis; easing.type: Motion.wave }
+                                NumberAnimation { from: 0.9; to: 0.45; duration: Motion.emphasis; easing.type: Motion.wave }
                             }
 
                             FluentIcon {
@@ -627,7 +627,7 @@ Item {
                                 visible: thumbSrc.length > 0
                                 cache: false
                                 opacity: status === Image.Ready ? 1.0 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Easing.OutCubic } }
+                                Behavior on opacity { NumberAnimation { duration: Motion.normal; easing.type: Motion.enter } }
                             }
 
                             Rectangle {

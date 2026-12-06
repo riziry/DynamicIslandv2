@@ -107,7 +107,7 @@ Column {
                         property int delay: 0
                         PauseAnimation { duration: Motion.ms(revealAnim.delay) }
                         ParallelAnimation {
-                            NumberAnimation { target: mCell; property: "openT"; from: 0; to: 1; duration: Motion.ms(200); easing.type: Easing.OutCubic }
+                            NumberAnimation { target: mCell; property: "openT"; from: 0; to: 1; duration: Motion.ms(200); easing.type: Motion.enter }
                             NumberAnimation { target: mCell; property: "popS"; from: 0.8; to: 1.0; duration: Motion.ms(300); easing.type: Motion.pop }
                         }
                     }
@@ -119,14 +119,14 @@ Column {
                     }
                     SequentialAnimation {
                         id: flagPop
-                        NumberAnimation { target: mCell; property: "flagS"; from: 0.4; to: 1.25; duration: Motion.ms(140); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: mCell; property: "flagS"; from: 0.4; to: 1.25; duration: Motion.ms(140); easing.type: Motion.enter }
                         NumberAnimation { target: mCell; property: "flagS"; to: 1.0; duration: Motion.ms(220); easing.type: Motion.pop }
                     }
                     ParallelAnimation {
                         id: boomAnim
-                        NumberAnimation { target: mCell; property: "ringT"; from: 0; to: 1; duration: Motion.ms(640); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: mCell; property: "ringT"; from: 0; to: 1; duration: Motion.ms(640); easing.type: Motion.enter }
                         SequentialAnimation {
-                            NumberAnimation { target: mCell; property: "popS"; to: 1.45; duration: Motion.ms(100); easing.type: Easing.OutCubic }
+                            NumberAnimation { target: mCell; property: "popS"; to: 1.45; duration: Motion.ms(100); easing.type: Motion.enter }
                             NumberAnimation { target: mCell; property: "popS"; to: 1.0; duration: Motion.ms(420); easing.type: Motion.pop }
                         }
                     }
@@ -134,7 +134,7 @@ Column {
                         id: winWave
                         property int delay: 0
                         PauseAnimation { duration: Motion.ms(winWave.delay) }
-                        NumberAnimation { target: mCell; property: "popS"; to: 1.18; duration: Motion.ms(120); easing.type: Easing.OutCubic }
+                        NumberAnimation { target: mCell; property: "popS"; to: 1.18; duration: Motion.ms(120); easing.type: Motion.enter }
                         NumberAnimation { target: mCell; property: "popS"; to: 1.0; duration: Motion.ms(260); easing.type: Motion.pop }
                     }
 

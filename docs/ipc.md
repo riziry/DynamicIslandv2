@@ -98,7 +98,7 @@ Pages are named `home`, `media`, `ai`, `timer`, `todo`, `shelf`, `system` and `g
 | `closesettings` | Close Settings |
 | `setup [step]` | Open the setup wizard (on step 0–7) |
 | `closesetup` | Close the wizard without marking setup as done |
-| `set <key> <value>` | Change one setting: its [config file](config.md) name (`set island:scale 1.2`, `set appearance:style notch`) or its `settings.json` name (`set Scale 1.2`). It's saved and written into the config file. Lists can only be set in the file. |
+| `set <key> <value>` | Change one setting: its [config file](config.md) name (`set island:scale 1.2`, `set appearance:style notch`) or its `settings.json` name (`set Scale 1.2`). It's saved and written into the config file. Lists can only be set in the file. An animation moment takes its whole line: `set animations:bump off`, `set animations:pages on, 0.8, , fade` (an empty line hands it back to its parent). |
 | `theme <palette>` | Switch the palette (`tokyonight`, `nord`, `wallpaper`, `custom`, …) |
 | `config` | Read the config file again now (it also reloads by itself when saved) |
 | `config open` | Open the config file in your editor |

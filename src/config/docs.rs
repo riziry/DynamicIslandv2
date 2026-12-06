@@ -7,6 +7,7 @@
 
 use super::format_value;
 use super::schema::{Kind, KEYS, SECTIONS, THEME_COLORS};
+use crate::motion::{Styles, BUILTIN_CURVES, MOMENTS};
 use crate::store::{AppSettings, DEFAULT_HOTKEYS};
 use serde_json::Value;
 use std::path::PathBuf;
@@ -59,6 +60,44 @@ pub fn reference() -> String {
             }
             "commands" => {
                 out.push_str("None at first: each line is `name = what to run`. See [Your own commands](#your-own-commands).\n");
+            }
+            "animations" => {
+                out.push_str("Nothing set at first: every moment plays as designed. Each line is `name = on|off, pace, curve, style`; see [Animations](#animations).
+
+");
+                out.push_str("| Moment | Under | Curve | Style | What moves |
+|---|---|---|---|---|
+");
+                for m in MOMENTS {
+                    let styles = match m.styles {
+                        Styles::None => "—".to_string(),
+                        Styles::Words(w) => w.iter().map(|n| format!("`{}`", n)).collect::<Vec<_>>().join(" · "),
+                        Styles::Percent => "strength, `100%`".to_string(),
+                    };
+                    out.push_str(&format!(
+                        "| `{}` | {} | {} | {} | {} |
+",
+                        m.name,
+                        m.parent.map(|p| format!("`{}`", p)).unwrap_or_else(|| "—".to_string()),
+                        if m.curve { "yes" } else { "—" },
+                        styles,
+                        cell(m.doc)
+                    ));
+                }
+                out.push_str("
+Curves by name:
+
+| Curve | Feel |
+|---|---|
+");
+                for (name, about) in BUILTIN_CURVES {
+                    out.push_str(&format!("| `{}` | {} |
+", name, cell(about)));
+                }
+            }
+            "curves" => {
+                out.push_str("None at first: each line is `name = x1, y1, x2, y2`. See [Animations](#animations).
+");
             }
             "theme" => {
                 out.push_str("| Key | Default | Color |\n|---|---|---|\n");
@@ -121,5 +160,8 @@ fn every_section_and_key_is_documented() {
     }
     for k in KEYS {
         assert!(r.contains(&format!("| `{}` |", k.name)), "{}", k.path());
+    }
+    for m in MOMENTS {
+        assert!(r.contains(&format!("| `{}` |", m.name)), "animations:{}", m.name);
     }
 }

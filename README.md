@@ -320,6 +320,16 @@ commands {                        # your own: launcher, Home tiles, hotkeys, --i
     update-all = >winget upgrade --all
 }
 
+animations {                      # each moment on its own: on|off, pace, curve, style
+    bump   = off                  # no nudge when a notification arrives
+    island = on, 1.2, snappy      # glide along your own curve instead of the spring
+    pages  = on, 0.8, , fade
+}
+
+curves {
+    snappy = 0.05, 0.9, 0.1, 1.05 # a cubic Bézier, like Hyprland's bezier
+}
+
 hotkeys {
     launcher = Alt+Space
     ai =                          # empty: no shortcut
@@ -341,7 +351,7 @@ source = ~/island-themes/night.conf   # read another file here
 - **`source`** reads another file at that spot (relative to the file it's in; `~` is your user folder), handy for themes you swap. Files you source are watched too.
 - **Mistakes** don't stop the rest of the file: a line the island can't read is skipped, and a short note on the island names it (*Config file · line 12: unknown key `scal` in `island`*). Click the note to open the file. Settings → Advanced shows it too, and `error.log` lists every one.
 - **Your own commands** (`commands { name = … }`): a link, a folder, a settings page, a program with its arguments, or `>` and a terminal command. Type the name in the launcher, pick it as a Home tile, give it a shortcut in `hotkeys`, or run `--ipc run name`.
-- **Animation:** `animation { page_transition = fade }` and the lengths everything moves by (`fast_ms`, `normal_ms`, `slow_ms`, `emphasis_ms`).
+- **Animation:** `animation { page_transition = fade }` and the lengths everything moves by (`fast_ms`, `normal_ms`, `slow_ms`, `emphasis_ms`). And, like Hyprland's `animations`, every moment on its own in `animations { name = on|off, pace, curve, style }`: the island, pages, the bump when a note arrives, the shine, the fullscreen tab's ping, rolling digits, confetti and more, with your own Bézier curves in `curves`. What a line leaves out comes from the moment above it (`global` > `island` > `bump`). See [Animations](docs/config.md#animations).
 - **Delete a line** to let the Settings window decide that value again.
 
 What stays out of the file: API keys (they stay DPAPI-encrypted in `settings.json`), and things the app keeps track of by itself (window positions, launch counts, game scores, the Shelf's files).
@@ -515,7 +525,7 @@ Inside the core, each subsystem (toasts, media, lyrics, timer, weather, AI chat,
 | `src/ai/` · `src/markdown.rs` | Claude / Gemini / GPT through their CLIs or APIs, DPAPI key storage, usage limits, Markdown parsing |
 | `src/launcher/` · `src/dragdrop.rs` | App index, file search, calculator, timer lengths, local and online wallpapers (Wallhaven, Konachan, Picsum, Bing), file drag-and-drop |
 | `src/games/` | Blocks, Sudoku, Mines, Merge (one file each), their keys and actions, the Games slice |
-| `src/store/` · `src/config/` · `src/theme.rs` · `src/physics.rs` | Settings, to-dos and chats on disk; the [config file](#config-file) (its keys in `schema.rs`, parser, write-back, watcher); theme palettes and wallpaper colours; spring physics |
+| `src/store/` · `src/config/` · `src/theme.rs` · `src/motion.rs` · `src/physics.rs` | Settings, to-dos and chats on disk; the [config file](#config-file) (its keys in `schema.rs`, parser, write-back, watcher); theme palettes and wallpaper colours; the animation moments (switches, pace, curves, inheritance); spring physics |
 | `src/installer.rs` · `src/updater.rs` · `src/app_info.rs` | Per-user install / uninstall, the GitHub release updater, version, name and repository |
 | `src/migrate.rs` | Moves an install from before the 2.7 rename (`DynamicIsland`: data folder, install, start-up and Apps & features entries) over to Flux Island's names |
 | `cpp/` · `src/qt.rs` | The Qt bridge: the `Backend` object and `image://flux/` provider (`bridge.cpp`), window plumbing: click-through, no-activate focus, topmost (`island_window.cpp`), the tray (`tray.cpp`), the C API Rust calls, screenshots and recording (`c_api.cpp`) |

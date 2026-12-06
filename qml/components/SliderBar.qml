@@ -56,7 +56,7 @@ Item {
             // glide between external updates (volume keys, seeking); follow the finger exactly while dragging
             Behavior on width {
                 enabled: !dragArea.pressed
-                NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Motion.fast; easing.type: Motion.enter }
             }
         }
     }
@@ -73,7 +73,7 @@ Item {
         x: Math.max(0, Math.min(slider.width - width, slider.width * slider.norm - width * 0.5))
         Behavior on x {
             enabled: !dragArea.pressed
-            NumberAnimation { duration: Motion.fast; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Motion.fast; easing.type: Motion.enter }
         }
         visible: slider.alwaysShowKnob || dragArea.containsMouse || dragArea.pressed
         scale: dragArea.pressed ? 1.12 : 1.0

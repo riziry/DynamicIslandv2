@@ -50,7 +50,7 @@ Item {
         target: msgScroll
         property: "contentY"
         duration: Motion.slow
-        easing.type: Easing.OutCubic
+        easing.type: Motion.enter
     }
 
     ColumnLayout {
@@ -607,8 +607,8 @@ Item {
                                 SequentialAnimation on scale {
                                     running: aiPage.busy && aiPage.visible
                                     loops: Animation.Infinite
-                                    NumberAnimation { from: 1.0; to: 0.78; duration: Motion.emphasis; easing.type: Easing.InOutSine }
-                                    NumberAnimation { from: 0.78; to: 1.0; duration: Motion.emphasis; easing.type: Easing.InOutSine }
+                                    NumberAnimation { from: 1.0; to: 0.78; duration: Motion.emphasis; easing.type: Motion.wave }
+                                    NumberAnimation { from: 0.78; to: 1.0; duration: Motion.emphasis; easing.type: Motion.wave }
                                 }
                                 FluentIcon {
                                     anchors.centerIn: parent

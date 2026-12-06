@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Effects
+import "components"
 
 // Carries the To-do card between the island, its floating window and its edge tab
 // ("container transform").
@@ -21,8 +22,8 @@ Window {
     id: morph
     property var island: null
 
-    readonly property real animScale: Backend.theme.animScale !== undefined ? Backend.theme.animScale : 1.0
-    readonly property bool springy: Backend.theme.springy !== false
+    readonly property real animScale: Motion.scale
+    readonly property bool springy: Motion.springy
     readonly property bool busy: mode !== ""
 
     property string mode: ""

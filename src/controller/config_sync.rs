@@ -27,6 +27,7 @@ impl AppController {
         let before = serde_json::to_value(&self.store.s).unwrap_or(Value::Null);
         let colors_before = self.store.s.color_overrides.clone();
         let commands_before = (self.store.s.commands.clone(), self.store.s.command_hotkeys.clone());
+        let curves_before = self.store.s.curves.clone();
         let problems = self.store.conf.load(&mut self.store.s);
         let after = serde_json::to_value(&self.store.s).unwrap_or(Value::Null);
 
@@ -44,6 +45,9 @@ impl AppController {
         // only the file has these (not in the JSON compared above)
         if (self.store.s.commands.clone(), self.store.s.command_hotkeys.clone()) != commands_before {
             changed.push("commands".into());
+        }
+        if self.store.s.curves != curves_before {
+            changed.push("curves".into());
         }
         if !changed.is_empty() {
             log_write(&format!("config reloaded: {}", changed.join(", ")));

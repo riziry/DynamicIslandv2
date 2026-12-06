@@ -178,6 +178,23 @@ impl AppController {
                 }
                 self.hotkeys_changed();
             }
+            // Settings → Mouse & animation → What moves: one moment on or off (its pace, curve and
+            // style in the config file stay), or every moment back to as designed
+            "settings:setMoment" => {
+                let name = payload.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                let on = payload.get("on").and_then(|v| v.as_bool()).unwrap_or(true);
+                if crate::motion::set_on(&mut self.store.s.animations, name, on) {
+                    self.store.save_settings();
+                    self.push_theme();
+                    self.push_settings();
+                }
+            }
+            "settings:resetMoments" => {
+                self.store.s.animations.clear();
+                self.store.save_settings();
+                self.push_theme();
+                self.push_settings();
+            }
             "settings:reindexApps" => self.launcher.apps_mut().reindex(self.sink.clone()),
             "settings:resetLaunchCounts" => {
                 self.store.s.launch_counts.clear();
