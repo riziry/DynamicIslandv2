@@ -57,6 +57,7 @@ impl AppController {
             | E::AiUsageLoaded { .. }
             | E::SudokuGenerated { .. } => self.on_ai_event(ev),
             E::AppsIndexed { .. }
+            | E::FilesIndexed { .. }
             | E::AppIconsBatch { .. }
             | E::WallpaperApplied { .. }
             | E::LocalWallThumb { .. }

@@ -84,6 +84,7 @@ Everything goes to `%APPDATA%\DynamicIsland\error.log`: errors always, and with 
 | `pill lyric Some(3) t=12.40 pos=12.118 "…"` | Each line the closed pill switches to, against the song's position (lyrics timing) |
 | `lyrics: using …` | Which LRCLIB record a song got |
 | `game fx …` | Each game effect sent to QML |
+| `file index: FileIndex(20211 entries, 2302 folders, 416ms)` | Each time the launcher's file index is rebuilt |
 | `online_walls loaded …` · `online_thumb ok …` | Wallpaper lists and thumbnails |
 | `config: line 12: …` · `config reloaded: scale, …` | Config file problems and what a reload changed (written even without `DI_DEBUG`) |
 
@@ -113,6 +114,7 @@ $env:DI_WRITE_DOCS = "1"; cargo test --bin DynamicIsland config_reference_is_cur
 | `live_vs_player` | The island's song position against YouTube Music's own clock (read through UI Automation; the tab must be in front). `PROBE_SECS=60` sets how long. |
 | `live_lyrics_candidates` | What's playing, every LRCLIB record the lookup sees for it, and the one it picks |
 | `live_lyrics` · `live_weather` | One real LRCLIB / Open-Meteo request |
+| `live_file_index` | Builds the launcher's file index of your folders: how many names, how long it took, and a search (`PROBE_FILES=<words>`) |
 | `live_privacy_mic` | Opens the default microphone for a few seconds (the audio is thrown away) and prints what the watcher sees |
 | `live_privacy_camera` | The camera activity monitor's reports for a few seconds (open the Camera app meanwhile) |
 | `real_settings_round_trip` | Renders a config file from your real `settings.json` (read only) into `DI_TEMPLATE_OUT` and checks it reads back as the same settings |

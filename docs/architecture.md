@@ -42,7 +42,7 @@ How Dynamic Island v2 is put together, for anyone changing its code. For buildin
 
 - **The main thread** runs Qt's event loop. The bridge calls into Rust on it: `on_ready` once, `on_tick` on a timer, `on_action` for each QML action. All app state lives on this thread, so it needs no locks.
 - **Services** (`src/services/`: media sessions, audio, brightness, Bluetooth, network, notifications, privacy, hotkeys …) run on their own threads, or on Windows callbacks. They never touch the app's state: they send an `AppEvent` through an `EventSink` (a channel), which also wakes the main thread.
-- **Workers** for slow jobs (weather, lyrics, wallpaper lists and thumbnails, AI replies, CPU temperature, app icons) are plain threads that send their result back as an `AppEvent` the same way. Each result carries a generation number (`gen`), so an answer to a question that's no longer current (another song, another city) is dropped.
+- **Workers** for slow jobs (weather, lyrics, wallpaper lists and thumbnails, AI replies, CPU temperature, app icons, the launcher's file index) are plain threads that send their result back as an `AppEvent` the same way. Each result carries a generation number (`gen`), so an answer to a question that's no longer current (another song, another city) is dropped.
 
 The tick is adaptive: 16 ms while a game needs it, 50 ms while something is on screen (the island open, a toast, the mini tab, a hover), 100 ms while lyrics ride on the pill, 200 ms when idle. Events wake the main thread at once whatever the tick.
 
@@ -114,7 +114,7 @@ Each file is one part of the island, with its state in a struct whose fields are
 | `notifications.rs` | App notifications: muting, Do Not Disturb, the listener's status |
 | `toggles.rs` | Caffeine and party mode |
 | `ai_chat.rs` | The AI page: the chat service, streaming, model and usage caches, attachments |
-| `launcher.rs` | The launcher's query, results and selection, and the index of installed apps |
+| `launcher.rs` | The launcher's query, results and selection, the index of installed apps, and the file index (when it's built and refreshed) |
 | `wallpapers.rs` | The picker: local folder, online lists, downloads, the wallpaper's color seed |
 | `clipboard.rs` | Clipboard history and the "Copied" note |
 | `shelf.rs` | The Shelf's file list (cached: thumbnails are slow) |
@@ -131,7 +131,7 @@ How a subsystem talks to the rest:
 - **It builds its own slice** (`fn slice(&self, …) -> Value`), so what QML sees of it is in the same file as the state.
 - **It has its own unit tests**, which need nothing but the struct.
 
-Long-running services (`src/services/`) and libraries (`src/lyrics.rs`, `src/weather.rs`, `src/ai/`, `src/launcher/`, `src/games/`) stay separate from the subsystems that use them: `features/lyrics.rs` decides *when* to look lyrics up and what to do with them; `src/lyrics.rs` knows *how* to ask LRCLIB.
+Long-running services (`src/services/`) and libraries (`src/lyrics.rs`, `src/weather.rs`, `src/ai/`, `src/launcher/` with its app index, file index, calculator and timer lengths, `src/games/`) stay separate from the subsystems that use them: `features/lyrics.rs` decides *when* to look lyrics up and what to do with them; `src/lyrics.rs` knows *how* to ask LRCLIB.
 
 ### The coordinator (`src/controller/`)
 

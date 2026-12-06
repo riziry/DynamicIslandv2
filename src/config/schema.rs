@@ -48,6 +48,7 @@ pub const SECTIONS: &[(&str, &str)] = &[
     ("shelf", "Shelf page and clipboard history"),
     ("todo", "To-do page"),
     ("ai", "AI chat"),
+    ("launcher", "The launcher (Alt+Space)"),
     ("wallpaper", "Wallpaper picker"),
     ("winkeys", "Linux-style Win-key shortcuts"),
     ("hotkeys", "Global shortcuts: action = keys (e.g. Ctrl+Alt+I). Empty = no shortcut"),
@@ -173,6 +174,9 @@ pub const KEYS: &[Key] = &[
     k!("ai", "method", "AiMethod", Str, "auto | key (API key) | cli (the provider's command-line tool)"),
     k!("ai", "effort", "Effort", Str, "low | medium | high"),
     k!("ai", "system_prompt", "SystemPrompt", Str, "What the assistant is told before every chat"),
+    // launcher
+    k!("launcher", "files", "FileSearch", Bool, "Find files and folders by name (an index of the folders below, kept on this PC)"),
+    k!("launcher", "file_folders", "FileSearchFolders", List, "Folders to search (empty = Desktop, Documents, Downloads, Pictures, Music, Videos, OneDrive)"),
     // wallpaper
     k!("wallpaper", "dir", "WallpaperDir", Str, "Folder of local wallpapers (empty = Pictures\\Wallpapers, or Pictures)"),
     k!("wallpaper", "fit", "WallpaperFit", Enum(&["fill", "fit", "center", "span"]), "fill | fit | center | span"),

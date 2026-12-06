@@ -152,7 +152,9 @@ You choose which pages appear and in what order (Settings → Pages & Home). A h
 </p>
 
 ### Launcher
-Press **Alt+Space** to search installed apps, calculate (`12*7`), start a timer (`5 min`, `1h30`, `90s`, or `5 menit`; Enter starts it), open websites, or search the web with `?term`.
+Press **Alt+Space** to search installed apps and your files, calculate (`12*7`), start a timer (`5 min`, `1h30`, `90s`, or `5 menit`; Enter starts it), open websites, or search the web with `?term`.
+
+- **Files and folders** show under the apps, found by name (every word you type, in any order). Type `/` first to search only files, with Windows' own search one click away for words inside files. The launcher keeps its own list of the names in your Desktop, Documents, Downloads, Pictures, Music, Videos and OneDrive (or the folders you choose in Settings → Launcher & wallpapers), built in the background and refreshed as you use it. Hidden folders and ones like `.git` and `node_modules` are skipped; nothing leaves your PC.
 
 <p align="center"><img src="docs/screenshots/launcher.png" width="520" alt="The launcher answering 12*7 = 84"></p>
 
@@ -466,7 +468,7 @@ Inside the core, each subsystem (toasts, media, lyrics, timer, weather, AI chat,
 | `src/services/` | Media sessions (GSMTC), CoreAudio and the audio visualizer, brightness, battery, Bluetooth, network, system stats, notification listener, hotkeys, camera / microphone use (privacy dots) |
 | `src/weather.rs` · `src/lyrics.rs` | Home weather (Open-Meteo) and Media page lyrics (LRCLIB), both off until you turn them on |
 | `src/ai/` · `src/markdown.rs` | Claude / Gemini / GPT through their CLIs or APIs, DPAPI key storage, usage limits, Markdown parsing |
-| `src/launcher/` · `src/dragdrop.rs` | App index, calculator, local and online wallpapers (Wallhaven, Konachan, Picsum, Bing), file drag-and-drop |
+| `src/launcher/` · `src/dragdrop.rs` | App index, file search, calculator, timer lengths, local and online wallpapers (Wallhaven, Konachan, Picsum, Bing), file drag-and-drop |
 | `src/games/` | Blocks, Sudoku, Mines, Merge (one file each), their keys and actions, the Games slice |
 | `src/store/` · `src/config/` · `src/theme.rs` · `src/physics.rs` | Settings, to-dos and chats on disk; the [config file](#config-file) (its keys in `schema.rs`, parser, write-back, watcher); theme palettes and wallpaper colours; spring physics |
 | `src/installer.rs` · `src/updater.rs` · `src/app_info.rs` | Per-user install / uninstall, the GitHub release updater, version and repository |

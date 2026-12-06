@@ -247,6 +247,13 @@ pub struct AppSettings {
 
     #[serde(rename = "SearchEngine", deserialize_with = "null_default")]
     pub search_engine: String,
+    /// The launcher finds files and folders by name (its own index of the folders below).
+    #[serde(rename = "FileSearch")]
+    pub file_search: bool,
+    /// Folders the launcher's file search walks; empty = Desktop, Documents, Downloads, Pictures,
+    /// Music, Videos and OneDrive.
+    #[serde(rename = "FileSearchFolders", deserialize_with = "null_default")]
+    pub file_search_folders: Vec<String>,
     #[serde(rename = "LaunchCounts", deserialize_with = "null_default")]
     pub launch_counts: HashMap<String, i32>,
 
@@ -438,6 +445,8 @@ impl Default for AppSettings {
             effort: "low".to_string(),
             system_prompt: DEFAULT_PROMPT.to_string(),
             search_engine: "google".to_string(),
+            file_search: true,
+            file_search_folders: Vec::new(),
             launch_counts: HashMap::new(),
             wallpaper_dir: String::new(),
             wallpaper_fit: 0,
@@ -619,6 +628,15 @@ impl AppSettings {
                 }
             }
             Some(serde_json::Value::String(_)) => serde_json::Value::String(raw_val.to_string()),
+            // a list: comma-separated ("games, ai")
+            Some(serde_json::Value::Array(_)) => serde_json::Value::Array(
+                raw_val
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(|s| serde_json::Value::String(s.to_string()))
+                    .collect(),
+            ),
             _ => return false,
         };
         obj.insert(key, new_json_val);
@@ -633,3 +651,20 @@ impl AppSettings {
     }
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn set_by_name_takes_comma_separated_lists() {
+        let mut s = AppSettings::default();
+        assert!(s.set_by_name("FileSearchFolders", r"D:\Projects, E:\Photos ,"));
+        assert_eq!(s.file_search_folders, vec![r"D:\Projects".to_string(), r"E:\Photos".to_string()]);
+        // empty clears it
+        assert!(s.set_by_name("filesearchfolders", " "));
+        assert!(s.file_search_folders.is_empty());
+        assert!(s.set_by_name("FileSearch", "false"));
+        assert!(!s.file_search);
+    }
+}

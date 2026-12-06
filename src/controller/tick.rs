@@ -95,6 +95,7 @@ impl QtHandler for AppController {
 
         let s = &self.store.s;
         self.weather.poll(&s.weather_city, s.weather_fahrenheit, now, &self.sink);
+        self.launcher.poll_files(now, &self.store.s, &self.sink);
         self.follow_song(now);
         self.update_pill_lyric(now);
         self.tick_timer(now);

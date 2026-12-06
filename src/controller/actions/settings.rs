@@ -269,6 +269,8 @@ impl AppController {
                 self.publish_shelf();
             }
             "linuxwinkeys" => self.svc.apply_winkeys(&self.store.s),
+            // the file index is walked again (or let go of, when it's turned off)
+            "filesearch" | "filesearchfolders" => self.launcher.reset_files(now),
             "onlineprovider" => self.walls.clear_query(),
             _ => {}
         }

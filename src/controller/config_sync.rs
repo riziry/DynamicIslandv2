@@ -86,6 +86,9 @@ impl AppController {
         if has("onlineprovider") {
             self.walls.clear_query();
         }
+        if has("filesearch") || has("filesearchfolders") {
+            self.launcher.reset_files(now);
+        }
         let online = [
             "onlineprovider",
             "onlinesort",

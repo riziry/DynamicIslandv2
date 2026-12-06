@@ -128,7 +128,7 @@ impl AppController {
             notes: Notifications::new(),
             toggles: Toggles::new(),
             ai: AiChat::new(now),
-            launcher: Launcher::new(),
+            launcher: Launcher::new(now),
             walls: Wallpapers::new(current_wallpaper_seed(), current_wallpaper_path()),
             clip: Clipboard::new(now),
             shelf: Shelf::new(),

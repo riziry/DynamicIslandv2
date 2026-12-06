@@ -90,6 +90,11 @@ pub enum AppEvent {
     WindowTopologyChanged,
     WinKeyAction(String),
     AppsIndexed(Vec<crate::launcher::AppEntry>),
+    /// The launcher's file index finished building (`gen`: which build it answers).
+    FilesIndexed {
+        gen: u32,
+        index: std::sync::Arc<crate::launcher::FileIndex>,
+    },
     AppIconsBatch(Vec<(usize, BgraImage)>),
     WallpaperApplied {
         path: String,

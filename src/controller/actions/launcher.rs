@@ -53,6 +53,10 @@ impl AppController {
                 shell_open(&url);
                 self.collapse();
             }
+            LaunchAction::OpenFile(path) => {
+                shell_open(&path);
+                self.collapse();
+            }
             LaunchAction::RunCmd(cmd) => {
                 run_terminal_cmd(&cmd);
                 self.collapse();

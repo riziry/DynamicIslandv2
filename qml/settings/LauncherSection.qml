@@ -15,13 +15,13 @@ ColumnLayout {
         return ""
     }
     readonly property string pbits: s.wallhavenPurityBitsResolved || "100"
-    visible: win.showSec("launcher", "launcher search apps find open calculator web google duckduckgo bing index ranking wallpaper wallpapers background folder fit fill span online wallhaven nsfw sfw sketchy api key")
+    visible: win.showSec("launcher", "launcher search apps find open calculator web google duckduckgo bing index ranking file files folder folders documents downloads wallpaper wallpapers background folder fit fill span online wallhaven nsfw sfw sketchy api key")
     Layout.fillWidth: true
     spacing: 14
 
     SettingsHeader {
         title: "Launcher & wallpapers"
-        subtitle: "The search box for apps" + (sec.launcherKeys.length > 0 ? " (" + sec.launcherKeys + ")" : "") + ", and the wallpaper picker."
+        subtitle: "The search box for apps and files" + (sec.launcherKeys.length > 0 ? " (" + sec.launcherKeys + ")" : "") + ", and the wallpaper picker."
     }
 
     SettingCard {
@@ -34,6 +34,32 @@ ColumnLayout {
                 segWidth: 88
                 currentIndex: Math.max(0, ["google", "duckduckgo", "bing"].indexOf(s.SearchEngine || "google"))
                 onSelected: function(i) { win.setField("SearchEngine", ["google", "duckduckgo", "bing"][i]) }
+            }
+        }
+        SettingRow {
+            title: "Files and folders"
+            desc: s.FileSearch === false
+                ? "Off: the launcher finds apps only."
+                : s.fileIndexBusy
+                    ? "Looking through your folders…"
+                    : (s.fileIndexCount >= 0
+                        ? Number(s.fileIndexCount).toLocaleString(Qt.locale(), "f", 0) + " files and folders, found by name. Type / first to search only them."
+                        : "Found by name. Type / first to search only them.")
+            ToggleSwitch {
+                checked: s.FileSearch !== false
+                onToggled: function(v) { win.setField("FileSearch", v) }
+            }
+        }
+        SettingRow {
+            level: 1
+            available: s.FileSearch !== false
+            title: "Folders to search"
+            desc: "Separate them with commas. Empty: your Desktop, Documents, Downloads, Pictures, Music, Videos and OneDrive."
+            SettingInput {
+                width: 220
+                value: (s.FileSearchFolders || []).join(", ")
+                placeholder: "Your usual folders"
+                onCommitted: function(t) { win.setField("FileSearchFolders", t.trim()) }
             }
         }
         SettingRow {

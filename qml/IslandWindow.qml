@@ -180,13 +180,26 @@ Window {
         springsRunning = true
     }
 
+    // The open stage's size, read from the slice itself. When a new island slice lands, its
+    // derived properties (isExpanded, overlayMode, targetW/H, currentPage) are re-evaluated one at
+    // a time and each change handler runs at once, so a handler can see some of them new and some
+    // still old. Going from the launcher straight to a page (a timer started from the launcher)
+    // left the stage at the launcher's height: the page sat too low and was cut off.
+    function syncStageSize() {
+        var s = Backend.island || ({})
+        if ((s.expanded || false) && (s.overlay || "") === "") {
+            expStageW = s.targetW || 128
+            expStageH = s.targetH || 34
+        }
+    }
+
     onTargetWChanged: {
-        if (isExpanded && overlayMode === "") expStageW = targetW
+        syncStageSize()
         syncInteractiveRect()
         kickSprings()
     }
     onTargetHChanged: {
-        if (isExpanded && overlayMode === "") expStageH = targetH
+        syncStageSize()
         syncInteractiveRect()
         kickSprings()
     }
@@ -196,10 +209,7 @@ Window {
     onTargetScaleChanged: kickSprings()
 
     onCurrentPageChanged: {
-        if (isExpanded && overlayMode === "") {
-            expStageW = targetW
-            expStageH = targetH
-        }
+        syncStageSize()
         syncCarouselTarget(isExpanded && overlayMode === "")
     }
 
@@ -230,8 +240,7 @@ Window {
     onIsExpandedChanged: {
         if (isExpanded) {
             closedPill.endFly()
-            expStageW = targetW
-            expStageH = targetH
+            syncStageSize()
             syncCarouselTarget(false)
             outlineTop.triggerShine()
         } else {
@@ -251,6 +260,8 @@ Window {
         if (overlayMode !== "") {
             outlineTop.triggerShine()
         }
+        // an overlay closing into an open page
+        syncStageSize()
         syncInteractiveRect()
         kickSprings()
     }

@@ -13,12 +13,14 @@
 mod apps;
 mod calc;
 mod duration;
+mod files;
 mod online;
 mod local;
 
 pub(crate) use apps::*;
 pub(crate) use calc::*;
 pub(crate) use duration::*;
+pub(crate) use files::*;
 pub(crate) use online::*;
 pub(crate) use local::*;
 
@@ -117,10 +119,23 @@ fn is_url(q: &str) -> bool {
     url_re.is_match(q) && !num_re.is_match(q)
 }
 
+/// Opens a file, folder, URL or `search-ms:` link the way Explorer would. Straight to Windows
+/// (not through `cmd /c start`, which read `&`, `^` and `%` in names as commands: a file called
+/// `a&b.txt` ran `b.txt`), on a short-lived thread, so a slow program never holds up the island.
 pub fn shell_open(url_or_path: &str) {
-    let _ = Command::new("cmd.exe")
-        .args(["/c", "start", "", url_or_path])
-        .spawn();
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    let target = to_wide_str(url_or_path);
+    thread::spawn(move || unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let res = ShellExecuteW(None, windows::core::w!("open"), PCWSTR(target.as_ptr()), None, None, SW_SHOWNORMAL);
+        // values up to 32 are errors (no program for it, not found …)
+        if res.0 as isize <= 32 {
+            log_write(&format!("open failed ({}): {}", res.0 as isize, String::from_utf16_lossy(&target[..target.len().saturating_sub(1)])));
+        }
+        CoUninitialize();
+    });
 }
 
 pub fn launch_app_entry(path: &str, s: &mut AppSettings) {

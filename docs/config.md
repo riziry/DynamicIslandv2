@@ -445,6 +445,15 @@ AI chat.
 | `effort` | text | `low` | low \| medium \| high |
 | `system_prompt` | text | *(built-in text)* | What the assistant is told before every chat |
 
+### `launcher`
+
+The launcher (Alt+Space).
+
+| Key | Values | Default | What it does |
+|---|---|---|---|
+| `files` | `true` · `false` | `true` | Find files and folders by name (an index of the folders below, kept on this PC) |
+| `file_folders` | comma-separated list | *(empty)* | Folders to search (empty = Desktop, Documents, Downloads, Pictures, Music, Videos, OneDrive) |
+
 ### `wallpaper`
 
 Wallpaper picker.

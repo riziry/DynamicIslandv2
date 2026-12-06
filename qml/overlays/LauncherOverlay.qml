@@ -82,7 +82,7 @@ Item {
 
                     Text {
                         visible: searchBox.text.length === 0
-                        text: "Search apps, 2*(3+4), 5 min timer, a site, ?web search, >command"
+                        text: "Search apps & files, 2*(3+4), 5 min timer, ?web search, >command"
                         // a wide font (JetBrains Mono) doesn't fit it all: an ellipsis, not a cut
                         width: searchBox.width
                         elide: Text.ElideRight

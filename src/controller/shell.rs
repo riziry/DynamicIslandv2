@@ -174,6 +174,7 @@ impl AppController {
         self.shell.overlay = mode.to_string();
         self.svc.watch_outside_clicks(true);
         if mode == "launcher" {
+            self.launcher.files_wanted(Instant::now());
             self.launcher.clear_query();
             self.push_launcher();
             self.push_island();

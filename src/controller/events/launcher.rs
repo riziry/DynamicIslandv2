@@ -19,6 +19,17 @@ impl AppController {
                     self.push_launcher();
                 }
             }
+            AppEvent::FilesIndexed { gen, index } => {
+                // a fresh file index: the results on screen may change with it, and Settings
+                // shows how many names it holds
+                if self.launcher.on_files_indexed(gen, index, Instant::now()) {
+                    self.push_settings();
+                    if self.shell.overlay == "launcher" {
+                        self.push_launcher();
+                        self.push_island();
+                    }
+                }
+            }
             AppEvent::AppIconsBatch(batch) => {
                 for (idx, img) in &batch {
                     qt::set_image(format!("app/{}", idx), Arc::new(img.clone()));

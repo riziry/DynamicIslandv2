@@ -180,6 +180,9 @@ impl AppController {
                 "mediaAvailable": svc.media.as_ref().is_some_and(|m| m.is_available()),
                 "btAvailable": svc.bt.as_ref().is_some_and(|b| b.available),
                 "appsIndexedCount": self.launcher.apps().apps.len(),
+                // the launcher's file index: how many names (-1 before the first build), building now
+                "fileIndexCount": self.launcher.files_status().0.map_or(-1, |n| n as i64),
+                "fileIndexBusy": self.launcher.files_status().1,
                 "dataDir": data_dir().to_string_lossy(),
                 "configProblems": self.store.conf.problems(),
                 "version": VERSION,

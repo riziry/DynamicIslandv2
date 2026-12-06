@@ -26,6 +26,8 @@ pub enum LaunchAction {
     OpenPage(&'static str),
     /// A countdown of this many seconds.
     StartTimerSecs(u64),
+    /// Open a file or folder found by the file search.
+    OpenFile(String),
 }
 
 #[derive(Clone, Debug)]

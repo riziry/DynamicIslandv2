@@ -15,6 +15,10 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
   - Choices are words, not numbers (`visibility = auto_hide`, `corners = rounded`), and `theme { accent = #7aa2f7 }` replaces single colors of any palette.
   - The Settings window, the tray and `--ipc set` write their changes into the file too, on the line that set it, keeping your comments. Only values the app itself changed are written, so your edits stay.
   - A line the island can't read is skipped, and a note on the island names it (click it to open the file); Settings → Advanced shows it too.
+- **Files in the launcher.** Type a file or folder's name and it shows under the apps: every word you type, in any order, best match first (whole name, then its start, then a word in it), recent files a little higher. Enter opens it. Type `/` first to search only files (up to 20), with *Search in File Explorer* for words inside files.
+  - The launcher keeps its own list of names in your Desktop, Documents, Downloads, Pictures, Music, Videos and OneDrive, or the folders you set in Settings → Launcher & wallpapers (config file: `launcher:file_folders`). It's built in the background at low priority shortly after the island starts, and again when you open the launcher if it's more than 10 minutes old. Hidden folders, folders starting with `.`, `node_modules`, Python and Unity caches, and build folders marked as caches (like Rust's `target`) are skipped.
+  - Why not Windows' search index: on a real PC it knew 408 of the thousands of files in Documents, so it missed files you know are there.
+  - Turn it off in Settings (or `launcher:files = false`): then nothing is listed or kept.
 - **Timers from the launcher:** type a length and press Enter: `5 min`, `5m`, `1h30`, `1 h 30 min`, `90s`, `1.5 hours`, `5 min timer`, or in Indonesian `5 menit`, `1 jam 30 menit`, `30 detik`. The result says when it will end. Up to 10 hours, like the Timer page. (Before, only `timer 5` worked, in whole minutes.)
 - `--ipc config` reloads the config file; `--ipc set` also takes its names (`set island:scale 1.2`, `set appearance:style notch`).
 - **Documentation** in [`docs/`](docs/README.md): the config file in full, with every key, its values and its default ([config.md](docs/config.md), generated from the code so it always matches), every command line command with examples ([ipc.md](docs/ipc.md)), how the app is built inside ([architecture.md](docs/architecture.md)), and a guide for working on it ([development.md](docs/development.md)).
@@ -33,6 +37,8 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ### Fixed
 
+- Opening a page from the launcher (a timer started there opens the Timer page) no longer leaves the page too low and cut off at the bottom, with the page dots out of sight. The open island kept the launcher's height for its pages when it had been on that page before.
+- Opening a file, folder or link whose name has `&`, `^` or `%` in it works. They went through `cmd /c start`, which read `&` as "then run": a file called `a&b.txt` tried to run `b.txt`, and a typed address with `&` in it opened only up to there.
 - The soft chime between Focus phases now plays. It never did: the path to its sound file was broken.
 - `--ipc timer cancel` resets the timer the way the Cancel button does. It used to leave a paused timer's time on the Timer page.
 - The thin highlight along the island's top no longer shows as a lone white line while the island opens or closes: it steps aside while the island changes size and comes back once it has settled.

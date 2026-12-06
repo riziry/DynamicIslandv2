@@ -46,7 +46,7 @@ Pages are named `home`, `media`, `ai`, `timer`, `todo`, `shelf`, `system` and `g
 
 | Command | Does |
 |---|---|
-| `launcher [text]` | Open the launcher, with `text` already typed |
+| `launcher [text]` | Open the launcher, with `text` already typed (`launcher /budget` searches files only) |
 | `wallpaper [local\|online]` | Open the wallpaper picker, on that tab |
 | `wallsearch <words>` | Open the online tab and search for `words` |
 
