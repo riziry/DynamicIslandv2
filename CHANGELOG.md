@@ -7,6 +7,8 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-06
+
 ### Added
 
 - **A config file you can edit by hand**, in the spirit of Hyprland's: `%APPDATA%\DynamicIsland\dynamicisland.conf`. Save it and the island picks up the change right away, no restart (only the renderer waits for one). Open it from Settings → Advanced → Config file → Edit, or `--ipc config open`.
@@ -198,7 +200,8 @@ The first release.
 - **Wallpaper picker:** your local folder, plus Wallhaven, Konachan, Unsplash and Bing's images of the day, with Wallhaven filters and four fit modes.
 - **Also:** Caffeine, a dozen themes (or one from your wallpaper, or your own colours), the bundled Inter and JetBrainsMono Nerd Font, spring animations with adjustable speed, global hotkeys, a setup wizard that can install the app for your user (Start menu, *Start with Windows*, Apps & features), an uninstaller, and a hidden easter egg in Settings.
 
-[Unreleased]: https://github.com/riziry/DynamicIslandv2/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/riziry/DynamicIslandv2/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.5.0
 [2.4.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.4.0
 [2.3.5]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.3.5
 [2.1.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.1.0
