@@ -152,7 +152,7 @@ You choose which pages appear and in what order (Settings → Pages & Home). A h
 </p>
 
 ### Launcher
-Press **Alt+Space** to search installed apps and your files, calculate (`12*7`), start a timer (`5 min`, `1h30`, `90s`, or `5 menit`; Enter starts it), open websites, or search the web with `?term`.
+Press **Alt+Space** to search installed apps and your files, calculate (`12*7`), start a timer (`5 min`, `1h30`, `90s`, `1:50`, or `5 menit`; Enter starts it), open websites, or search the web with `?term`.
 
 - **Files and folders** show under the apps that match, found by name (every word you type, in any order). Type `/` first to search only files, with Windows' own search one click away for words inside files. The launcher keeps its own list of the names in your Desktop, Documents, Downloads, Pictures, Music, Videos and OneDrive (or the folders you choose in Settings → Launcher & wallpapers), built in the background and refreshed as you use it. Hidden folders and ones like `.git` and `node_modules` are skipped; nothing leaves your PC.
 
