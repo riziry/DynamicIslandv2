@@ -331,7 +331,7 @@ impl Wallpapers {
             .enumerate()
             .map(|(idx, p)| {
                 let k = format!("wall_local/{}/{}", self.local_gen, idx);
-                let url = if qt::has_image(&k) { format!("image://di/{}", k) } else { String::new() };
+                let url = if qt::has_image(&k) { format!("image://flux/{}", k) } else { String::new() };
                 let name = Path::new(p).file_name().and_then(|n| n.to_str()).unwrap_or("").to_string();
                 json!({
                     "idx": idx,
@@ -350,8 +350,8 @@ impl Wallpapers {
             .map(|(idx, w)| {
                 let k = format!("wall_online/{}/{}", w.provider, w.id);
                 let kb = format!("wall_online_blur/{}/{}", w.provider, w.id);
-                let url = if qt::has_image(&k) { format!("image://di/{}", k) } else { String::new() };
-                let blur_url = if qt::has_image(&kb) { format!("image://di/{}", kb) } else { url.clone() };
+                let url = if qt::has_image(&k) { format!("image://flux/{}", k) } else { String::new() };
+                let blur_url = if qt::has_image(&kb) { format!("image://flux/{}", kb) } else { url.clone() };
                 let prog = self
                     .download_prog
                     .get(&format!("{}:{}", w.provider, w.id))

@@ -249,7 +249,7 @@ Window {
                         SettingRow {
                             visible: !(wizWin.wState.runningInstalled || false)
                             title: "Install to user folder"
-                            desc: wizWin.wState.installDir || "%LOCALAPPDATA%\\Programs\\DynamicIsland"
+                            desc: wizWin.wState.installDir || "%LOCALAPPDATA%\\Programs\\FluxIsland"
                             ToggleSwitch {
                                 checked: wizWin.doInstall
                                 onToggled: function(v) { wizWin.doInstall = v }

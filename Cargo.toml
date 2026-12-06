@@ -1,20 +1,20 @@
 [package]
-name = "dynamic-island"
-version = "2.6.0"
+name = "flux-island"
+version = "2.7.0"
 edition = "2021"
 description = "Flux Island: a living island for the top of your Windows screen"
 license = "MIT"
 
 # The app's name as people see it: windows, tray, Settings, the setup wizard, the installer, Apps &
 # features, file properties and notes. build.rs and setup/build.rs read it from here, like the
-# version. Only the name people read: the identifiers (DynamicIsland.exe, %APPDATA%\DynamicIsland,
-# the install folder, the update zip, the IPC window) stay as they are, so installs,
-# updates, saved settings and scripts keep working across a rename.
+# version. The identifiers (FluxIsland.exe, %APPDATA%\FluxIsland, the install folder, the release
+# files, the IPC window) are spelled out where they're used; src/migrate.rs moves an install from
+# before the rename (DynamicIsland) over to them.
 [package.metadata.app]
 name = "Flux Island"
 
 [[bin]]
-name = "DynamicIsland"
+name = "FluxIsland"
 path = "src/main.rs"
 
 [dependencies]

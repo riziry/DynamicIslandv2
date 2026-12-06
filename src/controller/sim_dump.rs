@@ -1,6 +1,6 @@
 //! For offscreen QML sims: the slices QML would get, from a real controller, written as JSON.
 //!
-//! `DI_SIM_APPDATA=<folder with a DynamicIsland\settings.json copy> DI_SIM_OUT=<folder>
+//! `FLUX_SIM_APPDATA=<folder with a FluxIsland\settings.json copy> FLUX_SIM_OUT=<folder>
 //!  cargo test dump_slices_for_qml_sims -- --ignored`
 //!
 //! APPDATA points at the copy, so the real data folder is never read or written.
@@ -12,8 +12,8 @@ use std::fs;
 #[test]
 #[ignore]
 fn dump_slices_for_qml_sims() {
-    let appdata = std::env::var("DI_SIM_APPDATA").expect("DI_SIM_APPDATA");
-    let out = std::path::PathBuf::from(std::env::var("DI_SIM_OUT").expect("DI_SIM_OUT"));
+    let appdata = std::env::var("FLUX_SIM_APPDATA").expect("FLUX_SIM_APPDATA");
+    let out = std::path::PathBuf::from(std::env::var("FLUX_SIM_OUT").expect("FLUX_SIM_OUT"));
     std::env::set_var("APPDATA", &appdata);
     assert!(data_dir().starts_with(&appdata), "data_dir was read before APPDATA was set");
 

@@ -118,7 +118,7 @@ impl Shelf {
                 "ext": ext,
                 "isDir": is_dir,
                 "sizeText": size_lbl,
-                "iconUrl": if has_img { format!("image://di/{}?n={}", img_key, items.len()) } else { String::new() },
+                "iconUrl": if has_img { format!("image://flux/{}?n={}", img_key, items.len()) } else { String::new() },
             }));
         }
         let n = rows.len();

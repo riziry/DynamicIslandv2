@@ -1,4 +1,4 @@
-// Safe Rust wrapper over the Qt 6 C++ QML bridge (`cpp/qt_bridge.h` / `di_qt_bridge.dll`)
+// Safe Rust wrapper over the Qt 6 C++ QML bridge (`cpp/qt_bridge.h` / `flux_qt_bridge.dll`)
 // loaded dynamically at runtime so `--ipc` / `--uninstall` start instantaneously and dev
 // builds run seamlessly from either the repo root or `target/{debug,release}`.
 
@@ -36,7 +36,7 @@ pub enum SliceId {
     Lyrics = 14,
 }
 
-type DiImageWriteFn = unsafe extern "C" fn(
+type FluxImageWriteFn = unsafe extern "C" fn(
     ctx: *mut c_void,
     w: u32,
     h: u32,
@@ -44,7 +44,7 @@ type DiImageWriteFn = unsafe extern "C" fn(
 );
 
 #[repr(C)]
-pub struct DiRustCallbacks {
+pub struct FluxRustCallbacks {
     pub on_ready: unsafe extern "C" fn(user_data: *mut c_void),
     pub on_tick: unsafe extern "C" fn(user_data: *mut c_void),
     pub on_action: unsafe extern "C" fn(
@@ -66,14 +66,14 @@ pub struct DiRustCallbacks {
         id: *const u8,
         id_len: usize,
         img_ctx: *mut c_void,
-        writer: DiImageWriteFn,
+        writer: FluxImageWriteFn,
     ) -> bool,
     pub user_data: *mut c_void,
 }
 
 struct BridgeApi {
     _module: HMODULE,
-    run: unsafe extern "C" fn(cb: *const DiRustCallbacks, renderer_mode: i32) -> i32,
+    run: unsafe extern "C" fn(cb: *const FluxRustCallbacks, renderer_mode: i32) -> i32,
     set_slice: unsafe extern "C" fn(slice_id: i32, json_utf8: *const u8, json_len: usize),
     emit_party: unsafe extern "C" fn(seed: i32),
     emit_mini_ping: unsafe extern "C" fn(color_utf8: *const u8, len: usize),
@@ -107,12 +107,12 @@ fn resolve_runtime_dir() -> PathBuf {
         exe_dir.join("target").join("debug"),
     ];
     for c in &candidates {
-        if c.join("di_qt_bridge.dll").is_file() && c.join("Qt6Core.dll").is_file() {
+        if c.join("flux_qt_bridge.dll").is_file() && c.join("Qt6Core.dll").is_file() {
             return c.clone();
         }
     }
     for c in &candidates {
-        if c.join("di_qt_bridge.dll").is_file() {
+        if c.join("flux_qt_bridge.dll").is_file() {
             return c.clone();
         }
     }
@@ -141,7 +141,7 @@ fn configure_qt_paths(rt_dir: &Path) {
 unsafe fn load_sym<T: Copy>(h: HMODULE, name: &[u8]) -> Result<T, String> {
     let proc = GetProcAddress(h, PCSTR(name.as_ptr())).ok_or_else(|| {
         format!(
-            "missing symbol {} in di_qt_bridge.dll",
+            "missing symbol {} in flux_qt_bridge.dll",
             String::from_utf8_lossy(&name[..name.len().saturating_sub(1)])
         )
     })?;
@@ -155,35 +155,52 @@ fn ensure_bridge() -> Result<&'static BridgeApi, String> {
     let rt_dir = resolve_runtime_dir();
     configure_qt_paths(&rt_dir);
 
-    let dll_path = rt_dir.join("di_qt_bridge.dll");
+    let dll_path = rt_dir.join("flux_qt_bridge.dll");
     let wide_dll = to_wide_str(&dll_path.to_string_lossy());
     let h = unsafe {
         LoadLibraryW(PCWSTR(wide_dll.as_ptr()))
             .or_else(|_| {
-                let fallback = to_wide_str("di_qt_bridge.dll");
+                let fallback = to_wide_str("flux_qt_bridge.dll");
                 LoadLibraryW(PCWSTR(fallback.as_ptr()))
             })
             .map_err(|e| format!("LoadLibraryW({}): {}", dll_path.display(), e))?
     };
 
+    // A bridge from another build (an update that replaced only the exe, a stale exe next to a
+    // fresh target\release) can lack exports or read the slices differently: stop here, and say so.
+    let built = unsafe {
+        GetProcAddress(h, PCSTR(b"flux_qt_build_id\0".as_ptr())).map(|f| {
+            let f: unsafe extern "C" fn() -> *const std::ffi::c_char = std::mem::transmute(f);
+            std::ffi::CStr::from_ptr(f()).to_string_lossy().into_owned()
+        })
+    };
+    if built.as_deref() != Some(env!("FLUX_BRIDGE_ID")) {
+        return Err(format!(
+            "{} is from another build (bridge {}, app {})",
+            dll_path.display(),
+            built.as_deref().unwrap_or("older than 2.7"),
+            env!("FLUX_BRIDGE_ID")
+        ));
+    }
+
     let api = unsafe {
         BridgeApi {
             _module: h,
-            run: load_sym(h, b"di_qt_run\0")?,
-            set_slice: load_sym(h, b"di_qt_set_slice\0")?,
-            emit_party: load_sym(h, b"di_qt_emit_party\0")?,
-            emit_mini_ping: load_sym(h, b"di_qt_emit_mini_ping\0")?,
-            emit_shake: load_sym(h, b"di_qt_emit_shake\0")?,
-            emit_focus: load_sym(h, b"di_qt_emit_focus\0")?,
-            emit_settings_search: load_sym(h, b"di_qt_emit_settings_search\0")?,
-            snap: load_sym(h, b"di_qt_snap\0")?,
-            record: load_sym(h, b"di_qt_record\0")?,
-            sync_tray: load_sym(h, b"di_qt_sync_tray\0")?,
-            set_fast_tick: load_sym(h, b"di_qt_set_fast_tick\0")?,
-            set_tick_ms: load_sym(h, b"di_qt_set_tick_ms\0")?,
-            wake: load_sym(h, b"di_qt_wake\0")?,
-            quit: load_sym(h, b"di_qt_quit\0")?,
-            post_viz: load_sym(h, b"di_qt_post_viz\0")?,
+            run: load_sym(h, b"flux_qt_run\0")?,
+            set_slice: load_sym(h, b"flux_qt_set_slice\0")?,
+            emit_party: load_sym(h, b"flux_qt_emit_party\0")?,
+            emit_mini_ping: load_sym(h, b"flux_qt_emit_mini_ping\0")?,
+            emit_shake: load_sym(h, b"flux_qt_emit_shake\0")?,
+            emit_focus: load_sym(h, b"flux_qt_emit_focus\0")?,
+            emit_settings_search: load_sym(h, b"flux_qt_emit_settings_search\0")?,
+            snap: load_sym(h, b"flux_qt_snap\0")?,
+            record: load_sym(h, b"flux_qt_record\0")?,
+            sync_tray: load_sym(h, b"flux_qt_sync_tray\0")?,
+            set_fast_tick: load_sym(h, b"flux_qt_set_fast_tick\0")?,
+            set_tick_ms: load_sym(h, b"flux_qt_set_tick_ms\0")?,
+            wake: load_sym(h, b"flux_qt_wake\0")?,
+            quit: load_sym(h, b"flux_qt_quit\0")?,
+            post_viz: load_sym(h, b"flux_qt_post_viz\0")?,
         }
     };
     let _ = BRIDGE.set(api);
@@ -191,7 +208,7 @@ fn ensure_bridge() -> Result<&'static BridgeApi, String> {
 }
 
 // ============================================================================
-// Global Image Store for `image://di/<key>`
+// Global Image Store for `image://flux/<key>`
 // ============================================================================
 
 fn image_map() -> &'static Mutex<HashMap<String, Arc<BgraImage>>> {
@@ -223,7 +240,7 @@ unsafe extern "C" fn cb_get_image(
     id: *const u8,
     id_len: usize,
     img_ctx: *mut c_void,
-    writer: DiImageWriteFn,
+    writer: FluxImageWriteFn,
 ) -> bool {
     if id.is_null() || id_len == 0 {
         return false;
@@ -330,7 +347,7 @@ pub fn emit_settings_search(query: &str) {
 }
 
 /// Record the island window for `seconds` into `<dir>`: a PNG per frame and `frames.txt` with
-/// their times (see `di_qt_record`). Returns at once; the recording runs on the GUI thread's timer.
+/// their times (see `flux_qt_record`). Returns at once; the recording runs on the GUI thread's timer.
 pub fn record(dir: &str, seconds: f64) {
     if let Some(api) = BRIDGE.get() {
         unsafe {
@@ -339,7 +356,7 @@ pub fn record(dir: &str, seconds: f64) {
     }
 }
 
-/// Save every visible app window to `<dir>/<prefix>-<window>.png` (see `di_qt_snap`).
+/// Save every visible app window to `<dir>/<prefix>-<window>.png` (see `flux_qt_snap`).
 pub fn snap(dir: &str, prefix: &str) {
     if let Some(api) = BRIDGE.get() {
         unsafe {
@@ -463,16 +480,37 @@ unsafe extern "C" fn tramp_aux_hwnd<H: QtHandler>(
     }
 }
 
+/// The app can't show its own UI without the bridge: a plain message box says what's wrong and how
+/// to fix it, instead of the island silently not starting (a --silent start at sign-in included).
+fn tell_broken_install(err: &str) {
+    use crate::app_info::{APP_NAME, REPO};
+    let fix = if REPO.is_empty() {
+        "Install it again.".to_string()
+    } else {
+        format!("Install it again with the latest setup from github.com/{}/releases.", REPO)
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+    let text = to_wide_str(&format!(
+        "{} can't start: its files don't belong together.\n\n{}\n\n({})",
+        APP_NAME, fix, err
+    ));
+    let title = to_wide_str(APP_NAME);
+    unsafe {
+        MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), MB_OK | MB_ICONERROR);
+    }
+}
+
 pub fn run_qt_app<H: QtHandler>(handler: &mut H, renderer_mode: i32) -> i32 {
     let api = match ensure_bridge() {
         Ok(a) => a,
         Err(err) => {
             log_write(&format!("Qt bridge load failed: {}", err));
             eprintln!("Qt bridge load failed: {}", err);
+            tell_broken_install(&err);
             return 3;
         }
     };
-    let cb = DiRustCallbacks {
+    let cb = FluxRustCallbacks {
         on_ready: tramp_ready::<H>,
         on_tick: tramp_tick::<H>,
         on_action: tramp_action::<H>,

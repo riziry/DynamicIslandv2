@@ -15,10 +15,10 @@ static void writeImageCallback(void* ctx, uint32_t w, uint32_t h, const uint8_t*
     *out = std::move(img);
 }
 
-DiImageProvider::DiImageProvider(const DiRustCallbacks* cb)
+FluxImageProvider::FluxImageProvider(const FluxRustCallbacks* cb)
     : QQuickImageProvider(QQuickImageProvider::Image), m_cb(*cb) {}
 
-QImage DiImageProvider::requestImage(const QString& id, QSize* size, const QSize& requestedSize) {
+QImage FluxImageProvider::requestImage(const QString& id, QSize* size, const QSize& requestedSize) {
     int qIdx = id.indexOf(QLatin1Char('?'));
     QString clean = qIdx >= 0 ? id.left(qIdx) : id;
     QByteArray utf8 = clean.toUtf8();
@@ -46,7 +46,7 @@ QImage DiImageProvider::requestImage(const QString& id, QSize* size, const QSize
     return result;
 }
 
-IslandBridge::IslandBridge(const DiRustCallbacks& cb, QObject* parent)
+IslandBridge::IslandBridge(const FluxRustCallbacks& cb, QObject* parent)
     : QObject(parent), m_cb(cb) {
     m_interactiveRect = QRectF(0, 0, 260, 48);
 
@@ -61,7 +61,7 @@ IslandBridge::IslandBridge(const DiRustCallbacks& cb, QObject* parent)
         EVENT_SYSTEM_FOREGROUND,
         EVENT_SYSTEM_FOREGROUND,
         nullptr,
-        diForegroundHook,
+        fluxForegroundHook,
         0,
         0,
         WINEVENT_OUTOFCONTEXT | WINEVENT_SKIPOWNPROCESS

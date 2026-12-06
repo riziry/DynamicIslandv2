@@ -1,6 +1,6 @@
-// Hidden Win32 message host window (titled "Dynamic Island": an identifier, kept across renames) created on the Qt main GUI thread.
+// Hidden Win32 message host window (class `ipc::MSG_CLASS`, title `ipc::MSG_TITLE`) created on the Qt main GUI thread.
 // Receives:
-// - `WM_COPYDATA` (`DynamicIsland.exe --ipc <cmd> [args]`)
+// - `WM_COPYDATA` (`FluxIsland.exe --ipc <cmd> [args]`)
 // - `WM_HOTKEY` (Global hotkeys + `WinKeys` bounce hotkey)
 // - `WM_CLIPBOARDUPDATE` (`AddClipboardFormatListener`)
 // - `WM_POWERBROADCAST` (AC plug/unplug & battery status changes)
@@ -11,7 +11,6 @@ use crate::ipc;
 use crate::services::winkeys::BOUNCE_HK_ID;
 use crate::services::{set_wake_hwnd, AppEvent, EventSink, WM_APP_WAKE};
 use std::sync::Mutex;
-use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::DataExchange::{
     AddClipboardFormatListener, RemoveClipboardFormatListener,
@@ -97,7 +96,7 @@ impl WinMsgHost {
         *MSG_SINK.lock().unwrap() = Some(sink);
         unsafe {
             let hinstance = GetModuleHandleW(None).unwrap_or_default();
-            let cls_name = w!("DynamicIslandMsgHost");
+            let cls_name = crate::ipc::MSG_CLASS;
             let wc = WNDCLASSW {
                 lpfnWndProc: Some(msg_wnd_proc),
                 hInstance: hinstance.into(),
@@ -106,13 +105,12 @@ impl WinMsgHost {
             };
             let _ = RegisterClassW(&wc);
 
-            // Top-level invisible window titled "Dynamic Island" so `FindWindowW(None, "Dynamic Island")`
-            // from `--ipc` locates it reliably. The title is an identifier, not the app's name: it stays
-            // "Dynamic Island" whatever `APP_NAME` says, so older copies and scripts still find this one.
+            // Top-level invisible window that `--ipc` finds by class and title (`FindWindowW`). Both are
+            // identifiers: they stay put if the display name (`APP_NAME`) changes, so scripts keep working.
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 cls_name,
-                w!("Dynamic Island"),
+                crate::ipc::MSG_TITLE,
                 WS_POPUP,
                 -32000,
                 -32000,

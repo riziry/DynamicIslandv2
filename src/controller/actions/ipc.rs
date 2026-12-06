@@ -183,7 +183,7 @@ impl AppController {
                 self.post_toast(note);
             }
             // `snap <dir> [prefix]`: README screenshots of every visible window, alpha kept.
-            // Only with DI_DEBUG=1, so a normal install never writes files on request.
+            // Only with FLUX_DEBUG=1, so a normal install never writes files on request.
             "snap" => {
                 if crate::app_info::debug_enabled() && !arg1.is_empty() {
                     let prefix = parts.get(2).map(|s| s.as_str()).unwrap_or("");
@@ -191,7 +191,7 @@ impl AppController {
                 }
             }
             // `record <dir> [seconds]`: video frames of the island window (README / promo clips), alpha
-            // kept, for 10 s by default (at most 120). DI_DEBUG=1 only, like `snap`.
+            // kept, for 10 s by default (at most 120). FLUX_DEBUG=1 only, like `snap`.
             "record" => {
                 if crate::app_info::debug_enabled() && !arg1.is_empty() {
                     let secs = parts.get(2).and_then(|s| s.parse::<f64>().ok()).unwrap_or(10.0).clamp(0.5, 120.0);

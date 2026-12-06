@@ -1,13 +1,14 @@
 // Single-file installer for the app (Flux Island; its name and version come from ../Cargo.toml).
 //
 // It carries the release zip (built in by build.rs), unpacks it to a temporary folder and hands over
-// to the app's own installer, `DynamicIsland.exe --install`. So there is exactly one install and
-// uninstall path: the same per-user folder (%LOCALAPPDATA%\Programs\DynamicIsland), Start menu entry,
+// to the app's own installer, `FluxIsland.exe --install`. So there is exactly one install and
+// uninstall path: the same per-user folder (%LOCALAPPDATA%\Programs\FluxIsland), Start menu entry,
 // start-with-Windows entry and Apps & features entry as the setup wizard inside the app. Settings and
-// to-dos (%APPDATA%\DynamicIsland) are never touched.
+// to-dos (%APPDATA%\FluxIsland) stay as they are; an install from before the rename
+// (DynamicIsland) has its data folder and install moved over by the app (see src/migrate.rs).
 //
-//   DynamicIsland-Setup.exe            asks first, shows progress, then starts the installed app
-//   DynamicIsland-Setup.exe --silent   no questions, no window, doesn't start the app; exit code 0 = installed
+//   FluxIsland-Setup.exe            asks first, shows progress, then starts the installed app
+//   FluxIsland-Setup.exe --silent   no questions, no window, doesn't start the app; exit code 0 = installed
 
 #![windows_subsystem = "windows"]
 
@@ -43,11 +44,11 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WNDCLASSEXW, WS_CAPTION, WS_CHILD, WS_VISIBLE,
 };
 
-/// The release zip (empty when built without DI_SETUP_PAYLOAD)
+/// The release zip (empty when built without FLUX_SETUP_PAYLOAD)
 static PAYLOAD: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/payload.zip"));
-const VERSION: &str = env!("DI_SETUP_VERSION");
+const VERSION: &str = env!("FLUX_SETUP_VERSION");
 /// The app's name as people see it (`[package.metadata.app] name` in ../Cargo.toml)
-const NAME: &str = env!("DI_SETUP_NAME");
+const NAME: &str = env!("FLUX_SETUP_NAME");
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 const STEP_UNPACK: usize = 1;
@@ -65,12 +66,20 @@ fn install_dir() -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
         .join("Programs")
-        .join("DynamicIsland")
+        .join("FluxIsland")
 }
 
 fn installed_exe() -> PathBuf {
-    install_dir().join("DynamicIsland.exe")
+    install_dir().join("FluxIsland.exe")
 }
+
+/// The exe of an install from before the rename (Dynamic Island, up to 2.6.0)
+fn legacy_installed_exe() -> PathBuf {
+    install_dir().with_file_name("DynamicIsland").join("DynamicIsland.exe")
+}
+
+/// What a running island's exe is called: this version's, and the one before the rename (v1 too)
+const ISLAND_EXES: [&str; 2] = ["FluxIsland.exe", "DynamicIsland.exe"];
 
 fn message(text: &str, style: MESSAGEBOX_STYLE) -> windows::Win32::UI::WindowsAndMessaging::MESSAGEBOX_RESULT {
     let title = HSTRING::from(format!("{} {} Setup", NAME, VERSION));
@@ -83,7 +92,7 @@ fn main() {
         .any(|a| a.eq_ignore_ascii_case("--silent") || a.eq_ignore_ascii_case("/s"));
 
     // one setup at a time (a second double-click while it works does nothing)
-    let _single = unsafe { CreateMutexW(None, true, w!("DynIsland_Setup")) };
+    let _single = unsafe { CreateMutexW(None, true, w!("FluxIsland_Setup")) };
     if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
         return;
     }
@@ -101,7 +110,15 @@ fn main() {
     }
 
     let updating = installed_exe().is_file();
-    let question = if updating {
+    let question = if !updating && legacy_installed_exe().is_file() {
+        format!(
+            "Update Dynamic Island to {NAME} {VERSION}?\n\n\
+             Dynamic Island is now called {NAME}. It moves to\n\
+             %LOCALAPPDATA%\\Programs\\FluxIsland\n\
+             and your settings, to-dos and chats move along to %APPDATA%\\FluxIsland.\n\n\
+             If the island is running, it closes for a moment and starts again when the update is done."
+        )
+    } else if updating {
         format!(
             "Update {NAME} to {VERSION}?\n\n\
              If the island is running, it closes for a moment and starts again when the update is done. \
@@ -111,7 +128,7 @@ fn main() {
         format!(
             "Install {NAME} {VERSION}?\n\n\
              It installs for your Windows user only (no admin rights needed) into\n\
-             %LOCALAPPDATA%\\Programs\\DynamicIsland\n\n\
+             %LOCALAPPDATA%\\Programs\\FluxIsland\n\n\
              You get a Start menu entry, it starts with Windows, and you can remove it any time from \
              Settings → Apps → Installed apps."
         )
@@ -138,18 +155,19 @@ fn main() {
 
 /// Unpack → close a running island → `--install`. `report(step, percent)` drives the progress window.
 fn install(report: &dyn Fn(usize, u32)) -> Result<(), String> {
-    let tmp = env::temp_dir().join(format!("DynamicIsland-Setup-{}", std::process::id()));
+    let tmp = env::temp_dir().join(format!("FluxIsland-Setup-{}", std::process::id()));
     let _ = fs::remove_dir_all(&tmp);
     fs::create_dir_all(&tmp).map_err(|e| format!("Couldn't create a temporary folder ({e})."))?;
 
     let result = (|| {
         unpack(&tmp, report)?;
-        let exe = tmp.join("DynamicIsland.exe");
+        let exe = tmp.join("FluxIsland.exe");
         if !exe.is_file() {
-            return Err("The setup's payload has no DynamicIsland.exe.".to_string());
+            return Err("The setup's payload has no FluxIsland.exe.".to_string());
         }
 
-        // a running island (v1 or v2) holds its exe open: ask it to quit, the way its tray menu does
+        // a running island (this version, or one from before the rename) holds its exe open: ask it to
+    // quit, the way its tray menu does (`--ipc` reaches the old ones too)
         report(STEP_CLOSE, 78);
         close_running_island(&exe)?;
 
@@ -162,7 +180,7 @@ fn install(report: &dyn Fn(usize, u32)) -> Result<(), String> {
             .map_err(|e| format!("Couldn't start the installer ({e})."))?;
         if !status.success() {
             return Err("The app's installer reported a problem. Details are in\n\
-                        %APPDATA%\\DynamicIsland\\error.log"
+                        %APPDATA%\\FluxIsland\\error.log"
                 .to_string());
         }
         report(STEP_INSTALL, 100);
@@ -201,10 +219,13 @@ fn unpack(dst: &Path, report: &dyn Fn(usize, u32)) -> Result<(), String> {
 
 fn island_running() -> bool {
     Command::new("tasklist")
-        .args(["/FI", "IMAGENAME eq DynamicIsland.exe", "/NH"])
+        .args(["/NH", "/FO", "CSV"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).to_ascii_lowercase().contains("dynamicisland.exe"))
+        .map(|o| {
+            let list = String::from_utf8_lossy(&o.stdout).to_ascii_lowercase();
+            ISLAND_EXES.iter().any(|exe| list.contains(&format!("\"{}\"", exe.to_ascii_lowercase())))
+        })
         .unwrap_or(false)
 }
 
@@ -223,7 +244,7 @@ fn close_running_island(ipc_exe: &Path) -> Result<(), String> {
     if island_running() {
         // didn't answer: the installer has to replace its files, so close it the hard way
         let _ = Command::new("taskkill")
-            .args(["/F", "/IM", "DynamicIsland.exe"])
+            .args(["/F", "/IM", ISLAND_EXES[0], "/IM", ISLAND_EXES[1]])
             .creation_flags(CREATE_NO_WINDOW)
             .status();
         thread::sleep(Duration::from_millis(600));
@@ -245,7 +266,7 @@ fn run_with_progress() {
         let _ = InitCommonControlsEx(&icc);
 
         let hinst: HINSTANCE = GetModuleHandleW(None).map(|h| h.into()).unwrap_or_default();
-        let class = w!("DynamicIslandSetup");
+        let class = w!("FluxIslandSetup");
         let wc = WNDCLASSEXW {
             cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
             lpfnWndProc: Some(wnd_proc),

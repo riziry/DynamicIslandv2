@@ -46,7 +46,7 @@ impl Schedule {
     }
 }
 
-/// A step of the startup timeline (DI_DEBUG).
+/// A step of the startup timeline (FLUX_DEBUG).
 fn mark(label: &str) {
     crate::app_info::startup_mark(label);
 }

@@ -17,7 +17,7 @@
 //! | toast.rs        | posting / dismissing toasts, OSDs, battery notes, the welcome         |
 //! | media.rs        | the song ↔ lyrics glue (lookups, the pill's line, nudges)             |
 //! | timer.rs        | countdown glue (start, pause, Focus phases, time's up)                |
-//! | config_sync.rs  | the config file (dynamicisland.conf): load, hot reload, problems      |
+//! | config_sync.rs  | the config file (fluxisland.conf): load, hot reload, problems      |
 //! | events/         | background `AppEvent`s from the services, one file per domain         |
 //! | actions/        | QML actions (`Backend.dispatch`) and `--ipc`, one file per page       |
 //! | util.rs         | sounds and the boot id                                                 |

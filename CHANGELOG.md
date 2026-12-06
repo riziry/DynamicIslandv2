@@ -7,6 +7,35 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-06
+
+### Changed
+
+- **Everything is called Flux Island now, files and folders too.** 2.6.0 renamed what you read; 2.7.0 renames the rest:
+
+  |  | Up to 2.6.0 | From 2.7.0 |
+  |---|---|---|
+  | The app | `DynamicIsland.exe` | `FluxIsland.exe` |
+  | Install folder | `%LOCALAPPDATA%\Programs\DynamicIsland` | `%LOCALAPPDATA%\Programs\FluxIsland` |
+  | Settings, to-dos, chats | `%APPDATA%\DynamicIsland` | `%APPDATA%\FluxIsland` |
+  | Config file | `dynamicisland.conf` | `fluxisland.conf` |
+  | Downloads | `DynamicIsland-Setup-v….exe`, `DynamicIsland-v….zip` | `FluxIsland-Setup-v….exe`, `FluxIsland-v….zip` |
+
+- **Coming from 2.6.0 or older? Run the new setup once.** The in-app update of those versions can't make this jump (it reports that the release zip has no `DynamicIsland.exe`). Download `FluxIsland-Setup-v2.7.0.exe` and run it. It closes the old island, then:
+  - moves your settings, to-dos, chats and config file to `%APPDATA%\FluxIsland`. Paths saved inside (Shelf files, AI images) follow the move.
+  - installs into the new folder, and removes the old install with its start-up and Apps & features entries.
+  - keeps your desktop shortcut, pointed at the new app.
+- Scripts and hotkey tools that run `DynamicIsland.exe --ipc …` need the new name, `FluxIsland.exe`. The commands themselves are unchanged.
+- Started from the portable zip instead, Flux Island asks a running older island to quit, moves the data folder the same way, and takes over its start-with-Windows entry.
+- The AI's default instructions now name Flux Island. If you never changed them, you get the new text. Instructions you wrote yourself stay as they are.
+- Running the setup again no longer removes an existing desktop shortcut. To remove it from a script, use `--install --no-desktop`.
+- For contributors: the debug switches are `FLUX_DEBUG`, `FLUX_QML_LOG`, `FLUX_DEV_QML` and so on (were `DI_*`), the bridge is `flux_qt_bridge.dll`, and QML images come from `image://flux/`.
+
+### Fixed
+
+- **Updating from inside the app could leave it unable to start.** The update replaced only the exe, not the UI that lives next to it (`di_qt_bridge.dll`) or the Qt runtime. So 2.5.0 and older, updated to 2.6.0 from Settings → About, didn't start again, without a word. Updates now replace the whole app folder, and put everything back if a file can't be replaced. If this happened to you, run the 2.7.0 setup.
+- If the app's files come from different builds anyway, it now says so in a message, with a link to the setup, instead of not starting.
+
 ## [2.6.0] - 2026-12-06
 
 ### Added

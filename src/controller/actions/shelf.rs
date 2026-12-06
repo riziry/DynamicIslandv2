@@ -104,7 +104,7 @@ impl AppController {
             // drag a clip out as a .txt file into any app or folder. Never a password.
             "clip:dragOut" => {
                 let id = val_i64(&payload, -1) as u64;
-                let dir = std::env::temp_dir().join("DynamicIsland clips");
+                let dir = std::env::temp_dir().join("FluxIsland clips");
                 if let Some(path) = self.clip.history().by_id(id).and_then(|e| clip_to_file(e, &dir)) {
                     start_shelf_drag_out(&[path], false);
                 }

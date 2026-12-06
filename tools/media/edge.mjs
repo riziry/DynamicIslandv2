@@ -22,11 +22,11 @@ const TYPES = { '.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/ja
 
 export function findBrowser() {
   const pf = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles, process.env.LOCALAPPDATA].filter(Boolean);
-  const candidates = [process.env.DI_BROWSER,
+  const candidates = [process.env.FLUX_BROWSER,
     ...pf.map(p => path.join(p, 'Microsoft', 'Edge', 'Application', 'msedge.exe')),
     ...pf.map(p => path.join(p, 'Google', 'Chrome', 'Application', 'chrome.exe'))].filter(Boolean);
   const hit = candidates.find(p => fs.existsSync(p));
-  if (!hit) throw new Error('No Edge or Chrome found (set DI_BROWSER to a Chromium browser).');
+  if (!hit) throw new Error('No Edge or Chrome found (set FLUX_BROWSER to a Chromium browser).');
   return hit;
 }
 

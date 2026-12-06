@@ -1,8 +1,8 @@
-# Generates DynamicIsland.ico (16-256 px, PNG-compressed entries); build.rs embeds it in the exe and the Qt bridge uses it for the tray.
+# Generates FluxIsland.ico (16-256 px, PNG-compressed entries); build.rs embeds it in the exe and the Qt bridge uses it for the tray.
 # The mark: a dark rounded tile holding the island pill with a soft rim and the green "live" dot.
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File tools\make-icon.ps1
 Add-Type -AssemblyName System.Drawing
-$out = Join-Path (Split-Path $PSScriptRoot -Parent) 'DynamicIsland.ico'
+$out = Join-Path (Split-Path $PSScriptRoot -Parent) 'FluxIsland.ico'
 
 function RoundRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
     $p = New-Object Drawing.Drawing2D.GraphicsPath

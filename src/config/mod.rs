@@ -1,4 +1,4 @@
-//! The user's config file, `%APPDATA%\DynamicIsland\dynamicisland.conf`: a hand-editable,
+//! The user's config file, `%APPDATA%\FluxIsland\fluxisland.conf`: a hand-editable,
 //! Hyprland-style text file that the island reloads as soon as it is saved.
 //!
 //! - `schema.rs` lists every key (section, name, type, the settings field it sets, its comment).
@@ -32,7 +32,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-pub const FILE_NAME: &str = "dynamicisland.conf";
+pub const FILE_NAME: &str = "fluxisland.conf";
 
 pub fn config_path() -> PathBuf {
     data_dir().join(FILE_NAME)
@@ -738,7 +738,7 @@ commands {
     }
 }
 
-/// Renders the first config file from the real settings.json (read only) into DI_TEMPLATE_OUT and
+/// Renders the first config file from the real settings.json (read only) into FLUX_TEMPLATE_OUT and
 /// checks it reads back as the same settings: `cargo test real_settings -- --ignored`.
 #[cfg(test)]
 mod real_data {
@@ -748,10 +748,10 @@ mod real_data {
     #[ignore]
     fn real_settings_round_trip() {
         let src = std::env::var_os("APPDATA").map(PathBuf::from).unwrap()
-            .join("DynamicIsland").join("settings.json");
+            .join("FluxIsland").join("settings.json");
         let mut s: AppSettings = crate::store::read_json(&src).expect("settings.json");
         s.normalize();
-        let out = PathBuf::from(std::env::var("DI_TEMPLATE_OUT").expect("DI_TEMPLATE_OUT"));
+        let out = PathBuf::from(std::env::var("FLUX_TEMPLATE_OUT").expect("FLUX_TEMPLATE_OUT"));
         let _ = fs::remove_file(&out);
         let before = serde_json::to_value(&s).unwrap();
         let c = Config::new(out.clone());

@@ -9,13 +9,13 @@ use std::sync::{Arc, OnceLock};
 /// and the Qt bridge by build.rs).
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// The app's name as people see it; set once in build.rs (`APP_NAME`).
-pub const APP_NAME: &str = env!("DI_APP_NAME");
+pub const APP_NAME: &str = env!("FLUX_APP_NAME");
 /// GitHub `owner/name` whose Releases feed the in-app updater and the "Open on GitHub" button.
 /// Empty = no release source: update checks are skipped and the buttons are hidden.
 /// Deliberately NOT the legacy v1 repo (riziry/DynamicIsland): its releases are the old WPF build
 /// and would replace this app on "update".
 pub const REPO: &str = "riziry/FluxIsland";
-pub const USER_AGENT: &str = concat!("DynamicIsland/", env!("CARGO_PKG_VERSION"), " (Windows)");
+pub const USER_AGENT: &str = concat!("FluxIsland/", env!("CARGO_PKG_VERSION"), " (Windows)");
 
 pub fn http_agent_builder() -> ureq::AgentBuilder {
     static TLS: OnceLock<Arc<ureq::native_tls::TlsConnector>> = OnceLock::new();
@@ -47,7 +47,7 @@ pub fn data_dir() -> PathBuf {
         let base = env::var_os("APPDATA")
             .map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from("."));
-        base.join("DynamicIsland")
+        base.join("FluxIsland")
     })
     .clone()
 }
@@ -59,7 +59,7 @@ pub fn mark_process_start() {
     let _ = STARTED.set(std::time::Instant::now());
 }
 
-/// The startup timeline (DI_DEBUG): `startup +412 ms qml loaded · private 140 MB`, so slow steps
+/// The startup timeline (FLUX_DEBUG): `startup +412 ms qml loaded · private 140 MB`, so slow steps
 /// and memory jumps show where they happen.
 pub fn startup_mark(label: &str) {
     if !debug_enabled() {
@@ -91,7 +91,7 @@ pub fn private_mb() -> u64 {
 
 pub fn debug_enabled() -> bool {
     static DBG: OnceLock<bool> = OnceLock::new();
-    *DBG.get_or_init(|| env::var("DI_DEBUG").map(|v| v == "1").unwrap_or(false))
+    *DBG.get_or_init(|| env::var("FLUX_DEBUG").map(|v| v == "1").unwrap_or(false))
 }
 
 pub fn log_trace(msg: &str) {

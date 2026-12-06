@@ -1,5 +1,6 @@
-// Per-user installer & uninstaller (%LOCALAPPDATA%\Programs\DynamicIsland, Start Menu/Desktop .lnk,
-// HKCU Uninstall & Run entries), using the same paths and registry keys as v1 so it upgrades in place.
+// Per-user installer & uninstaller (%LOCALAPPDATA%\Programs\FluxIsland, Start Menu/Desktop .lnk,
+// HKCU Uninstall & Run entries). An install from before the rename (Programs\DynamicIsland, which
+// v1 shared) is retired at the end of `install` (see migrate.rs).
 
 use crate::app_info::{data_dir, log_write, APP_NAME, VERSION};
 use crate::store::{set_startup, to_wide, to_wide_str};
@@ -28,11 +29,11 @@ pub fn install_dir() -> PathBuf {
     let base = env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    base.join("Programs").join("DynamicIsland")
+    base.join("Programs").join("FluxIsland")
 }
 
 pub fn installed_exe() -> PathBuf {
-    install_dir().join("DynamicIsland.exe")
+    install_dir().join("FluxIsland.exe")
 }
 
 /// Shortcut names earlier versions used. An install replaces them with the current name instead of
@@ -151,6 +152,7 @@ pub fn install(create_desktop_shortcut: bool) -> Result<(), String> {
 
     let total_bytes = dir_size_bytes(&dir);
     write_uninstall_registry(&dir, &dst_exe, total_bytes)?;
+    crate::migrate::retire_legacy_install();
     Ok(())
 }
 
@@ -247,7 +249,7 @@ fn write_uninstall_registry(dir: &Path, exe: &Path, total_bytes: u64) -> Result<
         let mut hkey = HKEY::default();
         RegCreateKeyExW(
             HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DynamicIsland"),
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FluxIsland"),
             0,
             PCWSTR::null(),
             REG_OPTION_NON_VOLATILE,
@@ -309,7 +311,7 @@ pub fn uninstall() {
             MB_YESNO | MB_ICONQUESTION,
         ) == IDYES;
 
-        // Terminate other DynamicIsland.exe processes
+        // Terminate other FluxIsland.exe processes
         let my_pid = std::process::id();
         let _ = Command::new("taskkill")
             .args([
@@ -317,7 +319,7 @@ pub fn uninstall() {
                 "/FI",
                 &format!("PID ne {}", my_pid),
                 "/IM",
-                "DynamicIsland.exe",
+                "FluxIsland.exe",
             ])
             .creation_flags(CREATE_NO_WINDOW)
             .status();
@@ -329,7 +331,7 @@ pub fn uninstall() {
         remove_legacy_lnks(&desktop_dir());
         let _ = RegDeleteTreeW(
             HKEY_CURRENT_USER,
-            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DynamicIsland"),
+            w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\FluxIsland"),
         );
 
         let ddir = data_dir();

@@ -24,7 +24,7 @@ How Flux Island is put together, for anyone changing its code. For building and 
  ┌────────────────────────────────────────┐   slices (JSON)     ┌──────────────────┐
  │ Rust core                              │ ──────────────────▶ │ C++ bridge       │
  │  src/features/    subsystems + state   │                     │ cpp/             │
- │  src/controller/  the coordinator      │ ◀────────────────── │ di_qt_bridge.dll │
+ │  src/controller/  the coordinator      │ ◀────────────────── │ flux_qt_bridge.dll │
  └────────────────────────────────────────┘   actions           └────────┬─────────┘
                                                                           │ Backend.*
                                                                           ▼
@@ -35,7 +35,7 @@ How Flux Island is put together, for anyone changing its code. For building and 
 ```
 
 - **The Rust core** owns every bit of state and everything that talks to Windows. It never draws.
-- **The C++ bridge** (`cpp/`, built into `di_qt_bridge.dll` and loaded at runtime) runs Qt, exposes the core's state to QML as the `Backend` object, hands QML's actions back to Rust, and does the Win32 work an always-on-top overlay needs (click-through, no focus stealing, staying above the taskbar).
+- **The C++ bridge** (`cpp/`, built into `flux_qt_bridge.dll` and loaded at runtime) runs Qt, exposes the core's state to QML as the `Backend` object, hands QML's actions back to Rust, and does the Win32 work an always-on-top overlay needs (click-through, no focus stealing, staying above the taskbar).
 - **QML** (`qml/`) draws everything and animates it. It holds no state of its own beyond what's on screen (hover, an animation in flight): what to show always comes from a slice.
 
 ## Threads
@@ -91,7 +91,7 @@ Publishing costs a JSON round trip and re-evaluates every binding on that proper
 
 **Signals** for one-off moments that aren't state: `partyTriggered`, `miniPingTriggered(color)`, `shakeTriggered`, `focusInputRequested(target)`, `settingsSearchRequested(query)`.
 
-**Images** go through an image provider: Rust stores a picture under a key (`qt::set_image("media_art", …)`) and QML shows `image://di/media_art?v=3`. The `?v=` revision changes when the picture does, so QML reloads it then and only then.
+**Images** go through an image provider: Rust stores a picture under a key (`qt::set_image("media_art", …)`) and QML shows `image://flux/media_art?v=3`. The `?v=` revision changes when the picture does, so QML reloads it then and only then.
 
 ## Inside the core: subsystems and the coordinator
 
@@ -200,17 +200,17 @@ Conventions worth knowing before touching a page:
 | `cpp/tray.cpp` | The tray icon and its menu (also the island's right-click menu) |
 | `src/qt.rs` | The Rust side of that API: `set_slice`, `set_image`, the `emit_*` signals, `QtHandler` |
 
-`build.rs` compiles every `cpp/*.cpp` and bundles `qml/` into the DLL as a Qt resource. With `DI_DEV_QML=1` the app loads `qml/` from disk instead.
+`build.rs` compiles every `cpp/*.cpp` and bundles `qml/` into the DLL as a Qt resource. With `FLUX_DEV_QML=1` the app loads `qml/` from disk instead.
 
 ## Storage
 
-`src/store/` reads and writes `%APPDATA%\DynamicIsland\` in v1's formats (so v1 data carries over): `settings.json` (every setting; API keys DPAPI-encrypted by `store/secure.rs`), `todos.json`, `ai-chat.json`. `src/config/` lays the hand-editable `dynamicisland.conf` over the settings and writes changes back into it; see [config.md](config.md). Settings are saved on change; sliders and other rapid changes are debounced (`Schedule::save_due`).
+`src/store/` reads and writes `%APPDATA%\FluxIsland\` in v1's formats (so v1 data carries over): `settings.json` (every setting; API keys DPAPI-encrypted by `store/secure.rs`), `todos.json`, `ai-chat.json`. `src/config/` lays the hand-editable `fluxisland.conf` over the settings and writes changes back into it; see [config.md](config.md). Settings are saved on change; sliders and other rapid changes are debounced (`Schedule::save_due`).
 
 ## Adding things
 
 **A setting**
 1. A field in `AppSettings` (`src/store/settings.rs`) with its default, and its `settings.json` name.
-2. A row in `src/config/schema.rs` so the config file knows it, then `DI_WRITE_DOCS=1 cargo test config_reference_is_current` to update [config.md](config.md).
+2. A row in `src/config/schema.rs` so the config file knows it, then `FLUX_WRITE_DOCS=1 cargo test config_reference_is_current` to update [config.md](config.md).
 3. A row in the Settings section it belongs to (`qml/settings/`); it sends `settings:set` with the JSON name.
 4. If changing it must refresh something more than the usual slices, a case in `set_setting` (`actions/settings.rs`) and in `after_settings_changed` (`config_sync.rs`, for config file edits). Values changed by dragging need the cheap path there, or every mouse move rewrites `settings.json` and every slice.
 
@@ -243,4 +243,4 @@ And for startup (on screen in ~450 ms, ~208 MB):
 
 - Nothing slow before Qt is up: `AppController::new` takes a few milliseconds. Work that can wait (the app list, the file index) goes to a thread or a later tick; results that rarely change are cached (the wallpaper's accent color, in `wallpaper-seed.txt`, keyed by the file's size and date: worked out again only for a new wallpaper).
 - Fonts are loaded once, by file name, wherever they're found (`cpp/c_api.cpp`).
-- With `DI_DEBUG=1`, `error.log` has a `startup +N ms …` line for each step, with the memory at that point (see [development.md](development.md#logs)).
+- With `FLUX_DEBUG=1`, `error.log` has a `startup +N ms …` line for each step, with the memory at that point (see [development.md](development.md#logs)).

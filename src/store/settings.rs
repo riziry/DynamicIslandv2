@@ -3,7 +3,11 @@
 use super::*;
 
 
-pub const DEFAULT_PROMPT: &str = "You are an assistant inside a Windows Dynamic Island. Answer concisely. Use Markdown only when it helps (code blocks, short lists). Reply in the user's language.";
+pub const DEFAULT_PROMPT: &str = "You are an assistant inside Flux Island, an island at the top of the user's Windows screen. Answer concisely. Use Markdown only when it helps (code blocks, short lists). Reply in the user's language.";
+/// Defaults of earlier versions: a saved prompt that is still one of these gets today's default.
+const OLD_DEFAULT_PROMPTS: &[&str] = &[
+    "You are an assistant inside a Windows Dynamic Island. Answer concisely. Use Markdown only when it helps (code blocks, short lists). Reply in the user's language.",
+];
 
 pub(super) fn null_default<'de, D, T>(deserializer: D) -> Result<T, D::Error>
 where
@@ -560,6 +564,7 @@ impl AppSettings {
             || self
                 .system_prompt
                 .starts_with("Kamu adalah asisten di dalam Dynamic Island Windows.")
+            || OLD_DEFAULT_PROMPTS.contains(&self.system_prompt.as_str())
         {
             self.system_prompt = DEFAULT_PROMPT.to_string();
         }

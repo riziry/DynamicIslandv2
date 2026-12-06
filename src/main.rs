@@ -16,6 +16,7 @@ mod ipc;
 mod launcher;
 mod lyrics;
 mod markdown;
+mod migrate;
 mod physics;
 mod qt;
 mod services;
@@ -45,12 +46,19 @@ fn main() {
         return;
     }
 
-    // 1b. `--install [--desktop] [--no-startup]`: the setup wizard's Install step without the UI.
-    // Copies this build (exe + Qt runtime + fonts) to %LOCALAPPDATA%\Programs\DynamicIsland, adds the
-    // Start menu entry and "Apps & features" entry, and (unless --no-startup) points start-with-Windows
-    // at the installed copy, which also replaces an older build's start-up entry (same Run value).
+    // 1b. `--install [--desktop | --no-desktop] [--no-startup]`: the setup wizard's Install step
+    // without the UI. Copies this build (exe + Qt runtime + fonts) to %LOCALAPPDATA%\Programs\FluxIsland,
+    // adds the Start menu entry and "Apps & features" entry, and (unless --no-startup) points
+    // start-with-Windows at the installed copy. A desktop shortcut that's already there stays unless
+    // --no-desktop. An install from before the rename (DynamicIsland) is moved over: its data folder
+    // first (unless that old island still runs), its start-up entry, Apps & features entry and
+    // folder at the end (see migrate.rs).
     if args.iter().any(|a| a.eq_ignore_ascii_case("--install")) {
-        let desktop = args.iter().any(|a| a.eq_ignore_ascii_case("--desktop"));
+        if !migrate::legacy_island_running() {
+            migrate::data();
+        }
+        let has = |f: &str| args.iter().any(|a| a.eq_ignore_ascii_case(f));
+        let desktop = has("--desktop") || (!has("--no-desktop") && installer::has_desktop_shortcut());
         let startup = !args.iter().any(|a| a.eq_ignore_ascii_case("--no-startup"));
         match installer::install(desktop) {
             Ok(()) => {
@@ -87,9 +95,11 @@ fn main() {
         thread::sleep(Duration::from_millis(800));
     }
 
-    // 3. Single-instance mutex (`DynIsland_SingleInstance`)
+    // 3. One island at a time: `FluxIsland_SingleInstance`, and the mutex islands from before the
+    // rename hold (an old one that's running is asked to quit). Only then is the old data folder
+    // moved, with nothing left writing to it.
     let mutex_handle = unsafe {
-        let h = CreateMutexW(None, true, w!("DynIsland_SingleInstance")).unwrap_or_default();
+        let h = CreateMutexW(None, true, w!("FluxIsland_SingleInstance")).unwrap_or_default();
         if GetLastError() == ERROR_ALREADY_EXISTS {
             let _ = ipc::send(&["expand".to_string()]);
             if !h.0.is_null() {
@@ -99,6 +109,14 @@ fn main() {
         }
         h
     };
+    let Some(legacy_mutex) = migrate::take_legacy_mutex() else {
+        unsafe {
+            let _ = CloseHandle(mutex_handle);
+        }
+        return;
+    };
+    migrate::data();
+    migrate::carry_over_startup();
 
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
@@ -115,9 +133,11 @@ fn main() {
     // where the song was, for a restart in the middle of it
     ctrl.save_media_resume();
 
-    if !mutex_handle.0.is_null() {
-        unsafe {
-            let _ = CloseHandle(mutex_handle);
+    for h in [mutex_handle, legacy_mutex] {
+        if !h.0.is_null() {
+            unsafe {
+                let _ = CloseHandle(h);
+            }
         }
     }
     std::process::exit(code);

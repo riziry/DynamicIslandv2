@@ -16,13 +16,13 @@
 #include <cstdint>
 
 // Passed in by build.rs from Cargo.toml's `[package.metadata.app] name`
-#ifndef DI_APP_NAME
-#define DI_APP_NAME "Island"
+#ifndef FLUX_APP_NAME
+#define FLUX_APP_NAME "Island"
 #endif
 
-typedef void (*DiImageWriteFn)(void* ctx, uint32_t w, uint32_t h, const uint8_t* bgra_premul);
+typedef void (*FluxImageWriteFn)(void* ctx, uint32_t w, uint32_t h, const uint8_t* bgra_premul);
 
-struct DiRustCallbacks {
+struct FluxRustCallbacks {
     void (*on_ready)(void* user_data);
     void (*on_tick)(void* user_data);
     void (*on_action)(
@@ -39,12 +39,12 @@ struct DiRustCallbacks {
         const char* id,
         size_t id_len,
         void* img_ctx,
-        DiImageWriteFn writer
+        FluxImageWriteFn writer
     );
     void* user_data;
 };
 
-enum DiSliceId : int32_t {
+enum FluxSliceId : int32_t {
     SLICE_THEME = 0,
     SLICE_SETTINGS = 1,
     SLICE_ISLAND = 2,
@@ -62,13 +62,13 @@ enum DiSliceId : int32_t {
     SLICE_LYRICS = 14,
 };
 
-class DiImageProvider : public QQuickImageProvider {
+class FluxImageProvider : public QQuickImageProvider {
 public:
-    explicit DiImageProvider(const DiRustCallbacks* cb);
+    explicit FluxImageProvider(const FluxRustCallbacks* cb);
     QImage requestImage(const QString& id, QSize* size, const QSize& requestedSize) override;
 
 private:
-    DiRustCallbacks m_cb;
+    FluxRustCallbacks m_cb;
 };
 
 class IslandBridge : public QObject {
@@ -100,7 +100,7 @@ class IslandBridge : public QObject {
     Q_PROPERTY(QString appName READ appName CONSTANT)
 
 public:
-    explicit IslandBridge(const DiRustCallbacks& cb, QObject* parent = nullptr);
+    explicit IslandBridge(const FluxRustCallbacks& cb, QObject* parent = nullptr);
     ~IslandBridge() override;
 
     QVariantMap theme() const { return m_theme; }
@@ -122,7 +122,7 @@ public:
     int cursorBubble() const { return m_cursorBubble; }
     QVariantList vizLevels() const { return m_vizLevels; }
     bool vizLive() const { return m_vizLive; }
-    static QString appName() { return QStringLiteral(DI_APP_NAME); }
+    static QString appName() { return QStringLiteral(FLUX_APP_NAME); }
     void setViz(const QVariantList& levels, bool live);
     // Put the island back on top of the topmost band (taskbar etc.)
     void assertTopmost();
@@ -197,7 +197,7 @@ signals:
 private:
     void updateClickThrough(bool passThrough);
 
-    DiRustCallbacks m_cb;
+    FluxRustCallbacks m_cb;
     QVariantMap m_theme;
     QVariantMap m_settings;
     QVariantMap m_island;
@@ -238,23 +238,25 @@ private:
 };
 
 extern "C" {
-__declspec(dllexport) int di_qt_run(const DiRustCallbacks* cb, int32_t renderer_mode);
-__declspec(dllexport) void di_qt_set_slice(int32_t slice_id, const char* json_utf8, size_t json_len);
-__declspec(dllexport) void di_qt_emit_party(int32_t seed);
-__declspec(dllexport) void di_qt_emit_mini_ping(const char* color_utf8, size_t len);
-__declspec(dllexport) void di_qt_emit_shake();
-__declspec(dllexport) void di_qt_emit_focus(const char* target_utf8, size_t len);
-__declspec(dllexport) void di_qt_emit_settings_search(const char* query_utf8, size_t len);
+// The build this bridge came from (build.rs: FLUX_BRIDGE_ID): the exe checks it before anything else.
+__declspec(dllexport) const char* flux_qt_build_id();
+__declspec(dllexport) int flux_qt_run(const FluxRustCallbacks* cb, int32_t renderer_mode);
+__declspec(dllexport) void flux_qt_set_slice(int32_t slice_id, const char* json_utf8, size_t json_len);
+__declspec(dllexport) void flux_qt_emit_party(int32_t seed);
+__declspec(dllexport) void flux_qt_emit_mini_ping(const char* color_utf8, size_t len);
+__declspec(dllexport) void flux_qt_emit_shake();
+__declspec(dllexport) void flux_qt_emit_focus(const char* target_utf8, size_t len);
+__declspec(dllexport) void flux_qt_emit_settings_search(const char* query_utf8, size_t len);
 // Saves every visible app window to <dir>/<prefix>-<window>.png (alpha kept, cropped to what is drawn).
-__declspec(dllexport) void di_qt_snap(const char* dir_utf8, size_t dir_len, const char* prefix_utf8, size_t prefix_len);
+__declspec(dllexport) void flux_qt_snap(const char* dir_utf8, size_t dir_len, const char* prefix_utf8, size_t prefix_len);
 // Records the island window for `seconds`: <dir>/frame-00001.png … (alpha kept, whole window) and
 // <dir>/frames.txt, one "<file> <ms since the start>" line per frame.
-__declspec(dllexport) void di_qt_record(const char* dir_utf8, size_t dir_len, double seconds);
-__declspec(dllexport) void di_qt_sync_tray(bool dnd_on, bool caffeine_on);
-__declspec(dllexport) void di_qt_set_fast_tick(bool fast_16ms);
-__declspec(dllexport) void di_qt_set_tick_ms(int32_t ms);
-__declspec(dllexport) void di_qt_wake();
-__declspec(dllexport) void di_qt_quit();
+__declspec(dllexport) void flux_qt_record(const char* dir_utf8, size_t dir_len, double seconds);
+__declspec(dllexport) void flux_qt_sync_tray(bool dnd_on, bool caffeine_on);
+__declspec(dllexport) void flux_qt_set_fast_tick(bool fast_16ms);
+__declspec(dllexport) void flux_qt_set_tick_ms(int32_t ms);
+__declspec(dllexport) void flux_qt_wake();
+__declspec(dllexport) void flux_qt_quit();
 // Thread-safe: queues the levels to the GUI thread.
-__declspec(dllexport) void di_qt_post_viz(const float* levels, size_t n, bool live);
+__declspec(dllexport) void flux_qt_post_viz(const float* levels, size_t n, bool live);
 }

@@ -1,4 +1,4 @@
-//! The config file (dynamicisland.conf) seen from the controller: hot reload when it's saved, what
+//! The config file (fluxisland.conf) seen from the controller: hot reload when it's saved, what
 //! a changed setting has to refresh, and the note shown when the file has a mistake in it.
 
 use super::*;

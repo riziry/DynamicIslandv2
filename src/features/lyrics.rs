@@ -258,7 +258,7 @@ impl LyricsState {
             return false;
         }
         if crate::app_info::debug_enabled() {
-            // DI_DEBUG: when each line showed, against the media position (timing checks)
+            // FLUX_DEBUG: when each line showed, against the media position (timing checks)
             let line = match (&self.lyrics, want) {
                 (Some(Lyrics::Synced(lines)), Some(i)) => lines.get(i),
                 _ => None,

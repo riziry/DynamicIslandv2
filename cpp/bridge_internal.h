@@ -5,7 +5,7 @@
 //   island_window.cpp  how the island window behaves on Windows: registration, click-through and
 //                      hit testing, keyboard focus, staying topmost, overlay windows, screen info
 //   tray.cpp           the tray icon and its menu
-//   c_api.cpp          the extern "C" functions Rust calls (di_qt_run, di_qt_set_slice, …)
+//   c_api.cpp          the extern "C" functions Rust calls (flux_qt_run, flux_qt_set_slice, …)
 #pragma once
 
 #include "qt_bridge.h"
@@ -49,12 +49,16 @@
 #include <dwmapi.h>
 
 // Passed in by build.rs from Cargo.toml's `version`
-#ifndef DI_APP_VERSION
-#define DI_APP_VERSION "0.0.0"
+#ifndef FLUX_APP_VERSION
+#define FLUX_APP_VERSION "0.0.0"
+#endif
+// Passed in by build.rs: the hash the bridge was built from, shared with the exe (env FLUX_BRIDGE_ID)
+#ifndef FLUX_BRIDGE_ID
+#define FLUX_BRIDGE_ID ""
 #endif
 
-// The bridge while di_qt_run runs (null before and after); the C API and the Win32 hooks use it.
+// The bridge while flux_qt_run runs (null before and after); the C API and the Win32 hooks use it.
 extern QPointer<IslandBridge> g_bridge;
 
 // Foreground moved to another app: tells the bridge (installed by IslandBridge's constructor).
-void CALLBACK diForegroundHook(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD);
+void CALLBACK fluxForegroundHook(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD);

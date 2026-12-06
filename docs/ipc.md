@@ -3,13 +3,14 @@
 A running island takes commands from the command line. That's handy for scripts, AutoHotkey, Task Scheduler, a Stream Deck button, or a build that should tell you when it's done.
 
 ```bat
-DynamicIsland.exe --ipc <command> [arguments]
+FluxIsland.exe --ipc <command> [arguments]
 ```
 
 - The command goes to the island that's already running. If none is, nothing happens and the exit code is `1`; otherwise it's `0`.
 - Each argument is one word of the command line: quote an argument that has spaces in it (`--ipc event "Build done" "2 minutes"`). Commands that take free text (`todo`, `launcher`, `ai send`, …) join the rest of the line, so they need no quotes.
-- The format is the same as v1's, so scripts written for v1 keep working.
-- Starting `DynamicIsland.exe` while it's already running (without `--ipc`) opens the island.
+- The commands are the same as in v1 and every version since. A script written for one of them only needs the new exe name: `FluxIsland.exe` instead of `DynamicIsland.exe` (renamed in 2.7).
+- A program can also send a command itself: a `WM_COPYDATA` message with `dwData` = `0x4649` and the UTF-8 parts joined by U+001F, to the window of class `FluxIslandMsgHost`.
+- Starting `FluxIsland.exe` while it's already running (without `--ipc`) opens the island.
 
 ---
 
@@ -129,8 +130,8 @@ Do Not Disturb has no command of its own: use `set notifications:do_not_disturb 
 | `fs on\|off` | Act as if a fullscreen app is up (`on`) or not (`off`); anything else goes back to detecting it |
 | `minipeek [off]` | Make the mini tab peek for 4 seconds (`off` stops it) |
 | `miniping` | Ping the mini tab in the accent color |
-| `snap <folder> [name]` | Save every visible window as a cropped PNG with transparency (`<folder>\<name>-<window>.png`). Only when the app was started with `DI_DEBUG=1`. See [development.md](development.md#screenshots-and-the-video). |
-| `record <folder> [seconds]` | Save the island window every frame for that long (10 s by default, at most 120) as `<folder>\frame-00001.png`, …, uncropped with transparency, plus `frames.txt` with each frame's time in ms. For video; `tools/media/` turns a recording into the README media. Only with `DI_DEBUG=1`. |
+| `snap <folder> [name]` | Save every visible window as a cropped PNG with transparency (`<folder>\<name>-<window>.png`). Only when the app was started with `FLUX_DEBUG=1`. See [development.md](development.md#screenshots-and-the-video). |
+| `record <folder> [seconds]` | Save the island window every frame for that long (10 s by default, at most 120) as `<folder>\frame-00001.png`, …, uncropped with transparency, plus `frames.txt` with each frame's time in ms. For video; `tools/media/` turns a recording into the README media. Only with `FLUX_DEBUG=1`. |
 
 ## The app itself
 
@@ -145,10 +146,10 @@ Do Not Disturb has no command of its own: use `set notifications:do_not_disturb 
 | Flag | Does |
 |---|---|
 | `--silent` | Start without the "Flux Island is on" note (start with Windows uses it) |
-| `--install [--desktop] [--no-startup]` | The setup wizard's Install step without the wizard: copies the app to `%LOCALAPPDATA%\Programs\DynamicIsland`, adds the Start menu and Apps & features entries, a desktop shortcut with `--desktop`, and points start-with-Windows at the installed copy unless `--no-startup`. Exit code 0 on success. |
+| `--install [--desktop \| --no-desktop] [--no-startup]` | The setup wizard's Install step without the wizard: copies the app to `%LOCALAPPDATA%\Programs\FluxIsland`, adds the Start menu and Apps & features entries, a desktop shortcut with `--desktop` (one that's already there stays unless `--no-desktop`), and points start-with-Windows at the installed copy unless `--no-startup`. An install from before 2.7 (`DynamicIsland`) is moved over: data folder, start-up entry, Apps & features entry, old folder removed. Exit code 0 on success. |
 | `--uninstall` | Remove the installed app (asks whether to keep your data) |
 
-The installer (`DynamicIsland-Setup-v<version>.exe`) takes `--silent` too: it installs without questions or windows.
+The installer (`FluxIsland-Setup-v<version>.exe`) takes `--silent` too: it installs without questions or windows.
 
 ## Examples
 
@@ -157,30 +158,30 @@ A build that tells you when it's done (in a `.bat` file):
 ```bat
 call build.bat
 if %errorlevel%==0 (
-    DynamicIsland.exe --ipc event "Build finished" "All good"
+    FluxIsland.exe --ipc event "Build finished" "All good"
 ) else (
-    DynamicIsland.exe --ipc event "Build failed" "See the console"
+    FluxIsland.exe --ipc event "Build failed" "See the console"
 )
 ```
 
 AutoHotkey v2: a Focus session on F9, and the launcher with a web search on Ctrl+F9:
 
 ```ahk
-F9:: Run('DynamicIsland.exe --ipc timer focus')
-^F9:: Run('DynamicIsland.exe --ipc launcher ?')
+F9:: Run('FluxIsland.exe --ipc timer focus')
+^F9:: Run('FluxIsland.exe --ipc launcher ?')
 ```
 
 PowerShell: add every line of a text file as a to-do:
 
 ```powershell
-Get-Content .\tasks.txt | ForEach-Object { & DynamicIsland.exe --ipc todo $_ }
+Get-Content .\tasks.txt | ForEach-Object { & FluxIsland.exe --ipc todo $_ }
 ```
 
 A scheduled task at 22:00 that dims things down for the night:
 
 ```bat
-DynamicIsland.exe --ipc set notifications:do_not_disturb true
-DynamicIsland.exe --ipc theme oled
+FluxIsland.exe --ipc set notifications:do_not_disturb true
+FluxIsland.exe --ipc theme oled
 ```
 
-`DynamicIsland.exe` here is the installed copy (`%LOCALAPPDATA%\Programs\DynamicIsland\DynamicIsland.exe`); use the full path if that folder isn't on your `PATH`.
+`FluxIsland.exe` here is the installed copy (`%LOCALAPPDATA%\Programs\FluxIsland\FluxIsland.exe`); use the full path if that folder isn't on your `PATH`.

@@ -21,11 +21,11 @@
 
 It's free and open source, with a Rust core and a GPU-drawn Qt Quick interface that stays light while idle. You can change almost everything about it, in Settings or in one plain-text config file.
 
-> **New name, same island.** Flux Island was called *Dynamic Island for Windows* up to version 2.5. Nothing changes for you: updates arrive as before (this repository was `riziry/DynamicIslandv2`, and GitHub forwards the old address), your settings and to-dos stay where they are, and the app, its folders and its command line keep their `DynamicIsland` names.
+> **New name, same island.** Flux Island was called *Dynamic Island for Windows* up to version 2.5, and its files and folders kept that name through 2.6. Since 2.7 everything is called Flux Island: `FluxIsland.exe`, `%APPDATA%\FluxIsland`, `%LOCALAPPDATA%\Programs\FluxIsland`. **On 2.6 or older?** The in-app update can't make that jump: download the new setup and run it once. It moves your settings, to-dos and chats over and replaces the old install. (This repository was `riziry/DynamicIslandv2`, and GitHub forwards the old address.)
 
 ### Quick start
 
-1. Download **`DynamicIsland-Setup-v<version>.exe`** from the [latest release](https://github.com/riziry/FluxIsland/releases/latest) and run it. No admin rights needed.
+1. Download **`FluxIsland-Setup-v<version>.exe`** from the [latest release](https://github.com/riziry/FluxIsland/releases/latest) and run it. No admin rights needed.
 2. The setup wizard asks for your name, the look, and which pages you want. Press **Finish**.
 3. Hover the island at the top of your screen, or press `Ctrl+Alt+I`. `Alt+Space` opens the launcher.
 
@@ -180,18 +180,18 @@ An Arch Linux version is in development. It isn't ready to try yet, so for now F
 
 ### With the installer (recommended)
 
-1. Download `DynamicIsland-Setup-v<version>.exe` from the [latest release](https://github.com/riziry/FluxIsland/releases/latest) and run it.
-2. Confirm. It installs for your Windows user only, with no admin rights needed, into `%LOCALAPPDATA%\Programs\DynamicIsland`. It adds a Start menu entry, *Start with Windows* and an entry in **Apps & features**, then starts the island.
+1. Download `FluxIsland-Setup-v<version>.exe` from the [latest release](https://github.com/riziry/FluxIsland/releases/latest) and run it.
+2. Confirm. It installs for your Windows user only, with no admin rights needed, into `%LOCALAPPDATA%\Programs\FluxIsland`. It adds a Start menu entry, *Start with Windows* and an entry in **Apps & features**, then starts the island.
 3. On first start, the **setup wizard** asks for your name, look, pages, and whether you want notifications and AI. Press **Finish**.
 
-To update, run a newer installer: it closes the running island, updates it in place and starts it again, keeping your settings and to-dos. Installed copies can also update themselves from this repository's releases (Settings → About, and a check at start). For scripts there is `DynamicIsland-Setup-v<version>.exe --silent`, which installs without questions or windows and returns exit code 0 on success.
+To update, run a newer installer: it closes the running island, updates it in place and starts it again, keeping your settings and to-dos. Installed copies can also update themselves from this repository's releases (Settings → About, and a check at start): the update replaces the whole app folder, so the exe, its UI and the Qt runtime always come from the same build. For scripts there is `FluxIsland-Setup-v<version>.exe --silent`, which installs without questions or windows and returns exit code 0 on success.
 
 > The installer and the app aren't code-signed yet, so Windows SmartScreen may say it "protected your PC" the first time. Choose **More info → Run anyway**.
 
 ### Portable zip
 
-1. Download `DynamicIsland-v<version>.zip` from the same release and extract the whole folder. `DynamicIsland.exe` needs the files around it (`di_qt_bridge.dll`, the Qt libraries and plugins, `fonts/`).
-2. Run `DynamicIsland.exe`. The setup wizard's *Install* step can still install it as above, with an optional desktop shortcut, or you can keep running it from the folder.
+1. Download `FluxIsland-v<version>.zip` from the same release and extract the whole folder. `FluxIsland.exe` needs the files around it (`flux_qt_bridge.dll`, the Qt libraries and plugins, `fonts/`).
+2. Run `FluxIsland.exe`. The setup wizard's *Install* step can still install it as above, with an optional desktop shortcut, or you can keep running it from the folder.
 
 You can run the wizard again from the tray icon menu (**Setup wizard…**) or Settings → Advanced → Setup.
 
@@ -199,7 +199,7 @@ Upgrading from v1? See [Coming from v1](#coming-from-v1).
 
 ### Uninstall
 
-Windows Settings → **Apps → Installed apps → Flux Island → Uninstall**, or run `DynamicIsland.exe --uninstall`. You'll be asked whether to keep your settings, to-dos and chats.
+Windows Settings → **Apps → Installed apps → Flux Island → Uninstall**, or run `FluxIsland.exe --uninstall`. You'll be asked whether to keep your settings, to-dos and chats.
 
 ---
 
@@ -289,10 +289,10 @@ Open Settings from the island's right-click menu, the tray icon, the Home shortc
 Everything the Settings window sets (and a little more) is also in a plain text file you can edit, in the spirit of Hyprland's config:
 
 ```
-%APPDATA%\DynamicIsland\dynamicisland.conf
+%APPDATA%\FluxIsland\fluxisland.conf
 ```
 
-Open it from Settings → Advanced → Config file → **Edit**, or with `DynamicIsland.exe --ipc config open`. It's written the first time the island starts, with every key, its current value and a comment saying what it does. Save it and the island picks up the change right away (only `appearance:renderer` waits for a restart). The Settings window writes its changes into the same file, on the same lines, so you can use either.
+Open it from Settings → Advanced → Config file → **Edit**, or with `FluxIsland.exe --ipc config open`. It's written the first time the island starts, with every key, its current value and a comment saying what it does. Save it and the island picks up the change right away (only `appearance:renderer` waits for a restart). The Settings window writes its changes into the same file, on the same lines, so you can use either.
 
 ```ini
 # a comment: a # at the start of a line, or " # " after a value
@@ -355,7 +355,7 @@ The full guide, with every key, its values and its default, is in [docs/config.m
 A running island accepts commands from a second instance:
 
 ```bat
-DynamicIsland.exe --ipc <command> [args]
+FluxIsland.exe --ipc <command> [args]
 ```
 
 Handy ones:
@@ -381,7 +381,7 @@ Every command, with examples for scripts and AutoHotkey: [docs/ipc.md](docs/ipc.
 
 Other flags:
 - `--silent`: start without the hello event.
-- `--install [--desktop] [--no-startup]`: the setup wizard's Install step without the UI. It copies the app to `%LOCALAPPDATA%\Programs\DynamicIsland`, adds the Start menu and Apps & features entries, and points start-with-Windows at the installed copy.
+- `--install [--desktop | --no-desktop] [--no-startup]`: the setup wizard's Install step without the UI. It copies the app to `%LOCALAPPDATA%\Programs\FluxIsland`, adds the Start menu and Apps & features entries, and points start-with-Windows at the installed copy. A desktop shortcut that's already there stays unless `--no-desktop`. An install from before 2.7 (`DynamicIsland`) is moved over: data folder, start-up entry, Apps & features entry, old folder removed.
 - `--uninstall`.
 
 ---
@@ -400,7 +400,7 @@ Other flags:
 | Runtime | .NET Framework 4.8 (built into Windows) | Self-contained: the Qt 6 runtime ships in the download |
 | Rendering | WPF | Qt Quick on the GPU (a software renderer is available as a fallback) |
 | Download | A single `.exe` | An installer `.exe` or a portable `.zip` (about 44 MB each) |
-| Data | `%APPDATA%\DynamicIsland` | The same folder and file format |
+| Data | `%APPDATA%\DynamicIsland` | `%APPDATA%\FluxIsland`, the same file format (v1's folder is moved there on the first start) |
 | Updates from | [riziry/DynamicIsland](https://github.com/riziry/DynamicIsland/releases) | [this repository's releases](https://github.com/riziry/FluxIsland/releases) |
 
 ### New since v1
@@ -414,9 +414,9 @@ Other flags:
 
 ### Coming from v1
 
-1. **Quit v1 first** (tray icon → Quit). Both versions use the same single-instance lock, so Flux Island won't start while v1 is running.
-2. Run the installer (or choose **Install** in the setup wizard of the portable zip). It installs into the same place as v1 (`%LOCALAPPDATA%\Programs\DynamicIsland`) and replaces it in Apps & features.
-3. Your settings, to-dos and AI chat carry over: Flux Island reads the same files in `%APPDATA%\DynamicIsland`.
+1. **Quit v1 first** (tray icon → Quit). Flux Island also holds v1's single-instance lock, so the two never run at once.
+2. Run the installer (or choose **Install** in the setup wizard of the portable zip). It installs into `%LOCALAPPDATA%\Programs\FluxIsland` and removes v1's install (`%LOCALAPPDATA%\Programs\DynamicIsland`) and its Apps & features entry.
+3. Your settings, to-dos and AI chat carry over: on its first start Flux Island moves `%APPDATA%\DynamicIsland` to `%APPDATA%\FluxIsland` and reads the same files.
 
 v1 won't offer Flux Island as an update, because it follows the v1 repository. From here on, updates come from this repository.
 
@@ -442,7 +442,7 @@ cd FluxIsland
 build.bat
 ```
 
-`build.bat` closes a running island, builds the release binary, deploys the Qt runtime into `target\release`, and copies `DynamicIsland.exe` to the repository root (where it finds the runtime in `target\release`). If the app is already installed, the installed copy is updated too.
+`build.bat` closes a running island, builds the release binary, deploys the Qt runtime into `target\release`, and copies `FluxIsland.exe` to the repository root (where it finds the runtime in `target\release`). If the app is already installed, the installed copy is updated too.
 
 For other modes, call the script directly:
 
@@ -454,13 +454,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 release       # wh
 powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 setup         # the installer (needs the release zip in dist\)
 ```
 
-`build.rs` does the native part: it bundles `qml/` into a Qt resource, runs `moc`, `rcc` and `g++` to build `di_qt_bridge.dll` (cached in `target\qt_cache` until the C++, QML, name or version changes), and embeds the icon, version and Per-Monitor-V2 manifest in the exe.
+`build.rs` does the native part: it bundles `qml/` into a Qt resource, runs `moc`, `rcc` and `g++` to build `flux_qt_bridge.dll` (cached in `target\qt_cache` until the C++, QML, name or version changes), and embeds the icon, version and Per-Monitor-V2 manifest in the exe.
 
-The app's name as people see it is set in one place, `[package.metadata.app] name` in `Cargo.toml`, next to the version. The identifiers (`DynamicIsland.exe`, the data and install folders, the update zip, the IPC window) don't follow it, so installs, updates and scripts keep working across a rename.
+The app's name as people see it is set in one place, `[package.metadata.app] name` in `Cargo.toml`, next to the version. The identifiers (`FluxIsland.exe`, the data and install folders, the release files, the IPC window) are spelled out where they're used; `src/migrate.rs` moves an install from before the 2.7 rename (`DynamicIsland`) over to them.
 
 For day-to-day work (debug switches, logs, the tests and live probes, QML sims, known traps), see [docs/development.md](docs/development.md).
 
-**QML without rebuilding:** set `DI_DEV_QML=1` and start the app from the repository folder. It then loads `qml/Main.qml` from disk instead of the built-in copy, so a restart picks up your QML edits.
+**QML without rebuilding:** set `FLUX_DEV_QML=1` and start the app from the repository folder. It then loads `qml/Main.qml` from disk instead of the built-in copy, so a restart picks up your QML edits.
 
 **Screenshots and the video:** everything in `docs/screenshots/` and `docs/media/` is rendered by the app itself from a demo profile, so nothing from your own PC can get in. With your island closed and a release build in `target\release`:
 
@@ -475,8 +475,8 @@ The first plays a storyboard on a demo instance while it records its own window;
 
 1. Bump `version` in `Cargo.toml`. It's the only place: the app, the exe's version resource and the Qt bridge all read it from there.
 2. Run `release.bat`. It closes a running island, does a release build, and checks that the exe reports the new version. It writes two files to `dist\`:
-   - `DynamicIsland-v<version>.zip`: the portable folder, with `LICENSE.txt` and the third-party notices.
-   - `DynamicIsland-Setup-v<version>.exe`: the installer, built from `setup/`. It's a small Rust program with that zip built in. It unpacks the zip to a temporary folder and runs the app's own `DynamicIsland.exe --install`, so the installer, the in-app setup wizard and the uninstaller all share one install path and one Apps & features entry.
+   - `FluxIsland-v<version>.zip`: the portable folder, with `LICENSE.txt` and the third-party notices.
+   - `FluxIsland-Setup-v<version>.exe`: the installer, built from `setup/`. It's a small Rust program with that zip built in. It unpacks the zip to a temporary folder and runs the app's own `FluxIsland.exe --install`, so the installer, the in-app setup wizard and the uninstaller all share one install path and one Apps & features entry.
 3. On GitHub, create a release tagged `v<version>` and attach both files. Installed copies find it through the updater, which reads the `REPO` constant in `src/app_info.rs` (`riziry/FluxIsland`) and picks the release's `.zip`.
 
 ---
@@ -499,7 +499,7 @@ The first plays a storyboard on a demo instance while it records its own window;
                                                           └───────────────────┘
 ```
 
-The core keeps the app's state and publishes it to the UI in "slices" (island, media, todos, settings, …). QML binds to them through the `Backend` object and sends user actions back as named actions. The bridge loads at runtime as `di_qt_bridge.dll`.
+The core keeps the app's state and publishes it to the UI in "slices" (island, media, todos, settings, …). QML binds to them through the `Backend` object and sends user actions back as named actions. The bridge loads at runtime as `flux_qt_bridge.dll`.
 
 More in [docs/architecture.md](docs/architecture.md): threads, every slice and action, one change followed end to end, and how to add a setting, a subsystem or a command.
 
@@ -517,10 +517,11 @@ Inside the core, each subsystem (toasts, media, lyrics, timer, weather, AI chat,
 | `src/games/` | Blocks, Sudoku, Mines, Merge (one file each), their keys and actions, the Games slice |
 | `src/store/` · `src/config/` · `src/theme.rs` · `src/physics.rs` | Settings, to-dos and chats on disk; the [config file](#config-file) (its keys in `schema.rs`, parser, write-back, watcher); theme palettes and wallpaper colours; spring physics |
 | `src/installer.rs` · `src/updater.rs` · `src/app_info.rs` | Per-user install / uninstall, the GitHub release updater, version, name and repository |
-| `cpp/` · `src/qt.rs` | The Qt bridge: the `Backend` object and `image://di/` provider (`bridge.cpp`), window plumbing: click-through, no-activate focus, topmost (`island_window.cpp`), the tray (`tray.cpp`), the C API Rust calls, screenshots and recording (`c_api.cpp`) |
+| `src/migrate.rs` | Moves an install from before the 2.7 rename (`DynamicIsland`: data folder, install, start-up and Apps & features entries) over to Flux Island's names |
+| `cpp/` · `src/qt.rs` | The Qt bridge: the `Backend` object and `image://flux/` provider (`bridge.cpp`), window plumbing: click-through, no-activate focus, topmost (`island_window.cpp`), the tray (`tray.cpp`), the C API Rust calls, screenshots and recording (`c_api.cpp`) |
 | `qml/` | The UI: `IslandWindow.qml`, `ClosedPill.qml`, `EventToast.qml`, `PageDock.qml`, `SettingsWindow.qml`, `WizardWindow.qml`, the floating To-do (`TodoFloatWindow.qml`, `TodoCard.qml`, `TodoTabWindow.qml`, `TodoTabFace.qml`, `TodoMorphOverlay.qml`), and `pages/` (`pages/games/`: one file per game board), `settings/` (one file per Settings section), `island/` (the open island's pages carousel), `overlays/`, `components/` |
 | `build.rs` · `build.ps1` · `build.bat` · `release.bat` | Native build (bridge, resources), Qt runtime deployment, release packaging |
-| `setup/` | The single-file installer (`DynamicIsland-Setup.exe`): the release zip built in, handed to the app's own `--install` |
+| `setup/` | The single-file installer (`FluxIsland-Setup.exe`): the release zip built in, handed to the app's own `--install` |
 | `tools/media/` | The README media: records a demo take with the app and renders the video, the README loop, the banner and the screenshots in headless Edge |
 | `fonts/` · `third-party/` | Bundled fonts with their licenses · license notices for what ships in the release |
 | `docs/` | The [documentation](docs/README.md), and the pictures and video in this README (`docs/screenshots/`, `docs/media/`) |
@@ -539,18 +540,18 @@ Inside the core, each subsystem (toasts, media, lyrics, timer, weather, AI chat,
 | AI says "not signed in" | Settings → AI chat → Sign in, or *Check now* after signing in. |
 | Wallhaven NSFW shows nothing | Add the API key and allow NSFW in your Wallhaven account. |
 | The build can't find Qt | Set `QT_DIR` and `MINGW_BIN` (see [Prerequisites](#prerequisites)). |
-| Something else | Set `DI_DEBUG=1`, reproduce it, and look at `%APPDATA%\DynamicIsland\error.log`. For UI problems, also set `DI_QML_LOG` to a file path to capture every QML message. |
+| Something else | Set `FLUX_DEBUG=1`, reproduce it, and look at `%APPDATA%\FluxIsland\error.log`. For UI problems, also set `FLUX_QML_LOG` to a file path to capture every QML message. |
 
 ---
 
 ## Where your data lives
 
-`%APPDATA%\DynamicIsland\` (the same folder as v1 and every version before the rename):
-- `dynamicisland.conf`: the [config file](#config-file), the settings you can edit by hand.
+`%APPDATA%\FluxIsland\` (up to 2.6, and in v1, `%APPDATA%\DynamicIsland\`: the first start of 2.7 moves it here):
+- `fluxisland.conf`: the [config file](#config-file), the settings you can edit by hand.
 - `settings.json`: all settings. API keys are DPAPI-encrypted.
 - `todos.json`: your to-dos.
 - `ai-chat.json`: the current AI conversation.
-- `error.log`: errors, plus debug logs when `DI_DEBUG=1`.
+- `error.log`: errors, plus debug logs when `FLUX_DEBUG=1`.
 
 Downloaded wallpapers go to your wallpaper folder (by default `Pictures\Wallpapers`).
 
@@ -559,7 +560,7 @@ Downloaded wallpapers go to your wallpaper folder (by default `Pictures\Wallpape
 ## Contributing
 
 Issues and pull requests are welcome. [docs/architecture.md](docs/architecture.md) and [docs/development.md](docs/development.md) are the place to start. Before opening a PR:
-- Run `powershell -File build.ps1 check` (or `build.bat`) and make sure it builds cleanly, and `cargo test --bin DynamicIsland` passes.
+- Run `powershell -File build.ps1 check` (or `build.bat`) and make sure it builds cleanly, and `cargo test --bin FluxIsland` passes.
 - Keep the island cheap when idle: it's an always-on overlay, so avoid effects that repaint every frame (endless animations, live blurs) unless something is actually moving.
 - Say what you tested, and on which Windows version.
 

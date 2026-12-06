@@ -11,7 +11,7 @@ fonts, next to them in `fonts/`).
 | **winpthreads** (MinGW-w64) | `libwinpthread-1.dll` | MIT-style (`winpthreads-COPYING.txt`) |
 | **Inter** by Rasmus Andersson | `fonts/Inter-*.ttf` | SIL Open Font License 1.1 (`fonts/Inter-LICENSE.txt`) |
 | **JetBrains Mono** (Nerd Font build) by JetBrains | `fonts/JetBrainsMonoNerdFont-*.ttf` | SIL Open Font License 1.1 (`fonts/JetBrainsMono-LICENSE.txt`) |
-| **Rust crates** (serde, serde_json, regex, rand, image, zip, ureq, native-tls, chrono, base64, urlencoding, windows-rs and their dependencies) | compiled into `DynamicIsland.exe` | MIT and/or Apache-2.0 (each crate's license is published with it on crates.io; the exact versions are pinned in `Cargo.lock`) |
+| **Rust crates** (serde, serde_json, regex, rand, image, zip, ureq, native-tls, chrono, base64, urlencoding, windows-rs and their dependencies) | compiled into `FluxIsland.exe` | MIT and/or Apache-2.0 (each crate's license is published with it on crates.io; the exact versions are pinned in `Cargo.lock`) |
 
 ## Qt and the LGPL
 

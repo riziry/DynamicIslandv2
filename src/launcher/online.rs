@@ -73,7 +73,7 @@ pub(super) fn wall_http_agent() -> &'static ureq::Agent {
             .timeout_connect(Duration::from_secs(8))
             .timeout_read(Duration::from_secs(20))
             .timeout(Duration::from_secs(25))
-            .user_agent(concat!("Mozilla/5.0 (Windows NT 10.0; Win64; x64) DynamicIsland/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FluxIsland/", env!("CARGO_PKG_VERSION")))
             .build()
     })
 }
@@ -484,7 +484,7 @@ where
         .timeout_connect(Duration::from_secs(10))
         .timeout_read(Duration::from_secs(45))
         .timeout(Duration::from_secs(75))
-        .user_agent(concat!("Mozilla/5.0 (Windows NT 10.0; Win64; x64) DynamicIsland/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("Mozilla/5.0 (Windows NT 10.0; Win64; x64) FluxIsland/", env!("CARGO_PKG_VERSION")))
         .build();
 
     let mut req = dl_agent.get(&w.full).set("Accept", "*/*");

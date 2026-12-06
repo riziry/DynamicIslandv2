@@ -3,7 +3,7 @@
 Everything the Settings window sets (and a little more) is also in a plain text file you can edit by hand, in the spirit of [Hyprland](https://wiki.hyprland.org/Configuring/)'s config:
 
 ```
-%APPDATA%\DynamicIsland\dynamicisland.conf
+%APPDATA%\FluxIsland\fluxisland.conf
 ```
 
 Save the file and the island picks up the change right away, with no restart. The only exception is `appearance:renderer`, which waits for the next start.
@@ -27,7 +27,7 @@ Save the file and the island picks up the change right away, with no restart. Th
 ## Opening it
 
 - Settings → Advanced → Config file → **Edit**, or
-- `DynamicIsland.exe --ipc config open`, or
+- `FluxIsland.exe --ipc config open`, or
 - open the path above in any editor.
 
 The island opens it in the program Windows uses for `.conf` files, or in Notepad if there is none.
@@ -202,7 +202,7 @@ Then use it by its name:
 - **Launcher:** type the name. The exact name is the top result, above apps; `Enter` runs it.
 - **Home:** add it to `pages:home_tiles`, or pick it in Settings → Pages & Home → Home shortcuts. Its tile shows a globe, a terminal, a folder or an app, from what it runs.
 - **Shortcut:** give it a combination in `hotkeys`, under its name.
-- **Command line:** `DynamicIsland.exe --ipc run github`.
+- **Command line:** `FluxIsland.exe --ipc run github`.
 
 Names are letters, digits, `-` and `_`, and case doesn't matter. The island's own names (`toggle`, `launcher`, `search`, `timer` …) are taken. Commands live only in the file: delete a line and the command, its tile and its shortcut are gone on the next save.
 
@@ -212,7 +212,7 @@ A mistake never stops the rest of the file. The line is skipped, everything else
 
 - a short note on the island names it, for example *Config file · line 12: unknown key `scal` in `island`*. Click the note to open the file;
 - Settings → Advanced → Config file lists every one;
-- `%APPDATA%\DynamicIsland\error.log` has them all, with the file name for sourced files.
+- `%APPDATA%\FluxIsland\error.log` has them all, with the file name for sourced files.
 
 Fix the line and save: the note goes away once the file reads cleanly.
 
@@ -235,10 +235,10 @@ What the island tells you about:
 ## From the command line
 
 ```bat
-DynamicIsland.exe --ipc config               :: read the file again now
-DynamicIsland.exe --ipc config open          :: open it in your editor
-DynamicIsland.exe --ipc set island:scale 1.2 :: change one key (written into the file too)
-DynamicIsland.exe --ipc run github           :: run one of your commands
+FluxIsland.exe --ipc config               :: read the file again now
+FluxIsland.exe --ipc config open          :: open it in your editor
+FluxIsland.exe --ipc set island:scale 1.2 :: change one key (written into the file too)
+FluxIsland.exe --ipc run github           :: run one of your commands
 ```
 
 `--ipc set` takes a config file name (`section:key`) or a `settings.json` field name (`Scale`). Lists can only be set in the file. See [the command line reference](ipc.md).
@@ -275,7 +275,7 @@ pages:hidden = games, system
 Swappable themes:
 
 ```ini
-# dynamicisland.conf
+# fluxisland.conf
 source = themes\current.conf
 
 # themes\current.conf  (copy night.conf or day.conf over it to switch)

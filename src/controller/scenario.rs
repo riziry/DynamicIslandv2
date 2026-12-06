@@ -1,8 +1,8 @@
 //! A scripted run of the controller for before / after checks of refactors: it drives QML actions,
 //! `--ipc` commands and service events through a real controller and writes everything it would
-//! have sent to QML (every slice and signal, in order) to `<DI_SIM_OUT>/trace.txt`.
+//! have sent to QML (every slice and signal, in order) to `<FLUX_SIM_OUT>/trace.txt`.
 //!
-//! `DI_SIM_APPDATA=<scratch copy of %APPDATA%> DI_SIM_OUT=<folder>
+//! `FLUX_SIM_APPDATA=<scratch copy of %APPDATA%> FLUX_SIM_OUT=<folder>
 //!  cargo test scenario_trace -- --ignored`
 //!
 //! Run it on the code before and after a change (each time on a fresh copy of the data folder) and
@@ -107,8 +107,8 @@ fn song(title: &str, playing: bool, pos: f64) -> MediaSnapshot {
 #[test]
 #[ignore]
 fn scenario_trace() {
-    let appdata = std::env::var("DI_SIM_APPDATA").expect("DI_SIM_APPDATA");
-    let out = std::path::PathBuf::from(std::env::var("DI_SIM_OUT").expect("DI_SIM_OUT"));
+    let appdata = std::env::var("FLUX_SIM_APPDATA").expect("FLUX_SIM_APPDATA");
+    let out = std::path::PathBuf::from(std::env::var("FLUX_SIM_OUT").expect("FLUX_SIM_OUT"));
     std::env::set_var("APPDATA", &appdata);
     assert!(data_dir().starts_with(&appdata), "data_dir was read before APPDATA was set");
     crate::qt::TRACE.with(|t| t.borrow_mut().clear());

@@ -185,12 +185,12 @@ unsafe fn read_mono(data: *const u8, f: usize, c: &Capture) -> f32 {
     sum / c.channels as f32
 }
 
-/// Demo mode (`DI_DEBUG=1` + `DI_DEMO_MEDIA`, see services/media/demo.rs): the demo song makes no
+/// Demo mode (`FLUX_DEBUG=1` + `FLUX_DEMO_MEDIA`, see services/media/demo.rs): the demo song makes no
 /// sound, and the PC's own audio mustn't move the bars in a screenshot or recording either, so they
 /// follow a made-up beat instead of the loopback.
 fn demo_levels_enabled() -> bool {
     crate::app_info::debug_enabled()
-        && std::env::var("DI_DEMO_MEDIA").is_ok_and(|v| !v.eq_ignore_ascii_case("none"))
+        && std::env::var("FLUX_DEMO_MEDIA").is_ok_and(|v| !v.eq_ignore_ascii_case("none"))
 }
 
 /// The bars for demo mode: a 120 bpm kick in the low bands, an off-beat hat up top, and slow
@@ -381,7 +381,7 @@ struct Analyzer {
     im: Vec<f32>,
     level: [f32; BANDS],
     ref_db: f32,
-    // debug: raw band levels (dB, before tilt), dumped every couple of seconds with DI_DEBUG=1
+    // debug: raw band levels (dB, before tilt), dumped every couple of seconds with FLUX_DEBUG=1
     dbg_at: Option<Instant>,
 }
 

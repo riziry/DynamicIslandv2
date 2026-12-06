@@ -194,7 +194,7 @@ impl MediaState {
 
     pub fn art_url(&self) -> String {
         if self.snap.art.is_some() {
-            format!("image://di/media_art?v={}", self.art_rev)
+            format!("image://flux/media_art?v={}", self.art_rev)
         } else {
             String::new()
         }
@@ -241,7 +241,7 @@ impl MediaState {
             "artist": m.artist,
             "sourceName": if m.source_name.is_empty() { "Media".to_string() } else { m.source_name.clone() },
             "artUrl": self.art_url(),
-            "ambientUrl": if m.ambient_art.is_some() { format!("image://di/media_ambient?v={}", self.art_rev) } else { String::new() },
+            "ambientUrl": if m.ambient_art.is_some() { format!("image://flux/media_ambient?v={}", self.art_rev) } else { String::new() },
             "artColor": m.art_color.to_qml(),
             "durationSecs": dur,
             "positionSecs": pos,

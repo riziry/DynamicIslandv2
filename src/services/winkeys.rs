@@ -25,7 +25,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 
 pub const BOUNCE_HK_ID: i32 = 0x4F00;
-const EXTRA_TAG: usize = 0x4449_574B; // "DIWK"
+const EXTRA_TAG: usize = 0x4649_574B; // "FIWK"
 const VK_MASK: u16 = 0xE8;
 
 struct HookState {

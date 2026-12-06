@@ -1,10 +1,10 @@
 // Builds the payload and the Windows resources into the setup exe.
 //
-// * Payload: the release zip named by DI_SETUP_PAYLOAD (build.ps1 `setup` passes
-//   dist\DynamicIsland-v<version>.zip). Without it the setup builds with an empty payload and only
+// * Payload: the release zip named by FLUX_SETUP_PAYLOAD (build.ps1 `setup` passes
+//   dist\FluxIsland-v<version>.zip). Without it the setup builds with an empty payload and only
 //   says so when run, so a plain `cargo build` here still works.
 // * Version and name: the app's, read from ../Cargo.toml (`version`, and `[package.metadata.app] name`
-//   for the name people see; DI_SETUP_VERSION overrides the version).
+//   for the name people see; FLUX_SETUP_VERSION overrides the version).
 // * Resources (compiled with MinGW's windres): the app icon, a version resource, and a manifest that
 //   asks for asInvoker. The install is per-user and never needs admin, and without the manifest
 //   Windows' "installer detection" would demand elevation for any exe with "Setup" in its name.
@@ -20,14 +20,14 @@ fn main() {
     let root = here.parent().expect("setup/ lives in the repository").to_path_buf();
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=../Cargo.toml");
-    println!("cargo:rerun-if-changed=../DynamicIsland.ico");
-    println!("cargo:rerun-if-env-changed=DI_SETUP_PAYLOAD");
-    println!("cargo:rerun-if-env-changed=DI_SETUP_VERSION");
+    println!("cargo:rerun-if-changed=../FluxIsland.ico");
+    println!("cargo:rerun-if-env-changed=FLUX_SETUP_PAYLOAD");
+    println!("cargo:rerun-if-env-changed=FLUX_SETUP_VERSION");
     println!("cargo:rerun-if-env-changed=MINGW_BIN");
 
     // 1. payload
     let payload = out.join("payload.zip");
-    match env::var("DI_SETUP_PAYLOAD") {
+    match env::var("FLUX_SETUP_PAYLOAD") {
         Ok(p) if !p.trim().is_empty() => {
             println!("cargo:rerun-if-changed={}", p);
             fs::copy(&p, &payload).unwrap_or_else(|e| panic!("copy payload {}: {}", p, e));
@@ -36,13 +36,13 @@ fn main() {
     }
 
     // 2. version
-    let version = env::var("DI_SETUP_VERSION")
+    let version = env::var("FLUX_SETUP_VERSION")
         .ok()
         .filter(|v| !v.trim().is_empty())
         .unwrap_or_else(|| app_version(&root));
-    println!("cargo:rustc-env=DI_SETUP_VERSION={}", version);
+    println!("cargo:rustc-env=FLUX_SETUP_VERSION={}", version);
     let name = app_name(&root);
-    println!("cargo:rustc-env=DI_SETUP_NAME={}", name);
+    println!("cargo:rustc-env=FLUX_SETUP_NAME={}", name);
     let mut nums: Vec<u32> = version
         .split('.')
         .map(|p| p.chars().take_while(|c| c.is_ascii_digit()).collect::<String>().parse().unwrap_or(0))
@@ -57,7 +57,7 @@ fn main() {
         format!(
             r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="DynamicIsland.Setup" version="{a}.{b}.{c}.{d}" processorArchitecture="amd64"/>
+  <assemblyIdentity type="win32" name="FluxIsland.Setup" version="{a}.{b}.{c}.{d}" processorArchitecture="amd64"/>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>
@@ -110,9 +110,9 @@ BEGIN
       VALUE "CompanyName", "{name}"
       VALUE "FileDescription", "{name} Setup"
       VALUE "FileVersion", "{version}"
-      VALUE "InternalName", "DynamicIsland-Setup"
+      VALUE "InternalName", "FluxIsland-Setup"
       VALUE "LegalCopyright", "Copyright (c) 2026 riziry. MIT License."
-      VALUE "OriginalFilename", "DynamicIsland-Setup.exe"
+      VALUE "OriginalFilename", "FluxIsland-Setup.exe"
       VALUE "ProductName", "{name}"
       VALUE "ProductVersion", "{version}"
     END
@@ -123,7 +123,7 @@ BEGIN
   END
 END
 "#,
-            ico = fwd(&root.join("DynamicIsland.ico")),
+            ico = fwd(&root.join("FluxIsland.ico")),
             manifest = fwd(&manifest),
         ),
     )

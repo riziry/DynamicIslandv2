@@ -1,7 +1,7 @@
 // Build script for Flux Island (Rust + Qt 6 QML):
-// 1. Compiles `cpp/*.cpp` (moc on `cpp/qt_bridge.h`) + auto-generated `resources.qrc` (`qml/**` + `DynamicIsland.ico`)
-//    via Qt 6 `moc`, `rcc`, and MinGW `g++` into `di_qt_bridge.dll` + `libdi_qt_bridge.dll.a` (cached by content hash).
-// 2. Generates pure-Rust PE/COFF `.rsrc` (`DynamicIsland.ico`, `VS_VERSION_INFO`, PerMonitorV2 DPI manifest).
+// 1. Compiles `cpp/*.cpp` (moc on `cpp/qt_bridge.h`) + auto-generated `resources.qrc` (`qml/**` + `FluxIsland.ico`)
+//    via Qt 6 `moc`, `rcc`, and MinGW `g++` into `flux_qt_bridge.dll` + `libflux_qt_bridge.dll.a` (cached by content hash).
+// 2. Generates pure-Rust PE/COFF `.rsrc` (`FluxIsland.ico`, `VS_VERSION_INFO`, PerMonitorV2 DPI manifest).
 
 use std::env;
 use std::fs;
@@ -10,10 +10,9 @@ use std::process::Command;
 
 /// The app's name as people see it (windows, tray, installer, file properties, toasts), from
 /// `[package.metadata.app] name` in Cargo.toml (the single source; setup/build.rs reads it there
-/// too). Rust reads it as `env!("DI_APP_NAME")` (`app_info::APP_NAME`), the C++ bridge as the
-/// `DI_APP_NAME` define, QML as `Backend.appName`. Not the identifiers: the exe,
-/// %APPDATA%\DynamicIsland, the update zip and the IPC window keep "DynamicIsland" so installs,
-/// updates and scripts keep working.
+/// too). Rust reads it as `env!("FLUX_APP_NAME")` (`app_info::APP_NAME`), the C++ bridge as the
+/// `FLUX_APP_NAME` define, QML as `Backend.appName`. Not the identifiers (the exe, %APPDATA%\FluxIsland,
+/// the release files, the IPC window): those are spelled out where they're used.
 fn app_name() -> &'static str {
     static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     NAME.get_or_init(|| {
@@ -36,7 +35,7 @@ fn app_name() -> &'static str {
 }
 
 fn main() {
-    println!("cargo:rerun-if-changed=DynamicIsland.ico");
+    println!("cargo:rerun-if-changed=FluxIsland.ico");
     println!("cargo:rerun-if-changed=Cargo.toml");
     println!("cargo:rerun-if-changed=build.rs");
     println!("cargo:rerun-if-changed=cpp");
@@ -45,15 +44,15 @@ fn main() {
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR"));
     let version = env::var("CARGO_PKG_VERSION").unwrap_or_else(|_| "0.0.0".to_string());
-    println!("cargo:rustc-env=DI_APP_NAME={}", app_name());
+    println!("cargo:rustc-env=FLUX_APP_NAME={}", app_name());
 
-    // 1. Build & cache Qt 6 C++ QML bridge (`di_qt_bridge.dll` + `libdi_qt_bridge.dll.a`)
+    // 1. Build & cache Qt 6 C++ QML bridge (`flux_qt_bridge.dll` + `libflux_qt_bridge.dll.a`)
     build_qt_bridge(&manifest_dir, &out_dir, &version);
 
     // 2. Build PE/COFF resource object (`resources.o`)
     let mut resources: Vec<(u16, u16, Vec<u8>)> = Vec::new();
 
-    let ico_path = manifest_dir.join("DynamicIsland.ico");
+    let ico_path = manifest_dir.join("FluxIsland.ico");
     if let Ok(ico) = fs::read(&ico_path) {
         if ico.len() >= 6 && u16::from_le_bytes([ico[2], ico[3]]) == 1 {
             let count = u16::from_le_bytes([ico[4], ico[5]]) as usize;
@@ -271,10 +270,10 @@ fn build_qt_bridge(manifest_dir: &Path, out_dir: &Path, version: &str) {
         .filter(|f| f.extension().and_then(|e| e.to_str()) == Some("cpp"))
         .collect();
     let hdr_path = cpp_root.join("qt_bridge.h");
-    let ico_path = manifest_dir.join("DynamicIsland.ico");
+    let ico_path = manifest_dir.join("FluxIsland.ico");
 
     let mut hash = 0xcbf29ce484222325u64;
-    // the version and name are compiled in (DI_APP_VERSION, DI_APP_NAME): a change must not reuse a cached bridge
+    // the version and name are compiled in (FLUX_APP_VERSION, FLUX_APP_NAME): a change must not reuse a cached bridge
     hash = fnv1a_update(hash, version.as_bytes());
     hash = fnv1a_update(hash, app_name().as_bytes());
     for f in &cpp_files {
@@ -308,9 +307,14 @@ fn build_qt_bridge(manifest_dir: &Path, out_dir: &Path, version: &str) {
         .parent()
         .map(PathBuf::from)
         .unwrap_or_else(|| profile_dir.clone());
-    let cache_dir = target_root.join("qt_cache").join(format!("{:016x}", hash));
-    let dll_path = cache_dir.join("di_qt_bridge.dll");
-    let implib_path = cache_dir.join("libdi_qt_bridge.dll.a");
+    // The exe and the bridge carry the same build id: qt.rs refuses a bridge from another build
+    // (an update that replaced only the exe, a stale exe next to a fresh target\release) with a
+    // message, where a missing export used to end the app without a word.
+    let bridge_id = format!("{:016x}", hash);
+    println!("cargo:rustc-env=FLUX_BRIDGE_ID={}", bridge_id);
+    let cache_dir = target_root.join("qt_cache").join(&bridge_id);
+    let dll_path = cache_dir.join("flux_qt_bridge.dll");
+    let implib_path = cache_dir.join("libflux_qt_bridge.dll.a");
 
     if !dll_path.is_file() || !implib_path.is_file() {
         fs::create_dir_all(&cache_dir).expect("create qt_cache dir");
@@ -332,7 +336,7 @@ fn build_qt_bridge(manifest_dir: &Path, out_dir: &Path, version: &str) {
         if ico_path.is_file() {
             let p = ico_path.to_string_lossy().replace('\\', "/");
             qrc.push_str(&format!(
-                "    <file alias=\"DynamicIsland.ico\">{}</file>\n",
+                "    <file alias=\"FluxIsland.ico\">{}</file>\n",
                 xml_escape(&p)
             ));
         }
@@ -380,8 +384,9 @@ fn build_qt_bridge(manifest_dir: &Path, out_dir: &Path, version: &str) {
         let st_gpp = Command::new(&gpp_exe)
             .env("PATH", &tool_path)
             .args(["-shared", "-std=c++20", "-O2"])
-            .arg(format!("-DDI_APP_VERSION=\"{}\"", version))
-            .arg(format!("-DDI_APP_NAME=\"{}\"", app_name()))
+            .arg(format!("-DFLUX_APP_VERSION=\"{}\"", version))
+            .arg(format!("-DFLUX_APP_NAME=\"{}\"", app_name()))
+            .arg(format!("-DFLUX_BRIDGE_ID=\"{}\"", bridge_id))
             .arg(format!("-I{}", manifest_dir.join("cpp").display()))
             .arg(format!("-I{}", inc.display()))
             .arg(format!("-I{}", inc.join("QtCore").display()))
@@ -412,10 +417,10 @@ fn build_qt_bridge(manifest_dir: &Path, out_dir: &Path, version: &str) {
             .arg(format!("-Wl,--out-implib,{}", implib_path.display()))
             .status()
             .unwrap_or_else(|e| panic!("failed to run g++ ({}): {}", gpp_exe.display(), e));
-        assert!(st_gpp.success(), "g++ build of di_qt_bridge.dll failed");
+        assert!(st_gpp.success(), "g++ build of flux_qt_bridge.dll failed");
     }
 
-    let dst_dll = profile_dir.join("di_qt_bridge.dll");
+    let dst_dll = profile_dir.join("flux_qt_bridge.dll");
     let _ = fs::copy(&dll_path, &dst_dll);
 }
 
@@ -501,8 +506,8 @@ fn build_version_info(ver: &str) -> Vec<u8> {
         ver_string("CompanyName", app_name()),
         ver_string("FileDescription", app_name()),
         ver_string("FileVersion", &file_ver_quad),
-        ver_string("InternalName", "DynamicIsland.exe"),
-        ver_string("OriginalFilename", "DynamicIsland.exe"),
+        ver_string("InternalName", "FluxIsland.exe"),
+        ver_string("OriginalFilename", "FluxIsland.exe"),
         ver_string("ProductName", app_name()),
         ver_string("ProductVersion", ver),
     ];

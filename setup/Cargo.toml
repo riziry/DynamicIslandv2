@@ -1,5 +1,5 @@
 [package]
-name = "dynamic-island-setup"
+name = "flux-island-setup"
 version = "0.0.0" # the setup shows the app's version (read from ../Cargo.toml by build.rs)
 edition = "2021"
 description = "Single-file installer for Flux Island: carries the release zip and runs the app's own --install"
@@ -7,7 +7,7 @@ license = "MIT"
 publish = false
 
 [[bin]]
-name = "DynamicIsland-Setup"
+name = "FluxIsland-Setup"
 path = "src/main.rs"
 
 [dependencies]

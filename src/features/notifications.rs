@@ -64,7 +64,7 @@ impl Notifications {
             self.icon_rev = self.icon_rev.wrapping_add(1);
             let k = format!("event_icon/{}", self.icon_rev);
             qt::set_image(k.clone(), Arc::new(img));
-            icon_url = format!("image://di/{}", k);
+            icon_url = format!("image://flux/{}", k);
         }
         let (shown_title, shown_body) = if s.notify_show_text {
             (n.title, n.body)

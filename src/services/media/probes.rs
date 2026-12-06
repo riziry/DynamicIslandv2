@@ -1,5 +1,5 @@
 //! Live checks against whatever is playing on this PC. All ignored; run one with
-//! `cargo test --bin DynamicIsland <name> -- --ignored --nocapture` (PROBE_SECS sets how long).
+//! `cargo test --bin FluxIsland <name> -- --ignored --nocapture` (PROBE_SECS sets how long).
 //! They found the Firefox / YouTube Music timeline quirks `PlayClock` deals with (2026-12-05).
 
 use super::*;

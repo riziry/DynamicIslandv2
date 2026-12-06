@@ -46,12 +46,12 @@ pub struct Launcher {
     files_due: Option<Instant>,
 }
 
-/// `image://di/app/<n>` for an indexed app whose icon has loaded, "" otherwise.
+/// `image://flux/app/<n>` for an indexed app whose icon has loaded, "" otherwise.
 fn icon_url(apps: &AppIndex, path: &str) -> String {
     if let Some(pos) = apps.apps.iter().position(|a| a.path == path) {
         let k = format!("app/{}", pos);
         if qt::has_image(&k) {
-            return format!("image://di/{}", k);
+            return format!("image://flux/{}", k);
         }
     }
     String::new()
@@ -323,7 +323,7 @@ impl Launcher {
                 let icon = match r.kind {
                     "app" => icon_url(&self.apps, &r.key),
                     _ => match self.icons.get(idx) {
-                        Some(k) if !k.is_empty() && qt::has_image(k) => format!("image://di/{}", k),
+                        Some(k) if !k.is_empty() && qt::has_image(k) => format!("image://flux/{}", k),
                         _ => String::new(),
                     },
                 };
@@ -364,7 +364,7 @@ impl Launcher {
                 .take(96)
                 .map(|(idx, a)| {
                     let k = format!("app/{}", idx);
-                    let icon = if qt::has_image(&k) { format!("image://di/{}", k) } else { String::new() };
+                    let icon = if qt::has_image(&k) { format!("image://flux/{}", k) } else { String::new() };
                     json!({ "name": a.name, "path": a.path, "iconUrl": icon })
                 })
                 .collect()

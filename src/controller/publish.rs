@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 
 impl AppController {
     pub fn push_all_slices(&mut self) {
-        // DI_DEBUG: a slice that takes more than 5 ms to build is named in the log
+        // FLUX_DEBUG: a slice that takes more than 5 ms to build is named in the log
         fn timed(c: &mut AppController, name: &str, f: fn(&mut AppController)) {
             let t = Instant::now();
             f(c);

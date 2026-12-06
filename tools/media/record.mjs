@@ -1,15 +1,15 @@
 // Records the take the README media are made from:
 //   node tools/media/record.mjs <work folder>
 //
-// Starts a demo instance of the release build (target\release\DynamicIsland.exe) with a throwaway
-// data folder, a made-up user and to-dos, the demo song, and DI_DEBUG=1 (which allows --ipc record
+// Starts a demo instance of the release build (target\release\FluxIsland.exe) with a throwaway
+// data folder, a made-up user and to-dos, the demo song, and FLUX_DEBUG=1 (which allows --ipc record
 // and snap), at 2x scale. It plays the storyboard in jobs.mjs while the island records itself
 // (--ipc record: the island window only, rendered offscreen, so nothing else on the screen gets in),
 // then snaps the AI page, and Settings at 1.5x. Your own island has to be closed first: only one
 // runs at a time.
 //
 // Nothing from this PC shows up: the demo profile turns off app notifications, clipboard, privacy,
-// network and Bluetooth notes, the file index, weather and update checks, and DI_DEMO_MEDIA replaces
+// network and Bluetooth notes, the file index, weather and update checks, and FLUX_DEMO_MEDIA replaces
 // the media sessions (and the audio visualizer) with the demo song.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,12 +18,12 @@ import { fileURLToPath } from 'node:url';
 import { STORYBOARD, TAKE_SECONDS } from './jobs.mjs';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const EXE = process.env.DI_EXE || path.join(REPO, 'target', 'release', 'DynamicIsland.exe');
+const EXE = process.env.FLUX_EXE || path.join(REPO, 'target', 'release', 'FluxIsland.exe');
 const work = path.resolve(process.argv[2] || '');
 if (!process.argv[2]) { console.error('usage: node tools/media/record.mjs <work folder>'); process.exit(2); }
 if (!fs.existsSync(EXE)) { console.error(`${EXE} not found: build the release first (cargo build --release).`); process.exit(2); }
-const running = spawnSync('tasklist', ['/FI', 'IMAGENAME eq DynamicIsland.exe', '/NH'], { encoding: 'utf8' }).stdout || '';
-if (/DynamicIsland\.exe/i.test(running)) { console.error('The island is running. Quit it first (tray icon → Quit, or DynamicIsland.exe --ipc quit): the demo needs to be the only one.'); process.exit(2); }
+const running = spawnSync('tasklist', ['/FI', 'IMAGENAME eq FluxIsland.exe', '/NH'], { encoding: 'utf8' }).stdout || '';
+if (/FluxIsland\.exe/i.test(running)) { console.error('The island is running. Quit it first (tray icon → Quit, or FluxIsland.exe --ipc quit): the demo needs to be the only one.'); process.exit(2); }
 
 const sleep = (s) => new Promise(r => setTimeout(r, s * 1000));
 const ipc = (...args) => spawnSync(EXE, ['--ipc', ...args], { stdio: 'ignore' });
@@ -31,7 +31,7 @@ const pauseFlag = path.join(work, 'pause.flag');
 const appdata = path.join(work, 'appdata');
 
 // the demo profile
-const data = path.join(appdata, 'DynamicIsland');
+const data = path.join(appdata, 'FluxIsland');
 fs.rmSync(appdata, { recursive: true, force: true });
 fs.mkdirSync(data, { recursive: true });
 fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ SetupDone: true, UserName: 'Sam', AutoCheckUpdates: false }));
@@ -43,7 +43,7 @@ fs.writeFileSync(path.join(data, 'todos.json'), JSON.stringify([
   { Text: 'Water the plants', Done: true, Created: ticks(500) },
   { Text: 'Back up photos', Done: true, Created: ticks(600) },
 ], null, 2));
-fs.writeFileSync(path.join(data, 'dynamicisland.conf'), `# Demo profile for the README media: nothing from the real PC shows up.
+fs.writeFileSync(path.join(data, 'fluxisland.conf'), `# Demo profile for the README media: nothing from the real PC shows up.
 general {
     name = Sam
     auto_check_updates = false
@@ -69,7 +69,7 @@ weather:city =
 `);
 
 function startDemo(scale) {
-  const env = { ...process.env, APPDATA: appdata, DI_DEBUG: '1', DI_DEMO_MEDIA: '1', DI_DEMO_MEDIA_PAUSE: pauseFlag, QT_SCALE_FACTOR: String(scale) };
+  const env = { ...process.env, APPDATA: appdata, FLUX_DEBUG: '1', FLUX_DEMO_MEDIA: '1', FLUX_DEMO_MEDIA_PAUSE: pauseFlag, QT_SCALE_FACTOR: String(scale) };
   spawn(EXE, ['--silent'], { cwd: path.dirname(EXE), env, detached: true, stdio: 'ignore' }).unref();
 }
 

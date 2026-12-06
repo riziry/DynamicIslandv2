@@ -19,7 +19,7 @@ pub fn is_startup() -> bool {
         let mut size = 0u32;
         let ok = RegQueryValueExW(
             hkey,
-            w!("DynamicIsland"),
+            w!("FluxIsland"),
             None,
             None,
             None,
@@ -54,14 +54,14 @@ pub fn set_startup(on: bool, exe: Option<&Path>) {
             let target = exe
                 .map(|p| p.to_path_buf())
                 .or_else(|| env::current_exe().ok())
-                .unwrap_or_else(|| PathBuf::from("DynamicIsland.exe"));
+                .unwrap_or_else(|| PathBuf::from("FluxIsland.exe"));
             let val = format!("\"{}\" --silent", target.display());
             let wide = to_wide_str(&val);
             let bytes =
                 std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2);
-            let _ = RegSetValueExW(hkey, w!("DynamicIsland"), 0, REG_SZ, Some(bytes));
+            let _ = RegSetValueExW(hkey, w!("FluxIsland"), 0, REG_SZ, Some(bytes));
         } else {
-            let _ = RegDeleteValueW(hkey, w!("DynamicIsland"));
+            let _ = RegDeleteValueW(hkey, w!("FluxIsland"));
         }
         let _ = RegCloseKey(hkey);
     }

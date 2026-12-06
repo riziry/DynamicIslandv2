@@ -375,7 +375,7 @@ void IslandBridge::onForegroundChanged() {
     });
 }
 
-void CALLBACK diForegroundHook(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD) {
+void CALLBACK fluxForegroundHook(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD) {
     if (g_bridge) {
         g_bridge->onForegroundChanged();
     }

@@ -3,7 +3,7 @@
 //!
 //! The reference sits between two markers in docs/config.md; the prose around it is hand-written.
 //! `cargo test config_reference_is_current` fails when the file is out of date;
-//! `DI_WRITE_DOCS=1 cargo test config_reference_is_current` rewrites it.
+//! `FLUX_WRITE_DOCS=1 cargo test config_reference_is_current` rewrites it.
 
 use super::format_value;
 use super::schema::{Kind, KEYS, SECTIONS, THEME_COLORS};
@@ -101,7 +101,7 @@ fn config_reference_is_current() {
     let path = doc_path();
     let doc = std::fs::read_to_string(&path).expect("docs/config.md");
     let fresh = with_fresh_reference(&doc).expect("docs/config.md has no reference markers");
-    if std::env::var("DI_WRITE_DOCS").as_deref() == Ok("1") {
+    if std::env::var("FLUX_WRITE_DOCS").as_deref() == Ok("1") {
         std::fs::write(&path, &fresh).unwrap();
         return;
     }
@@ -109,7 +109,7 @@ fn config_reference_is_current() {
     let norm = |s: &str| s.replace("\r\n", "\n");
     assert!(
         norm(&doc) == norm(&fresh),
-        "docs/config.md is out of date with src/config/schema.rs: run `DI_WRITE_DOCS=1 cargo test config_reference_is_current`"
+        "docs/config.md is out of date with src/config/schema.rs: run `FLUX_WRITE_DOCS=1 cargo test config_reference_is_current`"
     );
 }
 

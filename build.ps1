@@ -46,7 +46,7 @@ function Deploy-QtRuntime([string]$TargetExe) {
         $WinDeploy = Join-Path $QtDir "bin\windeployqt6.exe"
     }
     $OutDir = Split-Path -Parent $TargetExe
-    $BridgeDll = Join-Path $OutDir "di_qt_bridge.dll"
+    $BridgeDll = Join-Path $OutDir "flux_qt_bridge.dll"
     & $WinDeploy --dir $OutDir --no-translations --no-opengl-sw --no-system-d3d-compiler --qmldir "$PSScriptRoot\qml" $BridgeDll
     if ($LASTEXITCODE -ne 0) {
         throw "windeployqt failed with exit code $LASTEXITCODE"
@@ -62,19 +62,19 @@ function Deploy-QtRuntime([string]$TargetExe) {
         New-Item -ItemType Directory -Force $dstFonts | Out-Null
         Copy-Item -Force "$PSScriptRoot\fonts\*" $dstFonts
     }
-    if (Test-Path "$PSScriptRoot\DynamicIsland.ico") {
-        Copy-Item -Force "$PSScriptRoot\DynamicIsland.ico" (Join-Path $OutDir "DynamicIsland.ico")
+    if (Test-Path "$PSScriptRoot\FluxIsland.ico") {
+        Copy-Item -Force "$PSScriptRoot\FluxIsland.ico" (Join-Path $OutDir "FluxIsland.ico")
     }
 }
 
 function Stop-RunningIsland {
-    $running = Get-Process -Name "DynamicIsland" -ErrorAction SilentlyContinue
+    $running = Get-Process -Name "FluxIsland" -ErrorAction SilentlyContinue
     if ($running) {
-        if (Test-Path "$PSScriptRoot\DynamicIsland.exe") {
-            & "$PSScriptRoot\DynamicIsland.exe" --ipc quit 2>$null | Out-Null
+        if (Test-Path "$PSScriptRoot\FluxIsland.exe") {
+            & "$PSScriptRoot\FluxIsland.exe" --ipc quit 2>$null | Out-Null
             Start-Sleep -Milliseconds 400
         }
-        Get-Process -Name "DynamicIsland" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+        Get-Process -Name "FluxIsland" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
         Start-Sleep -Milliseconds 150
     }
 }
@@ -93,39 +93,39 @@ switch ($Mode) {
         Stop-RunningIsland
         cargo build
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        Deploy-QtRuntime "$PSScriptRoot\target\debug\DynamicIsland.exe"
+        Deploy-QtRuntime "$PSScriptRoot\target\debug\FluxIsland.exe"
     }
     "release" {
         Stop-RunningIsland
         cargo build --release
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        Deploy-QtRuntime "$PSScriptRoot\target\release\DynamicIsland.exe"
-        Copy-Item -Force "$PSScriptRoot\target\release\DynamicIsland.exe" "$PSScriptRoot\DynamicIsland.exe"
+        Deploy-QtRuntime "$PSScriptRoot\target\release\FluxIsland.exe"
+        Copy-Item -Force "$PSScriptRoot\target\release\FluxIsland.exe" "$PSScriptRoot\FluxIsland.exe"
         if ($env:LOCALAPPDATA) {
-            $InstDir = Join-Path $env:LOCALAPPDATA "Programs\DynamicIsland"
-            $InstExe = Join-Path $InstDir "DynamicIsland.exe"
+            $InstDir = Join-Path $env:LOCALAPPDATA "Programs\FluxIsland"
+            $InstExe = Join-Path $InstDir "FluxIsland.exe"
             if (Test-Path $InstExe) {
-                Copy-Item -Force "$PSScriptRoot\target\release\DynamicIsland.exe" $InstExe
-                if (Test-Path "$PSScriptRoot\target\release\di_qt_bridge.dll") {
-                    Copy-Item -Force "$PSScriptRoot\target\release\di_qt_bridge.dll" (Join-Path $InstDir "di_qt_bridge.dll")
+                Copy-Item -Force "$PSScriptRoot\target\release\FluxIsland.exe" $InstExe
+                if (Test-Path "$PSScriptRoot\target\release\flux_qt_bridge.dll") {
+                    Copy-Item -Force "$PSScriptRoot\target\release\flux_qt_bridge.dll" (Join-Path $InstDir "flux_qt_bridge.dll")
                 }
             }
         }
     }
     "setup" {
         # Single-file installer: the release zip built into a small setup exe (see setup/).
-        # Needs dist\DynamicIsland-v<version>.zip, so release.bat runs this after packing it.
+        # Needs dist\FluxIsland-v<version>.zip, so release.bat runs this after packing it.
         $ver = (Select-String -Path "$PSScriptRoot\Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
-        $zip = "$PSScriptRoot\dist\DynamicIsland-v$ver.zip"
+        $zip = "$PSScriptRoot\dist\FluxIsland-v$ver.zip"
         if (-not (Test-Path $zip)) {
             throw "$zip not found: run release.bat (it packs the zip, then builds the setup)"
         }
-        $env:DI_SETUP_PAYLOAD = $zip
+        $env:FLUX_SETUP_PAYLOAD = $zip
         cargo build --release --manifest-path "$PSScriptRoot\setup\Cargo.toml"
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        $out = "$PSScriptRoot\dist\DynamicIsland-Setup-v$ver.exe"
-        Copy-Item -Force "$PSScriptRoot\setup\target\release\DynamicIsland-Setup.exe" $out
-        Write-Host ("OK: dist\DynamicIsland-Setup-v{0}.exe  ({1:N1} MB)" -f $ver, ((Get-Item $out).Length / 1MB))
+        $out = "$PSScriptRoot\dist\FluxIsland-Setup-v$ver.exe"
+        Copy-Item -Force "$PSScriptRoot\setup\target\release\FluxIsland-Setup.exe" $out
+        Write-Host ("OK: dist\FluxIsland-Setup-v{0}.exe  ({1:N1} MB)" -f $ver, ((Get-Item $out).Length / 1MB))
     }
     default {
         throw "Unknown Mode: $Mode (expected check, build, deploy-debug, release, or setup)"

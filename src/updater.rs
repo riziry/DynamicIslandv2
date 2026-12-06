@@ -1,5 +1,6 @@
-// GitHub Releases self-updater: checks latest release, downloads .zip/.exe,
-// verifies stamped PE ProductVersion, swaps running DynamicIsland.exe -> .old, and restarts.
+// GitHub Releases self-updater: checks the latest release, downloads its .zip, verifies the stamped
+// PE ProductVersion, swaps the whole app folder in (exe, flux_qt_bridge.dll, Qt runtime, fonts:
+// files in use move aside to .old) and restarts.
 
 use crate::app_info::{http_agent_builder, log_write, REPO, USER_AGENT, VERSION};
 use crate::services::{AppEvent, EventSink};
@@ -237,24 +238,13 @@ fn check_github_latest() -> Result<(String, String, String, String), String> {
     let mut asset_url = String::new();
     let mut asset_name = String::new();
     if let Some(assets) = val.get("assets").and_then(|a| a.as_array()) {
-        let pick = assets
-            .iter()
-            .find(|a| {
-                a.get("name")
-                    .and_then(|n| n.as_str())
-                    .map(|n| n.to_ascii_lowercase().ends_with(".zip"))
-                    .unwrap_or(false)
-            })
-            .or_else(|| {
-                // only a bare app exe: never the installer (DynamicIsland-Setup-v*.exe), which
-                // carries the same version and would otherwise be copied over the app itself
-                assets.iter().find(|a| {
-                    a.get("name")
-                        .and_then(|n| n.as_str())
-                        .map(|n| n.eq_ignore_ascii_case("DynamicIsland.exe"))
-                        .unwrap_or(false)
-                })
-            });
+        // the portable zip: an exe alone can't update the app, its bridge and Qt runtime come along
+        let pick = assets.iter().find(|a| {
+            a.get("name")
+                .and_then(|n| n.as_str())
+                .map(|n| n.to_ascii_lowercase().ends_with(".zip"))
+                .unwrap_or(false)
+        });
         if let Some(p) = pick {
             asset_url = p
                 .get("browser_download_url")
@@ -280,7 +270,7 @@ fn perform_install<F>(
 where
     F: FnMut(f64),
 {
-    let work = env::temp_dir().join("DynamicIsland-update");
+    let work = env::temp_dir().join("FluxIsland-update");
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;
 
@@ -325,19 +315,15 @@ where
         }
     }
 
-    let (new_exe, new_fonts) = if fname.to_ascii_lowercase().ends_with(".zip") {
-        let ex_dir = work.join("x");
-        extract_zip(&dl_path, &ex_dir)?;
-        let exe = find_file_recursive(&ex_dir, "dynamicisland.exe")
-            .ok_or_else(|| "The release zip has no DynamicIsland.exe".to_string())?;
-        let fonts = exe
-            .parent()
-            .map(|p| p.join("fonts"))
-            .filter(|p| p.is_dir());
-        (exe, fonts)
-    } else {
-        (dl_path, None)
-    };
+    // the whole app folder
+    if !fname.to_ascii_lowercase().ends_with(".zip") {
+        return Err("The release has no .zip to update from.".to_string());
+    }
+    let ex_dir = work.join("x");
+    extract_zip(&dl_path, &ex_dir)?;
+    let new_exe = find_file_recursive(&ex_dir, "fluxisland.exe")
+        .ok_or_else(|| "The release zip has no FluxIsland.exe".to_string())?;
+    let pkg = new_exe.parent().unwrap_or(&ex_dir).to_path_buf();
 
     let got_ver = exe_version(&new_exe);
     if !is_newer(&got_ver, VERSION) {
@@ -358,49 +344,118 @@ where
         .parent()
         .unwrap_or_else(|| Path::new("."))
         .to_path_buf();
-    let mut old_exe = PathBuf::from(format!("{}.old", cur_exe.display()));
-    if old_exe.exists() && fs::remove_file(&old_exe).is_err() {
-        old_exe = PathBuf::from(format!(
-            "{}.{}.old",
-            cur_exe.display(),
-            std::process::id()
-        ));
+    if !cur_dir.join("flux_qt_bridge.dll").is_file() {
+        // a build folder's exe (the bridge and Qt live in target\release): the build updates it
+        return Err("This copy runs from a build folder. Build it, or install it first.".to_string());
     }
-
-    fs::rename(&cur_exe, &old_exe).map_err(|_| {
-        "No permission to replace the app files. Install it through the setup wizard first."
-            .to_string()
-    })?;
-    if let Err(e) = fs::copy(&new_exe, &cur_exe) {
-        let _ = fs::rename(&old_exe, &cur_exe);
-        return Err(e.to_string());
-    }
-
-    if let Some(src_fonts) = new_fonts {
-        let dst_fonts = cur_dir.join("fonts");
-        let _ = fs::create_dir_all(&dst_fonts);
-        if let Ok(rd) = fs::read_dir(&src_fonts) {
-            for entry in rd.flatten() {
-                let src = entry.path();
-                if !src.is_file() {
-                    continue;
-                }
-                let Some(fnm) = src.file_name() else { continue };
-                let dst = dst_fonts.join(fnm);
-                let same_len = fs::metadata(&dst)
-                    .ok()
-                    .zip(fs::metadata(&src).ok())
-                    .map(|(a, b)| a.len() == b.len())
-                    .unwrap_or(false);
-                if !same_len {
-                    let _ = fs::copy(&src, &dst);
-                }
-            }
-        }
-    }
+    let n = swap_in(&pkg, &new_exe, &cur_dir, &cur_exe)?;
+    log_write(&format!("update: v{} in place ({} files changed)", latest_ver, n));
 
     let _ = fs::remove_dir_all(&work);
     Ok(())
+}
+
+/// Where `swap_in` lists the files it set aside, for `cleanup_old` at the next start
+const OLD_LIST: &str = "update-leftovers.txt";
+
+/// Puts every file of the release folder `pkg` into `dir`: the exe, its UI bridge, the Qt runtime,
+/// fonts and notices, so they always come from one build (`pkg_exe` lands as `exe`, whatever this
+/// copy is called). A file in use can't be overwritten but can be renamed, so each one that differs
+/// moves aside to `<name>.old` first; when something fails half-way, everything moves back and
+/// nothing has changed. Returns how many files changed.
+fn swap_in(pkg: &Path, pkg_exe: &Path, dir: &Path, exe: &Path) -> Result<usize, String> {
+    let mut files = Vec::new();
+    collect_files(pkg, &mut files);
+    // (the file put in place, where the one it replaced went)
+    let mut done: Vec<(PathBuf, Option<PathBuf>)> = Vec::new();
+    let undo = |done: &[(PathBuf, Option<PathBuf>)]| {
+        for (dst, old) in done.iter().rev() {
+            let _ = fs::remove_file(dst);
+            if let Some(o) = old {
+                let _ = fs::rename(o, dst);
+            }
+        }
+    };
+    let failed = |what: &str, dst: &Path, e: std::io::Error| {
+        if e.kind() == std::io::ErrorKind::PermissionDenied {
+            "No permission to replace the app files. Install it through the setup wizard first.".to_string()
+        } else {
+            format!("Couldn't {} {} ({}). Nothing was changed.", what, dst.display(), e)
+        }
+    };
+    for src in &files {
+        let dst = if src == pkg_exe {
+            exe.to_path_buf()
+        } else {
+            match src.strip_prefix(pkg) {
+                Ok(rel) => dir.join(rel),
+                Err(_) => continue,
+            }
+        };
+        if same_bytes(src, &dst) {
+            continue;
+        }
+        let mut old = None;
+        if dst.exists() {
+            let aside = aside_name(&dst);
+            if let Err(e) = fs::rename(&dst, &aside) {
+                undo(&done);
+                return Err(failed("replace", &dst, e));
+            }
+            old = Some(aside);
+        } else if let Some(p) = dst.parent() {
+            let _ = fs::create_dir_all(p);
+        }
+        if let Err(e) = fs::copy(src, &dst) {
+            if let Some(o) = &old {
+                let _ = fs::rename(o, &dst);
+            }
+            undo(&done);
+            return Err(failed("write", &dst, e));
+        }
+        done.push((dst, old));
+    }
+    let leftovers: String = done
+        .iter()
+        .filter_map(|(_, o)| o.as_ref())
+        .map(|o| format!("{}\r\n", o.display()))
+        .collect();
+    if !leftovers.is_empty() {
+        if let Ok(mut f) = fs::OpenOptions::new().create(true).append(true).open(dir.join(OLD_LIST)) {
+            let _ = f.write_all(leftovers.as_bytes());
+        }
+    }
+    Ok(done.len())
+}
+
+fn collect_files(dir: &Path, out: &mut Vec<PathBuf>) {
+    let Ok(rd) = fs::read_dir(dir) else { return };
+    for p in rd.flatten().map(|e| e.path()) {
+        if p.is_dir() {
+            collect_files(&p, out);
+        } else {
+            out.push(p);
+        }
+    }
+}
+
+fn same_bytes(a: &Path, b: &Path) -> bool {
+    match (fs::metadata(a), fs::metadata(b)) {
+        (Ok(ma), Ok(mb)) if ma.len() == mb.len() => {
+            matches!((fs::read(a), fs::read(b)), (Ok(x), Ok(y)) if x == y)
+        }
+        _ => false,
+    }
+}
+
+/// `<file>.old`, or `<file>.<pid>.old` when an older one is still in use
+fn aside_name(p: &Path) -> PathBuf {
+    let plain = PathBuf::from(format!("{}.old", p.display()));
+    if !plain.exists() || fs::remove_file(&plain).is_ok() {
+        plain
+    } else {
+        PathBuf::from(format!("{}.{}.old", p.display(), std::process::id()))
+    }
 }
 
 fn extract_zip(zip_file: &Path, dst_dir: &Path) -> Result<(), String> {
@@ -445,9 +500,32 @@ fn find_file_recursive(dir: &Path, lower_name: &str) -> Option<PathBuf> {
     None
 }
 
+/// Deletes what the last update set aside (`swap_in`): the files in `OLD_LIST`, and any
+/// `<exe>.old` beside the exe. Whatever is still in use stays listed for the next start.
 pub fn cleanup_old() {
     let Ok(cur) = env::current_exe() else { return };
     let Some(dir) = cur.parent() else { return };
+    let list = dir.join(OLD_LIST);
+    if let Ok(text) = fs::read_to_string(&list) {
+        let dir_low = dir.to_string_lossy().to_ascii_lowercase();
+        let keep: String = text
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty())
+            .filter(|l| {
+                let low = l.to_ascii_lowercase();
+                // only what an update put there: `.old` files inside this folder
+                let ours = low.starts_with(&dir_low) && low.ends_with(".old");
+                ours && Path::new(l).exists() && fs::remove_file(l).is_err()
+            })
+            .map(|l| format!("{}\r\n", l))
+            .collect();
+        if keep.is_empty() {
+            let _ = fs::remove_file(&list);
+        } else {
+            let _ = fs::write(&list, keep);
+        }
+    }
     let Some(stem) = cur.file_name().and_then(|s| s.to_str()) else {
         return;
     };
@@ -532,4 +610,66 @@ pub fn is_newer(latest: &str, current: &str) -> bool {
         return false;
     };
     a > b
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::windows::fs::OpenOptionsExt;
+
+    /// A release folder and an installed folder with one changed, one equal, one new file
+    fn setup(name: &str) -> (PathBuf, PathBuf, PathBuf) {
+        let root = env::temp_dir().join(format!("fi-swap-{}-{}", name, std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let (pkg, dir) = (root.join("pkg"), root.join("app"));
+        for d in [pkg.join("qml"), dir.join("qml")] {
+            fs::create_dir_all(d).unwrap();
+        }
+        fs::write(pkg.join("FluxIsland.exe"), "new exe").unwrap();
+        fs::write(pkg.join("flux_qt_bridge.dll"), "new bridge").unwrap();
+        fs::write(pkg.join("qml").join("same.qml"), "same").unwrap();
+        fs::write(pkg.join("qml").join("added.qml"), "added").unwrap();
+        fs::write(dir.join("FluxIsland.exe"), "old exe").unwrap();
+        fs::write(dir.join("flux_qt_bridge.dll"), "old bridge").unwrap();
+        fs::write(dir.join("qml").join("same.qml"), "same").unwrap();
+        (root, pkg, dir)
+    }
+
+    #[test]
+    fn swap_in_replaces_the_whole_folder() {
+        let (root, pkg, dir) = setup("ok");
+        let n = swap_in(&pkg, &pkg.join("FluxIsland.exe"), &dir, &dir.join("FluxIsland.exe")).unwrap();
+        assert_eq!(n, 3, "exe, bridge and the new file; the equal one is skipped");
+        assert_eq!(fs::read_to_string(dir.join("FluxIsland.exe")).unwrap(), "new exe");
+        assert_eq!(fs::read_to_string(dir.join("flux_qt_bridge.dll")).unwrap(), "new bridge");
+        assert_eq!(fs::read_to_string(dir.join("qml").join("added.qml")).unwrap(), "added");
+        assert!(!dir.join("qml").join("same.qml.old").exists());
+        let list = fs::read_to_string(dir.join(OLD_LIST)).unwrap();
+        assert_eq!(list.lines().count(), 2);
+        assert_eq!(fs::read_to_string(dir.join("flux_qt_bridge.dll.old")).unwrap(), "old bridge");
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn swap_in_puts_everything_back_when_a_file_is_locked() {
+        let (root, pkg, dir) = setup("locked");
+        // the last file to go in (after the exe and the bridge) is held open without
+        // FILE_SHARE_DELETE, so it can't be renamed aside: what went in before must come back out
+        fs::write(pkg.join("qml").join("zz.qml"), "new").unwrap();
+        fs::write(dir.join("qml").join("zz.qml"), "old").unwrap();
+        let _lock = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(dir.join("qml").join("zz.qml"))
+            .unwrap();
+        let err = swap_in(&pkg, &pkg.join("FluxIsland.exe"), &dir, &dir.join("FluxIsland.exe")).unwrap_err();
+        assert!(err.contains("Nothing was changed") || err.contains("No permission"), "{}", err);
+        assert_eq!(fs::read_to_string(dir.join("FluxIsland.exe")).unwrap(), "old exe");
+        assert_eq!(fs::read_to_string(dir.join("flux_qt_bridge.dll")).unwrap(), "old bridge");
+        assert!(!dir.join("FluxIsland.exe.old").exists());
+        assert!(!dir.join("flux_qt_bridge.dll.old").exists());
+        assert!(!dir.join("qml").join("added.qml").exists());
+        drop(_lock);
+        let _ = fs::remove_dir_all(&root);
+    }
 }

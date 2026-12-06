@@ -8,7 +8,7 @@ use serde_json::Value;
 
 const HEADER: &str = concat!(
     "# ────────────────────────────────────────────────────────────────────────────\n#  ",
-    env!("DI_APP_NAME"),
+    env!("FLUX_APP_NAME"),
     " — config file\n",
     r#"# ────────────────────────────────────────────────────────────────────────────
 #
@@ -33,7 +33,7 @@ const HEADER: &str = concat!(
 #  island (the file and line are in error.log too); the rest still applies.
 #
 #  Delete a line to let the Settings window decide that value again.
-#  Run `DynamicIsland.exe --ipc config` to reload by hand, `--ipc config open`
+#  Run `FluxIsland.exe --ipc config` to reload by hand, `--ipc config open`
 #  to open this file.
 "#
 );

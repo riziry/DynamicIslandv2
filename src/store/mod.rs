@@ -1,5 +1,5 @@
 //! Persistence, 100% backwards-compatible with v1: settings.json, todos.json, DPAPI-protected keys
-//! and the HKCU Run entry. The user's config file (dynamicisland.conf, see `crate::config`) is laid
+//! and the HKCU Run entry. The user's config file (fluxisland.conf, see `crate::config`) is laid
 //! over settings.json when it loads, and gets the app's own changes when it saves.
 //!
 //! | file        | what's in it                                                               |
@@ -50,7 +50,7 @@ pub struct Store {
     pub todos: Vec<TodoItem>,
     pub first_run: bool,
     pub exe_path: PathBuf,
-    /// The hand-editable config file (dynamicisland.conf), laid over settings.json.
+    /// The hand-editable config file (fluxisland.conf), laid over settings.json.
     pub conf: Config,
     /// What the config file had wrong when the app started (shown once the island is up).
     pub conf_problems: Vec<String>,
@@ -86,7 +86,7 @@ impl Store {
             Vec::new()
         };
 
-        let exe_path = env::current_exe().unwrap_or_else(|_| PathBuf::from("DynamicIsland.exe"));
+        let exe_path = env::current_exe().unwrap_or_else(|_| PathBuf::from("FluxIsland.exe"));
 
         let _ = chrono::Local::now().hour(); // warm up local tz
         Self {

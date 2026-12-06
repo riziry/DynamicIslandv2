@@ -8,7 +8,7 @@ ColumnLayout {
     readonly property string sectionKey: "advanced"
     readonly property var s: win.s
     readonly property var problems: s.configProblems || []
-    visible: win.showSec("advanced", "advanced renderer gpu compatible software black box restart config file conf dynamicisland.conf hyprland edit text data folder appdata setup wizard services audio media brightness bluetooth status")
+    visible: win.showSec("advanced", "advanced renderer gpu compatible software black box restart config file conf fluxisland.conf hyprland edit text data folder appdata setup wizard services audio media brightness bluetooth status")
     Layout.fillWidth: true
     spacing: 14
 
@@ -46,7 +46,7 @@ ColumnLayout {
     SettingCard {
         header: "CONFIG FILE"
         SettingRow {
-            title: "dynamicisland.conf"
+            title: "fluxisland.conf"
             desc: problems.length > 0
                 ? "Skipped " + problems[0] + (problems.length > 1 ? " (and " + (problems.length - 1) + " more, see error.log)." : ".")
                 : "Every setting as plain text, like Hyprland's config. Edit and save: the island picks it up right away, and changes made here are written into it."

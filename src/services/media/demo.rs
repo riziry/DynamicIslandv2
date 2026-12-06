@@ -1,18 +1,18 @@
-//! A fictional song for screenshots and demos (`DI_DEMO_MEDIA=1`).
+//! A fictional song for screenshots and demos (`FLUX_DEMO_MEDIA=1`).
 
 use super::*;
 
-/// Demo media for screenshots: `DI_DEBUG=1` plus `DI_DEMO_MEDIA` set. Real sessions are never read
+/// Demo media for screenshots: `FLUX_DEBUG=1` plus `FLUX_DEMO_MEDIA` set. Real sessions are never read
 /// then, so nothing from the machine's own media (titles, tabs, artwork) can end up in a picture.
 pub(super) fn demo_media_enabled() -> bool {
-    crate::app_info::debug_enabled() && std::env::var_os("DI_DEMO_MEDIA").is_some()
+    crate::app_info::debug_enabled() && std::env::var_os("FLUX_DEMO_MEDIA").is_some()
 }
 
 /// A fictional track that keeps playing, with generated artwork (a sunset-like gradient).
-/// `DI_DEMO_MEDIA=none`: nothing playing at all. `DI_DEMO_MEDIA_PAUSE=<file>`: the track is paused
+/// `FLUX_DEMO_MEDIA=none`: nothing playing at all. `FLUX_DEMO_MEDIA_PAUSE=<file>`: the track is paused
 /// while that file exists (to shoot what happens when the music stops).
 pub(super) fn run_demo_media(sink: &EventSink) {
-    if std::env::var("DI_DEMO_MEDIA").map(|v| v.eq_ignore_ascii_case("none")).unwrap_or(false) {
+    if std::env::var("FLUX_DEMO_MEDIA").map(|v| v.eq_ignore_ascii_case("none")).unwrap_or(false) {
         sink.send(AppEvent::MediaUpdated(MediaSnapshot::default()));
         loop {
             thread::sleep(Duration::from_secs(3600));
@@ -22,7 +22,7 @@ pub(super) fn run_demo_media(sink: &EventSink) {
     let art_color = art.as_ref().map(|a| a.art_accent()).unwrap_or(Color::WHITE);
     let ambient = art.as_ref().map(|a| Arc::new(a.blurred(18)));
     let art = art.map(Arc::new);
-    let pause_marker = std::env::var_os("DI_DEMO_MEDIA_PAUSE").map(std::path::PathBuf::from);
+    let pause_marker = std::env::var_os("FLUX_DEMO_MEDIA_PAUSE").map(std::path::PathBuf::from);
     let started = Instant::now();
     let duration = 214.0;
     loop {
