@@ -1,0 +1,80 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+// Stills for the README and GitHub: the banner / social card, and 2x screenshots cropped from the take.
+const post = (url, body) => fetch(url, { method: 'POST', body });
+const log = (s) => post('/log', String(s));
+const P = new URLSearchParams(location.search);
+const job = await (await fetch('/f/' + P.get('job'))).json();
+try { await run(); await post('/done', 'ok'); } catch (e) { await log('ERR ' + (e && e.stack || e)); await post('/done', 'fail'); }
+
+async function run() {
+  for (const [fam, file, weight] of [['Inter', 'Inter-Regular.ttf', '400'], ['Inter', 'Inter-Medium.ttf', '500'], ['Inter', 'Inter-SemiBold.ttf', '600'], ['Inter', 'Inter-Bold.ttf', '700']]) {
+    const f = new FontFace(fam, `url(/fonts/${file})`, { weight }); await f.load(); document.fonts.add(f);
+  }
+  const index = (await (await fetch(`/f/${job.take}/frames.txt`)).text()).trim().split('\n').map(l => { const [f, t] = l.split(' '); return { f, t: +t / 1000 }; });
+  const at = (t) => index.reduce((best, e) => Math.abs(e.t - t) < Math.abs(best.t - t) ? e : best, index[0]);
+  const load = async (path) => createImageBitmap(await (await fetch('/f/' + path)).blob());
+  const save = async (canvas, out) => post(`/out/${out}`, await canvas.convertToBlob({ type: 'image/png' }));
+
+  // ---------- screenshots: crop a take frame (or a snap) to what's drawn, plus room for the shadow
+  for (const s of job.crops || []) {
+    const img = await load(s.file || `${job.take}/${at(s.t).f}`);
+    const c = new OffscreenCanvas(img.width, img.height); const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, img.width, img.height).data;
+    let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < img.height; y++) for (let x = 0; x < img.width; x++) if (d[(y * img.width + x) * 4 + 3] > 6) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const pad = s.pad ?? 24;
+    x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(img.width - 1, x1 + pad); y1 = Math.min(img.height - 1, y1 + pad);
+    const o = new OffscreenCanvas(x1 - x0 + 1, y1 - y0 + 1); o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height);
+    await save(o, s.out); await log(`${s.out}: ${o.width}x${o.height}` + (s.t !== undefined ? ` (${at(s.t).f})` : ''));
+  }
+
+  // ---------- banner / social card
+  for (const b of job.banners || []) {
+    const W = b.width, H = b.height, R = b.radius || 0;
+    const c = new OffscreenCanvas(W, H); const g = c.getContext('2d');
+    g.save(); g.beginPath(); g.roundRect(0, 0, W, H, R); g.clip();
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#272a63'); bg.addColorStop(0.55, '#171537'); bg.addColorStop(1, '#0b0a1c');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const blobs = new OffscreenCanvas(Math.ceil(W / 4), Math.ceil(H / 4)); const q = blobs.getContext('2d');
+    const blob = (fx, fy, fr, col) => { const x = fx * W / 4, y = fy * H / 4, r = fr * W / 4; const rg = q.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = rg; q.fillRect(0, 0, blobs.width, blobs.height); };
+    blob(0.25, 0.28, 0.42, 'rgba(124,58,237,0.60)'); blob(0.78, 0.32, 0.36, 'rgba(236,72,153,0.38)');
+    blob(0.62, 1.05, 0.45, 'rgba(34,211,238,0.26)'); blob(0.08, 0.95, 0.30, 'rgba(59,130,246,0.28)'); blob(0.5, 0.0, 0.30, 'rgba(165,180,252,0.34)');
+    g.drawImage(blobs, 0, 0, W, H);
+    const n = new OffscreenCanvas(256, 256); const nc = n.getContext('2d'); const id = nc.createImageData(256, 256);
+    for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 9; }
+    nc.putImageData(id, 0, 0); g.fillStyle = g.createPattern(n, 'repeat'); g.fillRect(0, 0, W, H);
+
+    // the island, hanging from the top edge (a frame of the take, 2x)
+    const isl = await load(`${job.take}/${at(b.t).f}`);
+    const z = b.islandScale; g.drawImage(isl, W / 2 - 1720 * z / 2, b.islandTop || 0, 1720 * z, 1360 * z);
+
+    const text = (s, x, y, font, color, align = 'center') => { g.font = font; g.textAlign = align; g.fillStyle = color; g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 24 * b.k; g.shadowOffsetY = 4 * b.k; g.fillText(s, x, y); g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; };
+    // wordmark: logo + name, centred
+    const size = b.titleSize; g.font = `700 ${size}px Inter`; const tw = g.measureText('Flux Island').width;
+    const lh = size * 0.62, lw = lh * 2.5, gap = size * 0.32, x0 = W / 2 - (lw + gap + tw) / 2, ly = b.titleY - size * 0.36 - lh / 2;
+    g.save(); g.beginPath(); g.roundRect(x0, ly, lw, lh, lh / 2); g.fillStyle = '#000'; g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = lh * 0.5; g.fill(); g.shadowColor = 'transparent';
+    const lg = g.createLinearGradient(x0, ly, x0 + lw, ly + lh); lg.addColorStop(0, '#a78bfa'); lg.addColorStop(0.5, '#f472b6'); lg.addColorStop(1, '#22d3ee');
+    g.lineWidth = Math.max(1.5, lh * 0.06); g.strokeStyle = lg; g.stroke();
+    g.beginPath(); g.arc(x0 + lw - lh * 0.5, ly + lh / 2, lh * 0.16, 0, Math.PI * 2); g.fillStyle = '#22d3ee'; g.fill();
+    g.beginPath(); g.roundRect(x0 + lh * 0.38, ly + lh * 0.3, lh * 0.4, lh * 0.4, lh * 0.1); g.fillStyle = '#f472b6'; g.fill(); g.restore();
+    text('Flux Island', x0 + lw + gap, b.titleY, `700 ${size}px Inter`, '#fff', 'left');
+    text(b.tagline, W / 2, b.titleY + b.taglineGap, `400 ${b.taglineSize}px Inter`, 'rgba(255,255,255,0.86)');
+    // feature chips
+    if (b.chips) {
+      g.font = `500 ${b.chipSize}px Inter`;
+      const padX = b.chipSize * 0.85, h = b.chipSize * 2.1, gapX = b.chipSize * 0.6;
+      const widths = b.chips.map(s => g.measureText(s).width + padX * 2);
+      let x = W / 2 - (widths.reduce((a, v) => a + v, 0) + gapX * (b.chips.length - 1)) / 2;
+      for (const [i, s] of b.chips.entries()) {
+        g.beginPath(); g.roundRect(x, b.chipsY, widths[i], h, h / 2); g.fillStyle = 'rgba(255,255,255,0.08)'; g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1.2 * b.k; g.stroke();
+        g.fillStyle = 'rgba(255,255,255,0.85)'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(s, x + padX, b.chipsY + h / 2 + 1); g.textBaseline = 'alphabetic';
+        x += widths[i] + gapX;
+      }
+    }
+    g.restore();
+    const type = b.out.endsWith('.webp') ? 'image/webp' : b.out.endsWith('.jpg') ? 'image/jpeg' : 'image/png';
+    await post(`/out/${b.out}`, await c.convertToBlob({ type, quality: b.quality || 0.9 })); await log(`${b.out}: ${W}x${H}`);
+  }
+}
+</script>

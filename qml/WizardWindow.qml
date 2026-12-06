@@ -38,7 +38,8 @@ Window {
     y: Math.round((Screen.height - height) * 0.5)
     visible: wState.wizardOpen || false
     color: "transparent"
-    title: "Dynamic Island Setup"
+    objectName: "wizardWindow"
+    title: Backend.appName + " Setup"
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Window
     // Loaded by a Loader with no window of its own: without this, Qt 6.7+ makes the Loader
     // the transient parent and defers showing this window forever.
@@ -204,7 +205,7 @@ Window {
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "Welcome to Dynamic Island"
+                        text: "Welcome to " + Backend.appName
                         font.family: Backend.theme.fontFamily || "Segoe UI"
                         font.pixelSize: 28; font.weight: Font.DemiBold
                         color: Backend.theme.text || "#f5f5f7"
@@ -237,7 +238,7 @@ Window {
                             color: Backend.theme.text || "#f5f5f7"
                         }
                         Text {
-                            text: "Copies Dynamic Island to your user Programs folder (no admin needed), with Start Menu & Apps & features entries."
+                            text: "Copies " + Backend.appName + " to your user Programs folder (no admin needed), with Start Menu & Apps & features entries."
                             font.family: Backend.theme.fontFamily || "Segoe UI"; font.pixelSize: 13
                             color: Backend.theme.text2 || "#99f5f5f7"
                             wrapMode: Text.WordWrap; Layout.fillWidth: true
@@ -602,7 +603,7 @@ Window {
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: "Click Finish to open your Dynamic Island."
+                        text: "Click Finish to open " + Backend.appName + "."
                         font.family: Backend.theme.fontFamily || "Segoe UI"
                         font.pixelSize: 13
                         color: Backend.theme.text2 || "#99f5f5f7"

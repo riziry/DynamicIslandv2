@@ -190,6 +190,14 @@ impl AppController {
                     qt::snap(arg1, prefix);
                 }
             }
+            // `record <dir> [seconds]`: video frames of the island window (README / promo clips), alpha
+            // kept, for 10 s by default (at most 120). DI_DEBUG=1 only, like `snap`.
+            "record" => {
+                if crate::app_info::debug_enabled() && !arg1.is_empty() {
+                    let secs = parts.get(2).and_then(|s| s.parse::<f64>().ok()).unwrap_or(10.0).clamp(0.5, 120.0);
+                    qt::record(arg1, secs);
+                }
+            }
             // `run <name>`: one of your commands (config file)
             "run" => {
                 if !self.run_user_command(arg1) {

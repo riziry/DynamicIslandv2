@@ -1,8 +1,6 @@
 <div align="center">
 
-# Dynamic Island for Windows
-
-**A living notch for the top of your Windows screen.**
+<img src="docs/media/banner.webp" width="880" alt="Flux Island: a living island for the top of your Windows screen">
 
 [![Latest release](https://img.shields.io/github/v/release/riziry/DynamicIslandv2?label=release)](https://github.com/riziry/DynamicIslandv2/releases/latest)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D6?logo=windows)
@@ -11,25 +9,32 @@
 ![Qt 6](https://img.shields.io/badge/UI-Qt%206%20Quick-41CD52?logo=qt)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[**Download**](https://github.com/riziry/DynamicIslandv2/releases/latest) · [What's new in v2](#v2-a-rust-rewrite) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Build from source](#building-from-source)
+[**Download for Windows**](https://github.com/riziry/DynamicIslandv2/releases/latest) · [Watch the video](docs/media/flux-island-promo.mp4) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Build from source](#building-from-source)
 
 <br>
 
-<img src="docs/screenshots/home.png" width="460" alt="The island open on its Home page: greeting, clock, battery, the song that's playing and five shortcuts">
-
-<img src="docs/screenshots/pill-music.png" alt="Closed, while music plays: artwork and equalizer, with the clock in a round bubble beside it"> &nbsp;&nbsp; <img src="docs/screenshots/pill-idle.png" alt="Closed and idle: date and time">
+<img src="docs/media/demo.webp" width="840" alt="Flux Island in motion: music on the island with its clock and timer bubbles, a message arriving, the Home, Media, Timer, To-do and System pages, and the switch to notch style">
 
 </div>
 
-Dynamic Island sits quietly at the top of your screen as a small pill (or a notch hanging from the top edge). It reacts to what's happening on your PC, like the song that's playing, a running timer, volume changes, a charger being plugged in or a message arriving. It opens into a set of pages: music, AI chat, timer, to-dos, a file shelf, system stats, mini games and more.
+**Flux Island** turns the top of your Windows screen into a small, living island. It waits there as a pill (or a notch hanging from the screen edge) and reacts to what your PC is doing: the song that's playing, a running timer, a message, the volume, a charger. Hover or click it and it opens into pages for music, AI chat, timers, to-dos, files, system stats and mini games.
 
-> **This is v2, a ground-up rewrite of [Dynamic Island v1](https://github.com/riziry/DynamicIsland) in Rust**, with a GPU-rendered Qt 6 Quick interface. Same features and the same look on a new foundation, plus a few new tricks. [Read more](#v2-a-rust-rewrite).
+It's free and open source, with a Rust core and a GPU-drawn Qt Quick interface that stays light while idle. You can change almost everything about it, in Settings or in one plain-text config file.
+
+> **New name, same island.** Flux Island was called *Dynamic Island for Windows* up to version 2.5. Nothing changes for you: updates arrive as before, your settings and to-dos stay where they are, and the app, its folders and its command line keep their `DynamicIsland` names.
+
+### Quick start
+
+1. Download **`DynamicIsland-Setup-v<version>.exe`** from the [latest release](https://github.com/riziry/DynamicIslandv2/releases/latest) and run it. No admin rights needed.
+2. The setup wizard asks for your name, the look, and which pages you want. Press **Finish**.
+3. Hover the island at the top of your screen, or press `Ctrl+Alt+I`. `Alt+Space` opens the launcher.
+
+More options (portable zip, silent install, uninstalling) are under [Install](#install).
 
 ---
 
 ## Contents
 
-- [v2: a Rust rewrite](#v2-a-rust-rewrite)
 - [Features](#features)
 - [Requirements](#requirements)
 - [Linux (Arch)](#linux-arch)
@@ -39,8 +44,9 @@ Dynamic Island sits quietly at the top of your screen as a small pill (or a notc
 - [Setting up the extras](#setting-up-the-extras)
 - [Settings](#settings)
 - [Config file](#config-file)
-- [Building from source](#building-from-source)
 - [Command line (IPC)](#command-line-ipc)
+- [From Dynamic Island v1 to Flux Island](#from-dynamic-island-v1-to-flux-island)
+- [Building from source](#building-from-source)
 - [How it's built](#how-its-built)
 - [Troubleshooting](#troubleshooting)
 - [Where your data lives](#where-your-data-lives)
@@ -52,45 +58,17 @@ Going deeper: the [documentation](docs/README.md) has the full [config file refe
 
 ---
 
-## v2: a Rust rewrite
-
-[Dynamic Island v1](https://github.com/riziry/DynamicIsland) is a WPF app written in C# and compiled with the C# 5 compiler that ships with Windows. v2 rebuilds it from scratch. It keeps v1's features, settings and look, but splits the app into three layers:
-
-- **A Rust core** that owns the app's state and everything that talks to Windows: media sessions and audio, app notifications, power and battery, Bluetooth and networking, hotkeys, IPC, settings, and the AI and wallpaper services.
-- **A Qt 6 Quick (QML) interface**, drawn by Qt's scene graph on the GPU. Every shape change of the island runs on spring physics at the display's refresh rate.
-- **A small C++ bridge** that publishes the core's state to QML and sends actions back. It also takes care of the Win32 details of an always-on-top overlay: clicks pass through everywhere except the island, it never steals focus, and it stays above the taskbar.
-
-|  | v1 | v2 (this repository) |
-|---|---|---|
-| Language | C# 5, WPF | Rust and QML, with a small C++20 bridge |
-| Runtime | .NET Framework 4.8 (built into Windows) | Self-contained: the Qt 6 runtime ships in the download |
-| Rendering | WPF | Qt Quick on the GPU (a software renderer is available as a fallback) |
-| Download | A single `.exe` | An installer `.exe` or a portable `.zip` (about 44 MB each) |
-| Data | `%APPDATA%\DynamicIsland` | The same folder and file format |
-| Updates from | [riziry/DynamicIsland](https://github.com/riziry/DynamicIsland/releases) | [this repository's releases](https://github.com/riziry/DynamicIslandv2/releases) |
-
-### New in v2
-
-- **Real audio visualizer**: the Media page's equalizer bars follow what is actually playing (a live spectrum of the system audio), and the page has a volume slider with mute.
-- **Floating To-do**: pop the list out of the island into its own always-on-top window. Push it into a screen edge, or fling it there, and it tucks into a slim "To-do" tab that shows how many tasks are open.
-- **Bubbles beside the pill**: while music or a timer has the island, the clock moves into a round bubble beside it, and a timer running under music gets its own bubble on the other side. They split off and merge back like drops of liquid. Hover one to see more; click it to open its page.
-- **Morphing transitions**: the To-do card leaves from and returns into the island's shape, and the Home clock shrinks into the closed pill as the island closes.
-- **Scripting**: `--install` sets the app up without the wizard, and there are new `--ipc` commands (`todotoggle`, `todoclear`, `closesettings`, `closesetup`, `game`, `gameact`).
-
-### Coming from v1
-
-1. **Quit v1 first** (tray icon → Quit). Both versions use the same single-instance lock, so v2 won't start while v1 is running.
-2. Run the v2 installer (or choose **Install** in the setup wizard of the portable zip). It installs into the same place as v1 (`%LOCALAPPDATA%\Programs\DynamicIsland`) and replaces it in Apps & features.
-3. Your settings, to-dos and AI chat carry over: v2 reads the same files in `%APPDATA%\DynamicIsland`.
-
-v1 won't offer v2 as an update, because it follows the v1 repository. From here on, updates come from this repository.
-
----
-
 ## Features
 
 ### On the closed island
-- **Live activities**: the playing song (artwork and a waveform that moves with the music), a running timer, or both at once. When nothing is going on, an idle clock and date.
+
+<p align="center">
+  <img src="docs/screenshots/pill-idle.png" width="201" alt="Closed and idle: the date and time">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/pill-music-timer.png" width="358" alt="Music with a timer running: the timer in a bubble on the left, the clock in a bubble on the right">
+</p>
+
+- **Live activities**: the playing song (artwork, and bars that move with the music), a running timer, or both at once. When nothing is going on, an idle clock and date.
   - While music or a timer has the island, the clock splits off into a round bubble on its right (hours over minutes). Hover it to see the date and the weather; click it to open Home. In notch style the bubble is a small notch of its own, hanging from the screen edge, that peels away from the island along the top.
   - A timer running under music gets its own bubble on the left, with its ring and the time left. Hover it to see when it ends; click it to open the timer.
   - Music keeps the island only while it plays. A couple of seconds after it stops, the island goes back to normal (resume it from Home).
@@ -102,16 +80,20 @@ v1 won't offer v2 as an update, because it follows the v1 repository. From here 
 - **Smart visibility**: tucks into a tiny tab over fullscreen video and games, or when a window sits under it.
 
 <p align="center">
-  <img src="docs/screenshots/pill-music-timer.png" alt="Music with a timer running: the timer in a bubble on the left, the clock in a bubble on the right">
+  <img src="docs/screenshots/event-notify.png" width="485" alt="A Discord message shown on the island">
   <br>
-  <img src="docs/screenshots/event-volume.png" width="330" alt="Volume event with a draggable bar">
-  <img src="docs/screenshots/event-charging.png" width="330" alt="Charging event with the battery level">
-  <br>
-  <img src="docs/screenshots/event-notify.png" width="400" alt="A Discord message shown on the island">
-  <img src="docs/screenshots/event-track.png" width="360" alt="Track change">
+  <img src="docs/screenshots/event-volume.png" width="399" alt="Volume event with a draggable bar">
+  <img src="docs/screenshots/event-charging.png" width="399" alt="Charging event in notch style, with the battery level">
 </p>
 
+### Pill or notch
+
+The island floats just below the top of the screen as a pill, or hangs from the screen edge as a notch, its bubbles hanging beside it as small notches of their own. Switching morphs one into the other: the island rises to the edge, squares its top corners and grows its shoulders.
+
+<p align="center"><img src="docs/screenshots/pill-notch.png" width="413" alt="Notch style: the island and its two bubbles hanging from the top edge of the screen"></p>
+
 ### Pages (hover or click the island to open)
+
 | Page | What it does |
 |---|---|
 | **Home** | Greeting, clock, battery, the weather (type a city in Settings → Pages & Home; from Open-Meteo, no account needed), a "Now" card (running timer, playing song or next to-do, with live progress) and up to 5 shortcuts you choose. |
@@ -127,20 +109,24 @@ You choose which pages appear and in what order (Settings → Pages & Home). A h
 
 <table>
   <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="400" alt="Home page: greeting, clock, battery, a running timer and five shortcuts"><br><sub>Home</sub></td>
     <td align="center"><img src="docs/screenshots/media.png" width="400" alt="Media page: artwork, title, artist, seek bar, controls and volume over blurred artwork"><br><sub>Media</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/timer.png" width="400" alt="Timer page counting down with a ring"><br><sub>Timer</sub></td>
     <td align="center"><img src="docs/screenshots/todo.png" width="400" alt="To-do page with open and completed tasks"><br><sub>To-do</sub></td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/ai.png" width="400" alt="AI chat page with provider tabs, model picker and suggestions"><br><sub>AI chat</sub></td>
-    <td align="center"><img src="docs/screenshots/timer.png" width="400" alt="Timer page counting down with a ring"><br><sub>Timer</sub></td>
+    <td align="center"><img src="docs/screenshots/system.png" width="400" alt="System page: CPU, memory and disk gauges and a CPU history chart"><br><sub>System</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/system.png" width="400" alt="System page: CPU, memory and disk gauges and a CPU history chart"><br><sub>System</sub></td>
-    <td align="center"><img src="docs/screenshots/sudoku.png" width="400" alt="Sudoku in the Games page"><br><sub>Games</sub></td>
+    <td align="center" colspan="2"><img src="docs/screenshots/sudoku.png" width="400" alt="Sudoku in the Games page"><br><sub>Games</sub></td>
   </tr>
 </table>
 
 ### Floating To-do
+
 - The **pop-out** button on the To-do page lifts the list out of the island into its own window, which stays on top of other apps. Drag it by its header and resize it from its edges. It remembers where it was and comes back when the app starts. While it's out, the island hides its own To-do page; close the window (×) and the list flies back into the island.
 - **Tuck it away**: drag the window into the left or right screen edge and keep pushing a little (it squeezes and shows an accent glow), then let go. Or fling it quickly toward an edge. It becomes a slim tab on that edge showing "To-do" and your open-task count.
 - **Get it back**: click the tab, or pull it out from the edge. Drag the tab up or down to move it along the edge. The To-do hotkey (`Ctrl+Alt+T`) opens it too.
@@ -152,22 +138,26 @@ You choose which pages appear and in what order (Settings → Pages & Home). A h
 </p>
 
 ### Launcher
+
 Press **Alt+Space** to search installed apps and your files, calculate (`12*7`), start a timer (`5 min`, `1h30`, `90s`, `1:50`, or `5 menit`; Enter starts it), open websites, or search the web with `?term`.
 
 - **Files and folders** show under the apps that match, found by name (every word you type, in any order). Type `/` first to search only files, with Windows' own search one click away for words inside files. The launcher keeps its own list of the names in your Desktop, Documents, Downloads, Pictures, Music, Videos and OneDrive (or the folders you choose in Settings → Launcher & wallpapers), built in the background and refreshed as you use it. Hidden folders and ones like `.git` and `node_modules` are skipped; nothing leaves your PC.
+- **Your own commands** from the [config file](#config-file) show up here too: type the name and press Enter.
 
-<p align="center"><img src="docs/screenshots/launcher.png" width="520" alt="The launcher answering 12*7 = 84"></p>
+<p align="center"><img src="docs/screenshots/launcher.png" width="627" alt="The launcher answering 12*7 = 84"></p>
 
 ### Wallpaper picker
+
 - **Local**: your wallpaper folder, with the current one marked. Shuffle, or switch the folder from the picker.
 - **Online**: Wallhaven, Konachan (safe only), Unsplash and Bing's images of the day. Click one to download and apply it.
 - **Wallhaven filters**: General / Anime / People and SFW / Sketchy / NSFW chips. When NSFW is on together with SFW or Sketchy, every page mixes all of them. A search shows the best matches from everything, not just this month's top list.
 - Fit modes: Fill, Fit, Center, Span.
 
 ### Also
+
 - **Caffeine**: keeps the PC and screen awake while it's on.
 - **Themes**: a dozen palettes, a theme from your wallpaper, or your own colours. Bundled fonts: Inter and JetBrains Mono Nerd Font.
-- **Smooth motion**: spring animations everywhere, with adjustable speed (or off). Switching between pill and notch style morphs the island: it rises to the screen edge, squares its top corners and grows its shoulders.
+- **Smooth motion**: spring animations everywhere, with adjustable speed (or off), and pages that slide or cross-fade.
 - **Setup wizard** on first start, and a hidden easter egg somewhere in Settings.
 
 ---
@@ -182,7 +172,7 @@ Press **Alt+Space** to search installed apps and your files, calculate (`12*7`),
 
 ## Linux (Arch)
 
-An Arch Linux version is in development. It isn't ready to try yet, so for now Dynamic Island runs on Windows only. This section will say when there's something to install.
+An Arch Linux version is in development. It isn't ready to try yet, so for now Flux Island runs on Windows only. This section will say when there's something to install.
 
 ---
 
@@ -208,7 +198,8 @@ You can run the wizard again from the tray icon menu (**Setup wizard…**) or Se
 Upgrading from v1? See [Coming from v1](#coming-from-v1).
 
 ### Uninstall
-Windows Settings → **Apps → Installed apps → Dynamic Island → Uninstall**, or run `DynamicIsland.exe --uninstall`. You'll be asked whether to keep your settings, to-dos and chats.
+
+Windows Settings → **Apps → Installed apps → Flux Island → Uninstall**, or run `DynamicIsland.exe --uninstall`. You'll be asked whether to keep your settings, to-dos and chats.
 
 ---
 
@@ -255,17 +246,20 @@ Inside the open island: `1`–`8` jump to a page, and `Space` plays/pauses (or p
 ## Setting up the extras
 
 ### Notifications from other apps
+
 The island reads the Windows notification centre. Windows has to allow it once:
 **Windows Settings → Privacy & security → Notifications → Let apps access your notifications** (on). An app only shows up on the island if its own Windows notifications are on.
 In Settings → Notifications → *Apps* you can hide the message text and mute apps; *How long notes stay* sets how long they show.
 
 ### AI chat
+
 Settings → AI chat:
 - **Browser sign-in** (recommended): uses your own Claude, Google or ChatGPT account through the official CLI. If the CLI is missing, *Sign in* installs it first (for Gemini that's just the standalone `agy` CLI, not the full Antigravity app).
 - **API key**: paste a key instead. Keys are encrypted for your Windows user (DPAPI).
 - **System instructions**: tell the assistant how to answer. They apply to every provider and sign-in method.
 
 ### Wallhaven NSFW
+
 Wallhaven only returns NSFW results to a signed-in account:
 1. On wallhaven.cc → Settings → **Browsing**, allow NSFW.
 2. Copy your API key from Settings → **Account**.
@@ -279,7 +273,7 @@ NSFW thumbnails are blurred until you hover them (this can be turned off).
 
 Open Settings from the island's right-click menu, the tray icon, the Home shortcut, or `Ctrl+Alt+S`. Use the search box (`Ctrl+F`) to find any option.
 
-<p align="center"><img src="docs/screenshots/settings.png" width="640" alt="Settings, Appearance section: a preview of the island closed and open, the theme palettes and the island style"></p>
+<p align="center"><img src="docs/screenshots/settings.png" width="675" alt="Settings, Appearance section: a preview of the island closed and open, and the theme palettes"></p>
 
 | Group | Sections |
 |---|---|
@@ -356,59 +350,6 @@ The full guide, with every key, its values and its default, is in [docs/config.m
 
 ---
 
-## Building from source
-
-### Prerequisites
-
-| Tool | Notes |
-|---|---|
-| **Rust**, GNU toolchain | `rustup toolchain install stable-x86_64-pc-windows-gnu`, then `rustup override set stable-x86_64-pc-windows-gnu` in the repository folder. The Qt bridge is built with MinGW, so the Rust side uses the matching GNU toolchain. |
-| **Qt 6 for MinGW 64-bit** | From the [Qt Online Installer](https://www.qt.io/download-qt-installer-oss): *Qt 6.x → MinGW 64-bit*. It includes Qt Quick, Controls, Layouts, Shapes and Effects; also tick **Qt SVG** if your installer lists it separately. |
-| **MinGW-w64** | The matching *MinGW 64-bit* toolchain from the same installer (*Build Tools*). |
-
-The build finds the newest Qt 6 under `%USERPROFILE%\Qt` or `C:\Qt`, and the MinGW next to it. If yours live elsewhere, set `QT_DIR` (e.g. `D:\Qt\6.12.1\mingw_64`) and `MINGW_BIN` (e.g. `D:\Qt\Tools\mingw1510_64\bin`).
-
-### Build
-
-```bat
-git clone https://github.com/riziry/DynamicIslandv2.git
-cd DynamicIslandv2
-build.bat
-```
-
-`build.bat` closes a running island, builds the release binary, deploys the Qt runtime into `target\release`, and copies `DynamicIsland.exe` to the repository root (where it finds the runtime in `target\release`). If the app is already installed, the installed copy is updated too.
-
-For other modes, call the script directly:
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 check         # just type-check
-powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 build         # debug build
-powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 deploy-debug  # debug build + Qt runtime
-powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 release       # what build.bat runs
-powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 setup         # the installer (needs the release zip in dist\)
-```
-
-`build.rs` does the native part: it bundles `qml/` into a Qt resource, runs `moc`, `rcc` and `g++` to build `di_qt_bridge.dll` (cached in `target\qt_cache` until the C++, QML or version changes), and embeds the icon, version and Per-Monitor-V2 manifest in the exe.
-
-For day-to-day work (debug switches, logs, the tests and live probes, QML sims, known traps), see [docs/development.md](docs/development.md).
-
-**QML without rebuilding:** set `DI_DEV_QML=1` and start the app from the repository folder. It then loads `qml/Main.qml` from disk instead of the built-in copy, so a restart picks up your QML edits.
-
-**Screenshots:** the pictures in `docs/screenshots/` are rendered by the app itself, so they keep their transparency and never include what's behind the windows.
-1. Start the app with `DI_DEBUG=1`, and with `APPDATA` pointing to a folder that holds sample data, so none of your own shows up.
-2. Add `DI_DEMO_MEDIA=1` for a made-up song with generated artwork, or `DI_DEMO_MEDIA=none` for no music at all. Your real media sessions are never read either way.
-3. Put the island in the state you want with `--ipc` commands, then run `DynamicIsland.exe --ipc snap <folder> <name>`. It saves every visible window as a cropped PNG.
-
-### Releasing
-
-1. Bump `version` in `Cargo.toml`. It's the only place: the app, the exe's version resource and the Qt bridge all read it from there.
-2. Run `release.bat`. It closes a running island, does a release build, and checks that the exe reports the new version. It writes two files to `dist\`:
-   - `DynamicIsland-v<version>.zip`: the portable folder, with `LICENSE.txt` and the third-party notices.
-   - `DynamicIsland-Setup-v<version>.exe`: the installer, built from `setup/`. It's a small Rust program with that zip built in. It unpacks the zip to a temporary folder and runs the app's own `DynamicIsland.exe --install`, so the installer, the in-app setup wizard and the uninstaller all share one install path and one Apps & features entry.
-3. On GitHub, create a release tagged `v<version>` and attach both files. Installed copies find it through the updater, which reads the `REPO` constant in `src/app_info.rs` (`riziry/DynamicIslandv2`) and picks the release's `.zip`.
-
----
-
 ## Command line (IPC)
 
 A running island accepts commands from a second instance:
@@ -442,6 +383,101 @@ Other flags:
 - `--silent`: start without the hello event.
 - `--install [--desktop] [--no-startup]`: the setup wizard's Install step without the UI. It copies the app to `%LOCALAPPDATA%\Programs\DynamicIsland`, adds the Start menu and Apps & features entries, and points start-with-Windows at the installed copy.
 - `--uninstall`.
+
+---
+
+## From Dynamic Island v1 to Flux Island
+
+[Dynamic Island v1](https://github.com/riziry/DynamicIsland) is a WPF app written in C# and compiled with the C# 5 compiler that ships with Windows. Version 2 rebuilt it from scratch as *Dynamic Island for Windows*, renamed **Flux Island** after 2.5. It keeps v1's features, settings and look, but splits the app into three layers:
+
+- **A Rust core** that owns the app's state and everything that talks to Windows: media sessions and audio, app notifications, power and battery, Bluetooth and networking, hotkeys, IPC, settings, and the AI and wallpaper services.
+- **A Qt 6 Quick (QML) interface**, drawn by Qt's scene graph on the GPU. Every shape change of the island runs on spring physics at the display's refresh rate.
+- **A small C++ bridge** that publishes the core's state to QML and sends actions back. It also takes care of the Win32 details of an always-on-top overlay: clicks pass through everywhere except the island, it never steals focus, and it stays above the taskbar.
+
+|  | v1 | Flux Island (this repository) |
+|---|---|---|
+| Language | C# 5, WPF | Rust and QML, with a small C++20 bridge |
+| Runtime | .NET Framework 4.8 (built into Windows) | Self-contained: the Qt 6 runtime ships in the download |
+| Rendering | WPF | Qt Quick on the GPU (a software renderer is available as a fallback) |
+| Download | A single `.exe` | An installer `.exe` or a portable `.zip` (about 44 MB each) |
+| Data | `%APPDATA%\DynamicIsland` | The same folder and file format |
+| Updates from | [riziry/DynamicIsland](https://github.com/riziry/DynamicIsland/releases) | [this repository's releases](https://github.com/riziry/DynamicIslandv2/releases) |
+
+### New since v1
+
+- **Real audio visualizer**: the equalizer bars follow what is actually playing (a live spectrum of the system audio), and the Media page has a volume slider with mute.
+- **Floating To-do**: pop the list out of the island into its own always-on-top window, and tuck it into a screen edge as a slim tab.
+- **Bubbles beside the pill**: while music or a timer has the island, the clock moves into a round bubble beside it, and a timer running under music gets its own bubble on the other side. They split off and merge back like drops of liquid.
+- **Morphing transitions**: the To-do card leaves from and returns into the island's shape, the Home clock shrinks into the closed pill as the island closes, and pill and notch style morph into each other.
+- **Lyrics, Focus sessions, weather, clipboard history, file search** and a [config file](#config-file) for everything.
+- **Scripting**: `--install` sets the app up without the wizard, and there are many more `--ipc` commands.
+
+### Coming from v1
+
+1. **Quit v1 first** (tray icon → Quit). Both versions use the same single-instance lock, so Flux Island won't start while v1 is running.
+2. Run the installer (or choose **Install** in the setup wizard of the portable zip). It installs into the same place as v1 (`%LOCALAPPDATA%\Programs\DynamicIsland`) and replaces it in Apps & features.
+3. Your settings, to-dos and AI chat carry over: Flux Island reads the same files in `%APPDATA%\DynamicIsland`.
+
+v1 won't offer Flux Island as an update, because it follows the v1 repository. From here on, updates come from this repository.
+
+---
+
+## Building from source
+
+### Prerequisites
+
+| Tool | Notes |
+|---|---|
+| **Rust**, GNU toolchain | `rustup toolchain install stable-x86_64-pc-windows-gnu`, then `rustup override set stable-x86_64-pc-windows-gnu` in the repository folder. The Qt bridge is built with MinGW, so the Rust side uses the matching GNU toolchain. |
+| **Qt 6 for MinGW 64-bit** | From the [Qt Online Installer](https://www.qt.io/download-qt-installer-oss): *Qt 6.x → MinGW 64-bit*. It includes Qt Quick, Controls, Layouts, Shapes and Effects; also tick **Qt SVG** if your installer lists it separately. |
+| **MinGW-w64** | The matching *MinGW 64-bit* toolchain from the same installer (*Build Tools*). |
+
+The build finds the newest Qt 6 under `%USERPROFILE%\Qt` or `C:\Qt`, and the MinGW next to it. If yours live elsewhere, set `QT_DIR` (e.g. `D:\Qt\6.12.1\mingw_64`) and `MINGW_BIN` (e.g. `D:\Qt\Tools\mingw1510_64\bin`).
+
+### Build
+
+```bat
+git clone https://github.com/riziry/DynamicIslandv2.git
+cd DynamicIslandv2
+build.bat
+```
+
+`build.bat` closes a running island, builds the release binary, deploys the Qt runtime into `target\release`, and copies `DynamicIsland.exe` to the repository root (where it finds the runtime in `target\release`). If the app is already installed, the installed copy is updated too.
+
+For other modes, call the script directly:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 check         # just type-check
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 build         # debug build
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 deploy-debug  # debug build + Qt runtime
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 release       # what build.bat runs
+powershell -NoProfile -ExecutionPolicy Bypass -File build.ps1 setup         # the installer (needs the release zip in dist\)
+```
+
+`build.rs` does the native part: it bundles `qml/` into a Qt resource, runs `moc`, `rcc` and `g++` to build `di_qt_bridge.dll` (cached in `target\qt_cache` until the C++, QML, name or version changes), and embeds the icon, version and Per-Monitor-V2 manifest in the exe.
+
+The app's name as people see it is set in one place, `[package.metadata.app] name` in `Cargo.toml`, next to the version. The identifiers (`DynamicIsland.exe`, the data and install folders, the update zip, the IPC window) don't follow it, so installs, updates and scripts keep working across a rename.
+
+For day-to-day work (debug switches, logs, the tests and live probes, QML sims, known traps), see [docs/development.md](docs/development.md).
+
+**QML without rebuilding:** set `DI_DEV_QML=1` and start the app from the repository folder. It then loads `qml/Main.qml` from disk instead of the built-in copy, so a restart picks up your QML edits.
+
+**Screenshots and the video:** everything in `docs/screenshots/` and `docs/media/` is rendered by the app itself from a demo profile, so nothing from your own PC can get in. With your island closed and a release build in `target\release`:
+
+```bat
+node tools\media\record.mjs %TEMP%\flux-media
+node tools\media\render.mjs %TEMP%\flux-media --publish
+```
+
+The first plays a storyboard on a demo instance while it records its own window; the second composites, captions and encodes the video, the README loop, the banner and the screenshots in headless Edge, and copies them into `docs/`. Nothing to install besides Node. Details in [docs/development.md](docs/development.md#screenshots-and-the-video).
+
+### Releasing
+
+1. Bump `version` in `Cargo.toml`. It's the only place: the app, the exe's version resource and the Qt bridge all read it from there.
+2. Run `release.bat`. It closes a running island, does a release build, and checks that the exe reports the new version. It writes two files to `dist\`:
+   - `DynamicIsland-v<version>.zip`: the portable folder, with `LICENSE.txt` and the third-party notices.
+   - `DynamicIsland-Setup-v<version>.exe`: the installer, built from `setup/`. It's a small Rust program with that zip built in. It unpacks the zip to a temporary folder and runs the app's own `DynamicIsland.exe --install`, so the installer, the in-app setup wizard and the uninstaller all share one install path and one Apps & features entry.
+3. On GitHub, create a release tagged `v<version>` and attach both files. Installed copies find it through the updater, which reads the `REPO` constant in `src/app_info.rs` (`riziry/DynamicIslandv2`) and picks the release's `.zip`.
 
 ---
 
@@ -480,13 +516,14 @@ Inside the core, each subsystem (toasts, media, lyrics, timer, weather, AI chat,
 | `src/launcher/` · `src/dragdrop.rs` | App index, file search, calculator, timer lengths, local and online wallpapers (Wallhaven, Konachan, Picsum, Bing), file drag-and-drop |
 | `src/games/` | Blocks, Sudoku, Mines, Merge (one file each), their keys and actions, the Games slice |
 | `src/store/` · `src/config/` · `src/theme.rs` · `src/physics.rs` | Settings, to-dos and chats on disk; the [config file](#config-file) (its keys in `schema.rs`, parser, write-back, watcher); theme palettes and wallpaper colours; spring physics |
-| `src/installer.rs` · `src/updater.rs` · `src/app_info.rs` | Per-user install / uninstall, the GitHub release updater, version and repository |
-| `cpp/` · `src/qt.rs` | The Qt bridge: the `Backend` object and `image://di/` provider (`bridge.cpp`), window plumbing: click-through, no-activate focus, topmost (`island_window.cpp`), the tray (`tray.cpp`), the C API Rust calls (`c_api.cpp`) |
+| `src/installer.rs` · `src/updater.rs` · `src/app_info.rs` | Per-user install / uninstall, the GitHub release updater, version, name and repository |
+| `cpp/` · `src/qt.rs` | The Qt bridge: the `Backend` object and `image://di/` provider (`bridge.cpp`), window plumbing: click-through, no-activate focus, topmost (`island_window.cpp`), the tray (`tray.cpp`), the C API Rust calls, screenshots and recording (`c_api.cpp`) |
 | `qml/` | The UI: `IslandWindow.qml`, `ClosedPill.qml`, `EventToast.qml`, `PageDock.qml`, `SettingsWindow.qml`, `WizardWindow.qml`, the floating To-do (`TodoFloatWindow.qml`, `TodoCard.qml`, `TodoTabWindow.qml`, `TodoTabFace.qml`, `TodoMorphOverlay.qml`), and `pages/` (`pages/games/`: one file per game board), `settings/` (one file per Settings section), `island/` (the open island's pages carousel), `overlays/`, `components/` |
 | `build.rs` · `build.ps1` · `build.bat` · `release.bat` | Native build (bridge, resources), Qt runtime deployment, release packaging |
 | `setup/` | The single-file installer (`DynamicIsland-Setup.exe`): the release zip built in, handed to the app's own `--install` |
+| `tools/media/` | The README media: records a demo take with the app and renders the video, the README loop, the banner and the screenshots in headless Edge |
 | `fonts/` · `third-party/` | Bundled fonts with their licenses · license notices for what ships in the release |
-| `docs/` | The [documentation](docs/README.md), and the pictures in this README (`docs/screenshots/`) |
+| `docs/` | The [documentation](docs/README.md), and the pictures and video in this README (`docs/screenshots/`, `docs/media/`) |
 
 ---
 
@@ -495,7 +532,7 @@ Inside the core, each subsystem (toasts, media, lyrics, timer, weather, AI chat,
 | Problem | Try |
 |---|---|
 | The island shows as a black box | Settings → Advanced → Renderer → **Compatible**, then restart. |
-| Starting v2 does nothing, or opens the old island | v1 is still running. Quit it from its tray icon and start v2 again. |
+| Starting Flux Island does nothing, or opens the old island | v1 is still running. Quit it from its tray icon and start Flux Island again. |
 | App notifications don't appear | Allow notification access (see [above](#notifications-from-other-apps)), check that the app's own notifications are on in Windows, and that the app isn't muted and Do not disturb is off. |
 | A line in the config file doesn't apply | The note on the island (and Settings → Advanced → Config file) names the line and what's wrong with it; `error.log` lists every one. |
 | A hotkey doesn't work | Another app owns it. Settings → Shortcuts shows it in red; pick another combination. |
@@ -508,7 +545,7 @@ Inside the core, each subsystem (toasts, media, lyrics, timer, weather, AI chat,
 
 ## Where your data lives
 
-`%APPDATA%\DynamicIsland\` (shared with v1):
+`%APPDATA%\DynamicIsland\` (the same folder as v1 and every version before the rename):
 - `dynamicisland.conf`: the [config file](#config-file), the settings you can edit by hand.
 - `settings.json`: all settings. API keys are DPAPI-encrypted.
 - `todos.json`: your to-dos.
@@ -535,6 +572,7 @@ Issues and pull requests are welcome. [docs/architecture.md](docs/architecture.m
 - Wallpapers come from [Wallhaven](https://wallhaven.cc), [Konachan](https://konachan.net), [Lorem Picsum](https://picsum.photos) (Unsplash photos) and Bing. Each image belongs to its author; respect their licences.
 - AI chat talks to Anthropic, Google and OpenAI through their official CLIs or APIs, with your own account.
 - Weather from [Open-Meteo](https://open-meteo.com/) and lyrics from [LRCLIB](https://lrclib.net/), both free and open, used only when you turn them on.
+- The island's shape language takes after the "Dynamic Island" on Apple's iPhone. Flux Island isn't affiliated with or endorsed by Apple.
 
 ---
 

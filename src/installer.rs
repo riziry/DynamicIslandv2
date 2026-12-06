@@ -1,7 +1,7 @@
 // Per-user installer & uninstaller (%LOCALAPPDATA%\Programs\DynamicIsland, Start Menu/Desktop .lnk,
 // HKCU Uninstall & Run entries), using the same paths and registry keys as v1 so it upgrades in place.
 
-use crate::app_info::{data_dir, log_write, VERSION};
+use crate::app_info::{data_dir, log_write, APP_NAME, VERSION};
 use crate::store::{set_startup, to_wide, to_wide_str};
 use chrono::Local;
 use std::env;
@@ -35,23 +35,53 @@ pub fn installed_exe() -> PathBuf {
     install_dir().join("DynamicIsland.exe")
 }
 
-fn start_menu_lnk() -> PathBuf {
+/// Shortcut names earlier versions used. An install replaces them with the current name instead of
+/// leaving a second entry behind, and uninstall removes them too.
+const LEGACY_LNK_NAMES: &[&str] = &["Dynamic Island.lnk"];
+
+/// The shortcut's file name: the app's display name (`APP_NAME`), minus characters Windows doesn't
+/// allow in file names.
+fn lnk_name() -> String {
+    let clean: String = APP_NAME.chars().filter(|c| !r#"\/:*?"<>|"#.contains(*c)).collect();
+    format!("{}.lnk", clean.trim())
+}
+
+fn start_menu_dir() -> PathBuf {
     let appdata = env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    appdata
-        .join("Microsoft")
-        .join("Windows")
-        .join("Start Menu")
-        .join("Programs")
-        .join("Dynamic Island.lnk")
+    appdata.join("Microsoft").join("Windows").join("Start Menu").join("Programs")
 }
 
-fn desktop_lnk() -> PathBuf {
+fn desktop_dir() -> PathBuf {
     let home = env::var_os("USERPROFILE")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    home.join("Desktop").join("Dynamic Island.lnk")
+    home.join("Desktop")
+}
+
+fn start_menu_lnk() -> PathBuf {
+    start_menu_dir().join(lnk_name())
+}
+
+fn desktop_lnk() -> PathBuf {
+    desktop_dir().join(lnk_name())
+}
+
+/// Shortcuts in `dir` under an older name (never the current one, should the name come back)
+fn legacy_lnks(dir: &Path) -> Vec<PathBuf> {
+    let current = lnk_name();
+    LEGACY_LNK_NAMES
+        .iter()
+        .filter(|n| !n.eq_ignore_ascii_case(&current))
+        .map(|n| dir.join(n))
+        .collect()
+}
+
+fn remove_legacy_lnks(dir: &Path) {
+    for p in legacy_lnks(dir) {
+        let _ = fs::remove_file(p);
+    }
 }
 
 pub fn running_installed() -> bool {
@@ -69,7 +99,7 @@ pub fn is_installed() -> bool {
 }
 
 pub fn has_desktop_shortcut() -> bool {
-    desktop_lnk().is_file()
+    desktop_lnk().is_file() || legacy_lnks(&desktop_dir()).iter().any(|p| p.is_file())
 }
 
 /// Returns `Ok(())` on success or `Err(error_message)`.
@@ -109,6 +139,7 @@ pub fn install(create_desktop_shortcut: bool) -> Result<(), String> {
         let _ = fs::create_dir_all(p);
     }
     create_shortcut(&sm_lnk, &dst_exe)?;
+    remove_legacy_lnks(&start_menu_dir());
 
     let dk_lnk = desktop_lnk();
     if create_desktop_shortcut {
@@ -116,6 +147,7 @@ pub fn install(create_desktop_shortcut: bool) -> Result<(), String> {
     } else if dk_lnk.exists() {
         let _ = fs::remove_file(&dk_lnk);
     }
+    remove_legacy_lnks(&desktop_dir());
 
     let total_bytes = dir_size_bytes(&dir);
     write_uninstall_registry(&dir, &dst_exe, total_bytes)?;
@@ -198,7 +230,8 @@ fn create_shortcut(lnk_path: &Path, target_exe: &Path) -> Result<(), String> {
             let wd_w = to_wide(wd);
             let _ = link.SetWorkingDirectory(PCWSTR(wd_w.as_ptr()));
         }
-        let _ = link.SetDescription(w!("Dynamic Island for Windows"));
+        let desc_w = to_wide_str(&format!("{} for Windows", APP_NAME));
+        let _ = link.SetDescription(PCWSTR(desc_w.as_ptr()));
         let _ = link.SetIconLocation(PCWSTR(target_w.as_ptr()), 0);
 
         let pf: IPersistFile = link.cast().map_err(|e| e.to_string())?;
@@ -241,10 +274,10 @@ fn write_uninstall_registry(dir: &Path, exe: &Path, total_bytes: u64) -> Result<
         let uninst_s = format!("\"{}\" --uninstall", exe_s);
         let date_s = Local::now().format("%Y%m%d").to_string();
 
-        set_sz(w!("DisplayName"), "Dynamic Island");
+        set_sz(w!("DisplayName"), APP_NAME);
         set_sz(w!("DisplayIcon"), &exe_s);
         set_sz(w!("DisplayVersion"), VERSION);
-        set_sz(w!("Publisher"), "Dynamic Island");
+        set_sz(w!("Publisher"), APP_NAME);
         set_sz(w!("InstallLocation"), &dir_s);
         set_sz(w!("UninstallString"), &uninst_s);
         set_sz(w!("InstallDate"), &date_s);
@@ -259,19 +292,20 @@ fn write_uninstall_registry(dir: &Path, exe: &Path, total_bytes: u64) -> Result<
 
 pub fn uninstall() {
     unsafe {
-        let ans = MessageBoxW(
-            None,
-            w!("Uninstall Dynamic Island?\n\nThis removes the app, its shortcuts and the start-up entry."),
-            w!("Dynamic Island"),
-            MB_YESNO | MB_ICONQUESTION,
-        );
+        let caption_w = to_wide_str(APP_NAME);
+        let caption = PCWSTR(caption_w.as_ptr());
+        let ask_w = to_wide_str(&format!(
+            "Uninstall {}?\n\nThis removes the app, its shortcuts and the start-up entry.",
+            APP_NAME
+        ));
+        let ans = MessageBoxW(None, PCWSTR(ask_w.as_ptr()), caption, MB_YESNO | MB_ICONQUESTION);
         if ans != IDYES {
             return;
         }
         let wipe = MessageBoxW(
             None,
             w!("Also delete your settings, to-dos, shelf and AI chats?\n\nNo keeps them in case you install it again."),
-            w!("Dynamic Island"),
+            caption,
             MB_YESNO | MB_ICONQUESTION,
         ) == IDYES;
 
@@ -291,6 +325,8 @@ pub fn uninstall() {
         set_startup(false, None);
         let _ = fs::remove_file(start_menu_lnk());
         let _ = fs::remove_file(desktop_lnk());
+        remove_legacy_lnks(&start_menu_dir());
+        remove_legacy_lnks(&desktop_dir());
         let _ = RegDeleteTreeW(
             HKEY_CURRENT_USER,
             w!("Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\DynamicIsland"),
@@ -314,19 +350,15 @@ pub fn uninstall() {
             .spawn();
 
         let done_msg = if wipe {
-            "Dynamic Island was removed.".to_string()
+            format!("{} was removed.", APP_NAME)
         } else {
             format!(
-                "Dynamic Island was removed.\nYour settings are still in {}.",
+                "{} was removed.\nYour settings are still in {}.",
+                APP_NAME,
                 ddir.display()
             )
         };
         let done_w = to_wide_str(&done_msg);
-        MessageBoxW(
-            None,
-            PCWSTR(done_w.as_ptr()),
-            w!("Dynamic Island"),
-            MB_OK | MB_ICONINFORMATION,
-        );
+        MessageBoxW(None, PCWSTR(done_w.as_ptr()), caption, MB_OK | MB_ICONINFORMATION);
     }
 }

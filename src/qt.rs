@@ -81,6 +81,7 @@ struct BridgeApi {
     emit_focus: unsafe extern "C" fn(target_utf8: *const u8, len: usize),
     emit_settings_search: unsafe extern "C" fn(query_utf8: *const u8, len: usize),
     snap: unsafe extern "C" fn(dir_utf8: *const u8, dir_len: usize, prefix_utf8: *const u8, prefix_len: usize),
+    record: unsafe extern "C" fn(dir_utf8: *const u8, dir_len: usize, seconds: f64),
     sync_tray: unsafe extern "C" fn(dnd_on: bool, caffeine_on: bool),
     set_fast_tick: unsafe extern "C" fn(fast_16ms: bool),
     set_tick_ms: unsafe extern "C" fn(ms: i32),
@@ -176,6 +177,7 @@ fn ensure_bridge() -> Result<&'static BridgeApi, String> {
             emit_focus: load_sym(h, b"di_qt_emit_focus\0")?,
             emit_settings_search: load_sym(h, b"di_qt_emit_settings_search\0")?,
             snap: load_sym(h, b"di_qt_snap\0")?,
+            record: load_sym(h, b"di_qt_record\0")?,
             sync_tray: load_sym(h, b"di_qt_sync_tray\0")?,
             set_fast_tick: load_sym(h, b"di_qt_set_fast_tick\0")?,
             set_tick_ms: load_sym(h, b"di_qt_set_tick_ms\0")?,
@@ -323,6 +325,16 @@ pub fn emit_settings_search(query: &str) {
     if let Some(api) = BRIDGE.get() {
         unsafe {
             (api.emit_settings_search)(query.as_ptr(), query.len());
+        }
+    }
+}
+
+/// Record the island window for `seconds` into `<dir>`: a PNG per frame and `frames.txt` with
+/// their times (see `di_qt_record`). Returns at once; the recording runs on the GUI thread's timer.
+pub fn record(dir: &str, seconds: f64) {
+    if let Some(api) = BRIDGE.get() {
+        unsafe {
+            (api.record)(dir.as_ptr(), dir.len(), seconds);
         }
     }
 }

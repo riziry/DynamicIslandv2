@@ -42,7 +42,8 @@ Window {
     y: Math.round((Screen.height - height) * 0.5)
     visible: winState.settingsOpen || false
     color: "transparent"
-    title: "Dynamic Island Settings"
+    objectName: "settingsWindow"
+    title: Backend.appName + " Settings"
     flags: Qt.FramelessWindowHint | Qt.Window
     // Loaded by a Loader with no window of its own: without this, Qt 6.7+ makes the Loader
     // the transient parent and defers showing this window forever.
@@ -278,7 +279,7 @@ Window {
                         }
 
                         Text {
-                            text: "Dynamic Island"
+                            text: Backend.appName
                             font.family: Backend.theme.fontFamily || "Segoe UI"
                             font.pixelSize: 15
                             font.weight: Font.DemiBold

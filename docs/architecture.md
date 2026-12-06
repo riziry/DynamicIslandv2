@@ -1,6 +1,6 @@
 # Architecture
 
-How Dynamic Island v2 is put together, for anyone changing its code. For building and testing it, see [development.md](development.md).
+How Flux Island is put together, for anyone changing its code. For building and testing it, see [development.md](development.md).
 
 - [The three layers](#the-three-layers)
 - [Threads](#threads)

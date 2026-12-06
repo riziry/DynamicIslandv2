@@ -37,6 +37,7 @@ Window {
     height: faceH
     visible: false
     color: "transparent"
+    objectName: "todoTabWindow"
     title: "To-do tab"
     // never takes focus: it is a handle, not a place to type
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.WindowDoesNotAcceptFocus

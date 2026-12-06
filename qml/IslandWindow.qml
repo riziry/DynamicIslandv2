@@ -26,7 +26,8 @@ Window {
     y: Screen.virtualY !== undefined ? Screen.virtualY : 0
     visible: isl.visible !== false
     color: "transparent"
-    title: "Dynamic Island Overlay"
+    objectName: "islandWindow"
+    title: Backend.appName
     flags: Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool
 
     // ========================================================================

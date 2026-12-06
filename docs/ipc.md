@@ -129,7 +129,8 @@ Do Not Disturb has no command of its own: use `set notifications:do_not_disturb 
 | `fs on\|off` | Act as if a fullscreen app is up (`on`) or not (`off`); anything else goes back to detecting it |
 | `minipeek [off]` | Make the mini tab peek for 4 seconds (`off` stops it) |
 | `miniping` | Ping the mini tab in the accent color |
-| `snap <folder> [name]` | Save every visible window as a cropped PNG with transparency (`<folder>\<name>-<window>.png`). Only when the app was started with `DI_DEBUG=1`. See [development.md](development.md#screenshots). |
+| `snap <folder> [name]` | Save every visible window as a cropped PNG with transparency (`<folder>\<name>-<window>.png`). Only when the app was started with `DI_DEBUG=1`. See [development.md](development.md#screenshots-and-the-video). |
+| `record <folder> [seconds]` | Save the island window every frame for that long (10 s by default, at most 120) as `<folder>\frame-00001.png`, …, uncropped with transparency, plus `frames.txt` with each frame's time in ms. For video; `tools/media/` turns a recording into the README media. Only with `DI_DEBUG=1`. |
 
 ## The app itself
 
@@ -143,7 +144,7 @@ Do Not Disturb has no command of its own: use `set notifications:do_not_disturb 
 
 | Flag | Does |
 |---|---|
-| `--silent` | Start without the "Dynamic Island is on" note (start with Windows uses it) |
+| `--silent` | Start without the "Flux Island is on" note (start with Windows uses it) |
 | `--install [--desktop] [--no-startup]` | The setup wizard's Install step without the wizard: copies the app to `%LOCALAPPDATA%\Programs\DynamicIsland`, adds the Start menu and Apps & features entries, a desktop shortcut with `--desktop`, and points start-with-Windows at the installed copy unless `--no-startup`. Exit code 0 on success. |
 | `--uninstall` | Remove the installed app (asks whether to keep your data) |
 

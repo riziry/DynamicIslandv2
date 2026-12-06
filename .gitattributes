@@ -8,6 +8,8 @@
 *.toml text
 *.qml text
 *.js text
+*.mjs text
+*.html text
 *.cpp text
 *.h text
 *.md text
@@ -15,5 +17,8 @@
 *.ttf binary
 *.ico binary
 *.png binary
+*.jpg binary
+*.webp binary
+*.mp4 binary
 *.exe binary
 *.dll binary

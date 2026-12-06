@@ -1,6 +1,6 @@
 # Third-party notices
 
-Dynamic Island itself is MIT-licensed (see `LICENSE`). The release package also contains the
+Flux Island (formerly Dynamic Island for Windows) itself is MIT-licensed (see `LICENSE`). The release package also contains the
 components below, each under its own license. The license texts are in this folder (or, for the
 fonts, next to them in `fonts/`).
 

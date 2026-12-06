@@ -59,6 +59,7 @@ Window {
     // shown from Component.onCompleted once it knows where (and whether: it may start tucked)
     visible: false
     color: "transparent"
+    objectName: "todoFloatWindow"
     title: "To-do"
     // Tool: no taskbar button. StaysOnTop: floats over other apps.
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint

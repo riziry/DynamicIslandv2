@@ -79,7 +79,8 @@ Window {
     height: 1
     visible: true
     color: "transparent"
-    title: "Dynamic Island Motion"
+    objectName: "motionOverlay"
+    title: Backend.appName + " Motion"
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
         | Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
     // Owned by a QtObject, not a window: keep Qt 6.7+ from inventing a transient parent.

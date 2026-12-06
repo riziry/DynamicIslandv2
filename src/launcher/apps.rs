@@ -296,7 +296,7 @@ impl AppIndex {
 
         // Built-in Island Actions
         let actions = [
-            (concat!(env!("DI_APP_NAME"), " settings"),"\u{E713}", "settings preferences", LaunchAction::OpenSettings),
+            (concat!(env!("DI_APP_NAME"), " settings"),"\u{E713}", "settings preferences dynamic island", LaunchAction::OpenSettings),
             ("Wallpaper picker", "\u{E91B}", "wallpaper", LaunchAction::OpenWallpaper),
             ("AI chat", "\u{E8BD}", "ai chat claude gemini gpt", LaunchAction::OpenPage("ai")),
             ("Timer", "\u{E916}", "timer", LaunchAction::OpenPage("timer")),

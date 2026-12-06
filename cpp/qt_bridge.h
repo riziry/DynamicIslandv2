@@ -15,6 +15,11 @@
 #include <cstddef>
 #include <cstdint>
 
+// Passed in by build.rs from Cargo.toml's `[package.metadata.app] name`
+#ifndef DI_APP_NAME
+#define DI_APP_NAME "Island"
+#endif
+
 typedef void (*DiImageWriteFn)(void* ctx, uint32_t w, uint32_t h, const uint8_t* bgra_premul);
 
 struct DiRustCallbacks {
@@ -90,6 +95,9 @@ class IslandBridge : public QObject {
     // Live audio spectrum for the equalizer bars (posted from the visualizer thread)
     Q_PROPERTY(QVariantList vizLevels READ vizLevels NOTIFY vizChanged)
     Q_PROPERTY(bool vizLive READ vizLive NOTIFY vizChanged)
+    // The app's name as people see it (`[package.metadata.app] name` in Cargo.toml, via build.rs):
+    // window titles, Settings, the setup wizard. Constant, so it's there before the first slice.
+    Q_PROPERTY(QString appName READ appName CONSTANT)
 
 public:
     explicit IslandBridge(const DiRustCallbacks& cb, QObject* parent = nullptr);
@@ -114,6 +122,7 @@ public:
     int cursorBubble() const { return m_cursorBubble; }
     QVariantList vizLevels() const { return m_vizLevels; }
     bool vizLive() const { return m_vizLive; }
+    static QString appName() { return QStringLiteral(DI_APP_NAME); }
     void setViz(const QVariantList& levels, bool live);
     // Put the island back on top of the topmost band (taskbar etc.)
     void assertTopmost();
@@ -238,6 +247,9 @@ __declspec(dllexport) void di_qt_emit_focus(const char* target_utf8, size_t len)
 __declspec(dllexport) void di_qt_emit_settings_search(const char* query_utf8, size_t len);
 // Saves every visible app window to <dir>/<prefix>-<window>.png (alpha kept, cropped to what is drawn).
 __declspec(dllexport) void di_qt_snap(const char* dir_utf8, size_t dir_len, const char* prefix_utf8, size_t prefix_len);
+// Records the island window for `seconds`: <dir>/frame-00001.png … (alpha kept, whole window) and
+// <dir>/frames.txt, one "<file> <ms since the start>" line per frame.
+__declspec(dllexport) void di_qt_record(const char* dir_utf8, size_t dir_len, double seconds);
 __declspec(dllexport) void di_qt_sync_tray(bool dnd_on, bool caffeine_on);
 __declspec(dllexport) void di_qt_set_fast_tick(bool fast_16ms);
 __declspec(dllexport) void di_qt_set_tick_ms(int32_t ms);

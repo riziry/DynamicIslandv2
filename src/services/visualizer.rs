@@ -185,7 +185,63 @@ unsafe fn read_mono(data: *const u8, f: usize, c: &Capture) -> f32 {
     sum / c.channels as f32
 }
 
+/// Demo mode (`DI_DEBUG=1` + `DI_DEMO_MEDIA`, see services/media/demo.rs): the demo song makes no
+/// sound, and the PC's own audio mustn't move the bars in a screenshot or recording either, so they
+/// follow a made-up beat instead of the loopback.
+fn demo_levels_enabled() -> bool {
+    crate::app_info::debug_enabled()
+        && std::env::var("DI_DEMO_MEDIA").is_ok_and(|v| !v.eq_ignore_ascii_case("none"))
+}
+
+/// The bars for demo mode: a 120 bpm kick in the low bands, an off-beat hat up top, and slow
+/// drifts in between, with the same fast attack / slower release feel as the live analyzer.
+fn run_demo(wanted: &AtomicBool, frame_ms: &AtomicU32) -> ! {
+    let start = Instant::now();
+    let mut last = Instant::now();
+    let mut level = [0.0f32; BANDS];
+    let mut posted_live = false;
+    loop {
+        if !wanted.load(Ordering::Relaxed) {
+            if posted_live {
+                crate::qt::post_viz(&[], false);
+                posted_live = false;
+                level = [0.0; BANDS];
+            }
+            thread::sleep(Duration::from_millis(150));
+            continue;
+        }
+        let dt = last.elapsed().as_secs_f32().min(0.25);
+        last = Instant::now();
+        let t = start.elapsed().as_secs_f32();
+        let kick = (-(t * 2.0).fract() * 7.0).exp();
+        let hat = (-(t * 2.0 + 0.5).fract() * 9.0).exp();
+        let drift = |speed: f32, phase: f32| 0.5 + 0.5 * (t * speed + phase).sin();
+        // bands: sub/kick · bass · low mids · presence · air
+        let target = [
+            0.25 + 0.70 * kick,
+            0.30 + 0.45 * kick + 0.15 * drift(3.1, 0.0),
+            0.35 + 0.35 * drift(4.3, 1.0) + 0.15 * kick,
+            0.25 + 0.40 * drift(5.7, 2.0) + 0.25 * hat,
+            0.15 + 0.30 * drift(7.9, 3.0) + 0.40 * hat,
+        ];
+        for (l, goal) in level.iter_mut().zip(target) {
+            let rate = if goal > *l { 30.0 } else { 9.0 };
+            *l += (goal - *l) * (1.0 - (-dt * rate).exp());
+        }
+        let mut bars = [0.0f32; BANDS];
+        for (i, b) in BAR_ORDER.iter().enumerate() {
+            bars[i] = level[*b].clamp(0.0, 1.0);
+        }
+        crate::qt::post_viz(&bars, true);
+        posted_live = true;
+        thread::sleep(Duration::from_millis(frame_ms.load(Ordering::Relaxed) as u64));
+    }
+}
+
 fn run(wanted: Arc<AtomicBool>, frame_ms: Arc<AtomicU32>) {
+    if demo_levels_enabled() {
+        run_demo(&wanted, &frame_ms);
+    }
     unsafe {
         let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
     }

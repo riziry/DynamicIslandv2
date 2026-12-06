@@ -65,7 +65,7 @@ void IslandBridge::setupTray(const QIcon& icon) {
     });
 
     m_tray = new QSystemTrayIcon(icon, this);
-    m_tray->setToolTip(QStringLiteral("Dynamic Island"));
+    m_tray->setToolTip(appName());
     m_tray->setContextMenu(m_menu);
     connect(m_tray, &QSystemTrayIcon::activated, this, [this](QSystemTrayIcon::ActivationReason reason) {
         if (reason == QSystemTrayIcon::Trigger) {

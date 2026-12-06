@@ -1,4 +1,4 @@
-// Hidden Win32 message host window ("Dynamic Island") created on the Qt main GUI thread.
+// Hidden Win32 message host window (titled "Dynamic Island": an identifier, kept across renames) created on the Qt main GUI thread.
 // Receives:
 // - `WM_COPYDATA` (`DynamicIsland.exe --ipc <cmd> [args]`)
 // - `WM_HOTKEY` (Global hotkeys + `WinKeys` bounce hotkey)
@@ -107,7 +107,8 @@ impl WinMsgHost {
             let _ = RegisterClassW(&wc);
 
             // Top-level invisible window titled "Dynamic Island" so `FindWindowW(None, "Dynamic Island")`
-            // from `--ipc` locates it reliably.
+            // from `--ipc` locates it reliably. The title is an identifier, not the app's name: it stays
+            // "Dynamic Island" whatever `APP_NAME` says, so older copies and scripts still find this one.
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(0),
                 cls_name,

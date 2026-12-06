@@ -87,6 +87,7 @@ int di_qt_run(const DiRustCallbacks* cb, int32_t renderer_mode) {
     char* argv[] = { arg0, nullptr };
 
     QApplication app(argc, argv);
+    // an identifier (Qt keys its cache folders on it), not the name people see: that's DI_APP_NAME
     app.setApplicationName(QStringLiteral("Dynamic Island"));
     app.setApplicationVersion(QStringLiteral(DI_APP_VERSION));
     app.setQuitOnLastWindowClosed(false);
@@ -213,6 +214,78 @@ void di_qt_emit_settings_search(const char* query_utf8, size_t len) {
     }
 }
 
+// The app's windows by their `objectName` (set in QML). Titles carry the app's display name, so they
+// can't double as identifiers.
+static QQuickWindow* findWindowByObjectName(const QString& objectName) {
+    for (QWindow* w : QGuiApplication::topLevelWindows()) {
+        auto* qw = qobject_cast<QQuickWindow*>(w);
+        if (qw && qw->objectName() == objectName) {
+            return qw;
+        }
+    }
+    return nullptr;
+}
+
+// Video frames for docs and promos (`--ipc record <dir> <seconds>`, DI_DEBUG only). Grabs the island
+// window about every 16 ms, offscreen like di_qt_snap (alpha kept; nothing behind it, the desktop or
+// other apps, can get in) and saves each grab on worker threads as <dir>/frame-00001.png, …: the
+// whole window each time, so the frames line up. Grabs come as fast as they can, not exactly every
+// 16 ms, so <dir>/frames.txt (written at the end) gives each frame's time, "<file> <ms since the
+// start>", for turning them into a video at a steady frame rate.
+void di_qt_record(const char* dir_utf8, size_t dir_len, double seconds) {
+    if (!dir_utf8 || !(seconds > 0)) {
+        return;
+    }
+    QQuickWindow* island = findWindowByObjectName(QStringLiteral("islandWindow"));
+    if (!island) {
+        return;
+    }
+    struct Recording {
+        QString dir;
+        qint64 endMs = 0;
+        int count = 0;
+        QStringList index;
+        QElapsedTimer clock;
+        QThreadPool savers;
+        QPointer<QQuickWindow> win;
+    };
+    auto rec = std::make_shared<Recording>();
+    rec->dir = QString::fromUtf8(dir_utf8, static_cast<qsizetype>(dir_len));
+    rec->endMs = static_cast<qint64>(seconds * 1000.0);
+    rec->win = island;
+    rec->savers.setMaxThreadCount(qMax(2, QThread::idealThreadCount() - 2));
+    QDir().mkpath(rec->dir);
+
+    auto* timer = new QTimer(island);
+    timer->setTimerType(Qt::PreciseTimer);
+    timer->setInterval(16);
+    QObject::connect(timer, &QTimer::timeout, island, [rec, timer]() {
+        const qint64 t = rec->clock.elapsed();
+        if (!rec->win || t >= rec->endMs) {
+            timer->stop();
+            timer->deleteLater();
+            rec->savers.waitForDone();
+            QFile f(rec->dir + QStringLiteral("/frames.txt"));
+            if (f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+                f.write(rec->index.join(QLatin1Char('\n')).toUtf8());
+                f.write("\n");
+            }
+            return;
+        }
+        const QImage img = rec->win->grabWindow();
+        if (img.isNull()) {
+            return;
+        }
+        const QString name = QStringLiteral("frame-%1.png").arg(++rec->count, 5, 10, QLatin1Char('0'));
+        rec->index << name + QLatin1Char(' ') + QString::number(t);
+        const QString path = rec->dir + QLatin1Char('/') + name;
+        // quality 80: light compression, so the savers keep up with the grabs
+        rec->savers.start([img, path]() { img.save(path, "PNG", 80); });
+    });
+    rec->clock.start();
+    timer->start();
+}
+
 // Screenshots for docs (`--ipc snap <dir> <prefix>`, debug builds of the session only): renders each
 // visible window of the app offscreen, so transparency survives and nothing behind the window (the
 // desktop, other apps) is captured, then crops to the drawn pixels plus room for the soft shadows.
@@ -228,18 +301,18 @@ void di_qt_snap(const char* dir_utf8, size_t dir_len, const char* prefix_utf8, s
         if (!qw || !qw->isVisible() || qw->width() < 4 || qw->height() < 4) {
             continue;
         }
-        const QString title = qw->title();
-        QString name;
-        if (title == QStringLiteral("Dynamic Island Overlay")) {
-            name = QStringLiteral("island");
-        } else if (title == QStringLiteral("Dynamic Island Settings")) {
-            name = QStringLiteral("settings");
-        } else if (title == QStringLiteral("Dynamic Island Motion")) {
+        // the file name from the window's objectName: islandWindow → island, todoFloatWindow → todo-float
+        const QString id = qw->objectName();
+        if (id == QStringLiteral("motionOverlay")) {
             continue; // the hand-off surface: empty between hand-offs
-        } else {
-            name = title.toLower();
-            name.replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("-"));
         }
+        QString name = id.isEmpty() ? qw->title() : id;
+        if (name.endsWith(QStringLiteral("Window")) && name.size() > 6) {
+            name.chop(6);
+        }
+        name.replace(QRegularExpression(QStringLiteral("([a-z0-9])([A-Z])")), QStringLiteral("\\1-\\2"));
+        name = name.toLower();
+        name.replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("-"));
         QImage img = qw->grabWindow().convertToFormat(QImage::Format_ARGB32);
         if (img.isNull()) {
             continue;

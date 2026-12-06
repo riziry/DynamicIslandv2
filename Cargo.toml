@@ -2,8 +2,16 @@
 name = "dynamic-island"
 version = "2.5.0"
 edition = "2021"
-description = "A living notch for the top of your Windows screen"
+description = "Flux Island: a living island for the top of your Windows screen"
 license = "MIT"
+
+# The app's name as people see it: windows, tray, Settings, the setup wizard, the installer, Apps &
+# features, file properties and notes. build.rs and setup/build.rs read it from here, like the
+# version. Only the name people read: the identifiers (DynamicIsland.exe, %APPDATA%\DynamicIsland,
+# the install folder, the update zip, the IPC window, the repository) stay as they are, so installs,
+# updates, saved settings and scripts keep working across a rename.
+[package.metadata.app]
+name = "Flux Island"
 
 [[bin]]
 name = "DynamicIsland"

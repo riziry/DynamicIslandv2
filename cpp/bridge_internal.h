@@ -15,6 +15,7 @@
 #include <QCoreApplication>
 #include <QCursor>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QEvent>
 #include <QFile>
 #include <QFileInfo>
@@ -34,9 +35,12 @@
 #include <QRegularExpression>
 #include <QScreen>
 #include <QSGRendererInterface>
+#include <QThread>
+#include <QThreadPool>
 #include <QUrl>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 
 #ifndef NOMINMAX
 #define NOMINMAX

@@ -1,4 +1,4 @@
-// Single-file installer for Dynamic Island.
+// Single-file installer for the app (Flux Island; its name and version come from ../Cargo.toml).
 //
 // It carries the release zip (built in by build.rs), unpacks it to a temporary folder and hands over
 // to the app's own installer, `DynamicIsland.exe --install`. So there is exactly one install and
@@ -46,6 +46,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 /// The release zip (empty when built without DI_SETUP_PAYLOAD)
 static PAYLOAD: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/payload.zip"));
 const VERSION: &str = env!("DI_SETUP_VERSION");
+/// The app's name as people see it (`[package.metadata.app] name` in ../Cargo.toml)
+const NAME: &str = env!("DI_SETUP_NAME");
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 const STEP_UNPACK: usize = 1;
@@ -71,7 +73,7 @@ fn installed_exe() -> PathBuf {
 }
 
 fn message(text: &str, style: MESSAGEBOX_STYLE) -> windows::Win32::UI::WindowsAndMessaging::MESSAGEBOX_RESULT {
-    let title = HSTRING::from(format!("Dynamic Island {} Setup", VERSION));
+    let title = HSTRING::from(format!("{} {} Setup", NAME, VERSION));
     unsafe { MessageBoxW(None, &HSTRING::from(text), &title, style | MB_SETFOREGROUND) }
 }
 
@@ -101,13 +103,13 @@ fn main() {
     let updating = installed_exe().is_file();
     let question = if updating {
         format!(
-            "Update Dynamic Island to {VERSION}?\n\n\
+            "Update {NAME} to {VERSION}?\n\n\
              If the island is running, it closes for a moment and starts again when the update is done. \
              Your settings, to-dos and chats stay as they are."
         )
     } else {
         format!(
-            "Install Dynamic Island {VERSION}?\n\n\
+            "Install {NAME} {VERSION}?\n\n\
              It installs for your Windows user only (no admin rights needed) into\n\
              %LOCALAPPDATA%\\Programs\\DynamicIsland\n\n\
              You get a Start menu entry, it starts with Windows, and you can remove it any time from \
@@ -126,7 +128,7 @@ fn main() {
             let _ = Command::new(installed_exe()).current_dir(install_dir()).spawn();
         }
         Some(Err(e)) => {
-            message(&format!("Dynamic Island could not be installed.\n\n{e}"), MB_OK | MB_ICONERROR);
+            message(&format!("{NAME} could not be installed.\n\n{e}"), MB_OK | MB_ICONERROR);
         }
         None => {}
     }
@@ -227,7 +229,7 @@ fn close_running_island(ipc_exe: &Path) -> Result<(), String> {
         thread::sleep(Duration::from_millis(600));
     }
     if island_running() {
-        return Err("Dynamic Island is still running. Quit it from its tray icon, then run the setup again.".to_string());
+        return Err(format!("{NAME} is still running. Quit it from its tray icon, then run the setup again."));
     }
     Ok(())
 }
@@ -263,7 +265,7 @@ fn run_with_progress() {
         let (w, h) = (px(440), px(140));
         let x = (GetSystemMetrics(SM_CXSCREEN) - w) / 2;
         let y = (GetSystemMetrics(SM_CYSCREEN) - h) / 2;
-        let title = HSTRING::from(format!("Dynamic Island {} Setup", VERSION));
+        let title = HSTRING::from(format!("{} {} Setup", NAME, VERSION));
         // caption only: no close box, the install can't be stopped half-way
         let Ok(hwnd) = CreateWindowExW(
             WINDOW_EX_STYLE(0),
@@ -306,7 +308,7 @@ fn run_with_progress() {
         let label = CreateWindowExW(
             WINDOW_EX_STYLE(0),
             w!("STATIC"),
-            &HSTRING::from(format!("Unpacking Dynamic Island {}…", VERSION)),
+            &HSTRING::from(format!("Unpacking {} {}…", NAME, VERSION)),
             WS_CHILD | WS_VISIBLE,
             px(24),
             px(22),
@@ -363,7 +365,7 @@ extern "system" fn wnd_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM
             WM_SETUP_STEP => {
                 if let Some((label, bar)) = *CONTROLS.lock().unwrap() {
                     let text = match wparam.0 {
-                        STEP_UNPACK => format!("Unpacking Dynamic Island {}…", VERSION),
+                        STEP_UNPACK => format!("Unpacking {} {}…", NAME, VERSION),
                         STEP_CLOSE => "Closing the running island…".to_string(),
                         _ => "Installing…".to_string(),
                     };

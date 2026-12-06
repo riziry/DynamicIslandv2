@@ -15,7 +15,7 @@ ColumnLayout {
 
     SettingsHeader {
         title: "About"
-        subtitle: "Dynamic Island for Windows, version " + (s.version || "") + "."
+        subtitle: Backend.appName + " for Windows, version " + (s.version || "") + "."
     }
 
     SettingCard {

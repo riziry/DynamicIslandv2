@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Dynamic Island v2 are listed here, newest first.
+All notable changes to Flux Island (called *Dynamic Island for Windows* up to 2.5.0) are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
 Downloads for every version are on the [Releases page](https://github.com/riziry/DynamicIslandv2/releases). Installed copies update themselves from Settings → About.
@@ -9,6 +9,8 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ### Added
 
+- **A new README**, with a banner, a looping demo of the island, a 47-second promo video (`docs/media/flux-island-promo.mp4`, 1080p60) and sharper 2x screenshots, all rendered by the app itself from a demo profile.
+- For contributors: `--ipc record <folder> [seconds]` saves the island window every frame (with `DI_DEBUG=1`), and `tools/media/` turns a scripted recording into the video, the README loop, the banner and the screenshots, using only Node and the Edge that comes with Windows. See [development.md](docs/development.md#screenshots-and-the-video).
 - **Your own commands**, in the config file. Name a link, a folder, a settings page, a program with its arguments, or a terminal command, and run it from everywhere the island runs its own actions:
   ```ini
   commands {
@@ -30,12 +32,18 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ### Changed
 
+- **New name: Flux Island.** The app was *Dynamic Island for Windows*; it's now **Flux Island** wherever you read its name: the tray, the window titles, Settings, the setup wizard, the installer, Apps & features, the Start menu shortcut and the exe's file properties. Nothing else moves:
+  - Updates keep coming from this repository, and an installed copy updates itself as before.
+  - Your settings, to-dos, chats and config file stay in `%APPDATA%\DynamicIsland`, and the app stays in `%LOCALAPPDATA%\Programs\DynamicIsland` as `DynamicIsland.exe`, so scripts, hotkey tools and `--ipc` keep working.
+  - Installing replaces the old *Dynamic Island* Start menu and desktop shortcuts with *Flux Island* ones (and uninstalling removes either), so you don't end up with two.
+  - Typing "dynamic island" in the launcher still finds Settings.
 - **Consistent motion.** Every animation (the island, toasts, pages, Settings, the games) now uses the same small set of lengths and curves instead of each file picking its own, so things that appear together move together. The springy bounce is the same everywhere too, and with *Springy* off nothing overshoots.
 - The Timer page's running countdown comes in the way other pages' content does, instead of appearing at once.
 - **Faster start, less memory.** On a test PC the island is on screen 450 ms after launch instead of 670 ms, and uses about 35 MB less memory (208 MB instead of 243 MB, 6 s after start; under 210 MB once settled):
   - the wallpaper's accent color is worked out once per wallpaper and remembered, not at every start (100 ms saved);
   - the bundled fonts are loaded once, not again from each folder they're found in, and the italic files nobody uses aren't loaded at all.
 - Dragging a slider in Settings (colors, depth, animation speed, how long things stay, battery levels, Shelf and to-do limits) no longer refreshes every page at each step and writes the settings file each time; it saves once, half a second after you let go.
+- Demo mode (`DI_DEMO_MEDIA`, for screenshots): the equalizer bars follow a made-up beat instead of the PC's audio, so the demo song moves them and nothing you're playing shows up in a picture.
 
 ### Fixed
 
@@ -165,7 +173,7 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ## [2.0.0] - 2026-12-04
 
-The first release of v2: [Dynamic Island v1](https://github.com/riziry/DynamicIsland) (C# / WPF) rebuilt from scratch with a Rust core, a Qt 6 Quick (QML) interface drawn on the GPU, and a small C++ bridge. It keeps v1's features, settings, data folder and look. See [v2: a Rust rewrite](README.md#v2-a-rust-rewrite) in the README for the full picture.
+The first release of v2: [Dynamic Island v1](https://github.com/riziry/DynamicIsland) (C# / WPF) rebuilt from scratch with a Rust core, a Qt 6 Quick (QML) interface drawn on the GPU, and a small C++ bridge. It keeps v1's features, settings, data folder and look. See [From Dynamic Island v1 to Flux Island](README.md#from-dynamic-island-v1-to-flux-island) in the README for the full picture.
 
 ### Added
 

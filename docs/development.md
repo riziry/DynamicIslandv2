@@ -1,6 +1,6 @@
 # Development
 
-Working on Dynamic Island v2: the edit–build–test loop, the debug switches, the tests, and the traps worth knowing about. How the code is organised is in [architecture.md](architecture.md).
+Working on Flux Island: the edit–build–test loop, the debug switches, the tests, and the traps worth knowing about. How the code is organised is in [architecture.md](architecture.md).
 
 - [Setting up](#setting-up)
 - [The loop](#the-loop)
@@ -11,7 +11,7 @@ Working on Dynamic Island v2: the edit–build–test loop, the debug switches, 
 - [Checking a refactor didn't change anything](#checking-a-refactor-didnt-change-anything)
 - [Trying QML without the app](#trying-qml-without-the-app)
 - [Driving the app from the command line](#driving-the-app-from-the-command-line)
-- [Screenshots](#screenshots)
+- [Screenshots and the video](#screenshots-and-the-video)
 - [Traps](#traps)
 - [Releasing](#releasing)
 
@@ -64,10 +64,10 @@ Environment variables the app (or its tests) read:
 
 | Variable | Does |
 |---|---|
-| `DI_DEBUG=1` | Writes trace lines to `error.log` (see [Logs](#logs)) and allows `--ipc snap` |
+| `DI_DEBUG=1` | Writes trace lines to `error.log` (see [Logs](#logs)) and allows `--ipc snap` and `--ipc record` |
 | `DI_QML_LOG=<file>` | Writes every Qt / QML message (warnings, binding loops, `console.log`) to that file |
 | `DI_DEV_QML=1` | Loads `qml/` from the disk instead of the copy built into the bridge (start from the repository folder) |
-| `DI_DEMO_MEDIA=1` · `none` | A made-up song with generated artwork instead of your real media sessions · nothing playing at all |
+| `DI_DEMO_MEDIA=1` · `none` | A made-up song with generated artwork instead of your real media sessions, with equalizer bars that follow a made-up beat instead of the PC's audio · nothing playing at all |
 | `DI_DEMO_MEDIA_PAUSE=<file>` | With the demo song: paused while that file exists |
 | `QT_DIR` · `MINGW_BIN` | Where Qt and MinGW are, when the build can't find them |
 | `DI_SIM_APPDATA` · `DI_SIM_OUT` | For `scenario_trace` and `dump_slices_for_qml_sims`: the data folder to read and where to write |
@@ -168,13 +168,27 @@ DynamicIsland.exe --ipc gameact blocks:drop :: a game action, as the UI would se
 DynamicIsland.exe --ipc set island:scale 1.3
 ```
 
-## Screenshots
+## Screenshots and the video
 
-The pictures in `docs/screenshots/` are rendered by the app itself, so they keep their transparency and never show what's behind the windows.
+The pictures in `docs/screenshots/` and the video, README loop and banner in `docs/media/` are rendered by the app itself, from a demo profile, so they keep their transparency and nothing from your own PC (what's behind the windows, your media, notifications, clipboard, files) can get in.
 
-1. Start a demo instance: `DI_DEBUG=1`, `APPDATA` pointing at a folder with sample data (a made-up user name, a few to-dos, setup done), and `DI_DEMO_MEDIA=1` for the made-up song (or `none`). Your own media sessions are never read in demo mode. Close your own island first: only one runs at a time.
+**All of them at once** (`tools/media/`; needs Node, and a release build in `target\release`):
+
+```bat
+node tools\media\record.mjs %TEMP%\flux-media
+node tools\media\render.mjs %TEMP%\flux-media --publish
+```
+
+- `record.mjs` needs your own island closed (only one runs at a time). It writes a demo profile (user "Sam", five to-dos, no notes from the real PC, no file index, weather or update checks) to `<work>\appdata`, starts a demo instance at 2x scale (`QT_SCALE_FACTOR=2`, `DI_DEBUG=1`, `DI_DEMO_MEDIA=1`), and plays the storyboard in `tools/media/jobs.mjs` while the island records itself (`--ipc record`, ~62 frames a second into `<work>\take`). Then it snaps the AI page, and Settings at 1.5x, and quits the demo.
+- `render.mjs` runs the jobs in `jobs.mjs` in headless Edge: `promo` (1080p60 H.264 MP4, captions, title and end cards), `readme` (the animated WebP loop), `stills` (the banner, the GitHub social card, and 2x screenshots cropped from steady moments of the take). Name one to run only that. `--publish` copies the results into `docs/media/` and `docs/screenshots/`.
+- Nothing is downloaded or installed: Edge draws (canvas), encodes (WebCodecs, the software H.264 encoder: the hardware one was measured mislabeling its color range) and `mux.mjs` writes the MP4 and WebP containers.
+- To change what's shown, edit `jobs.mjs`: the storyboard (seconds into the take, `--ipc` commands), the edit (which stretches of the take make the video), the camera zoom, the captions and the cards. Captions and zoom use take times, so they stay in step with the storyboard.
+
+**One picture by hand:**
+
+1. Start a demo instance: `DI_DEBUG=1`, `APPDATA` pointing at a folder with sample data (a made-up user name, a few to-dos, setup done), and `DI_DEMO_MEDIA=1` for the made-up song (or `none`). `QT_SCALE_FACTOR=2` gives 2x pictures. Close your own island first.
 2. Put the island in the state you want with `--ipc` commands.
-3. `DynamicIsland.exe --ipc snap <folder> <name>` saves every visible window as a cropped PNG.
+3. `DynamicIsland.exe --ipc snap <folder> <name>` saves every visible window as a cropped PNG (`<name>-island.png`, `<name>-settings.png`, …, from each window's `objectName`). `--ipc record <folder> [seconds]` saves the island window every frame instead, uncropped, with `frames.txt` listing each frame's time.
 
 Don't take Settings → About: it shows the data folder's path, with your Windows user name in it.
 

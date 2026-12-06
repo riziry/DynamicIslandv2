@@ -1,0 +1,230 @@
+<!doctype html><meta charset="utf-8"><script type="module">
+// Composites the frames of a recorded take into the promo video (H.264, muxed to MP4 by mux.mjs) or
+// the README loop (animated WebP). Laid out in 1920x1080 "design" units, scaled to the job. Run by
+// render.mjs; the job (jobs.mjs) names the take, the edit, the camera, the captions and the cards.
+const post = (url, body) => fetch(url, { method: 'POST', body });
+const log = (s) => post('/log', String(s));
+const P = new URLSearchParams(location.search);
+const job = await (await fetch('/f/' + P.get('job'))).json();
+
+try {
+  await run();
+  await post('/done', 'ok');
+} catch (e) {
+  await log('ERR ' + (e && e.stack || e));
+  await post('/done', 'fail');
+}
+
+async function run() {
+  // ---------- fonts
+  const faces = [['Inter', 'Inter-Regular.ttf', '400'], ['Inter', 'Inter-Medium.ttf', '500'], ['Inter', 'Inter-SemiBold.ttf', '600'],
+    ['Inter', 'Inter-Bold.ttf', '700'], ['JBM', 'JetBrainsMonoNerdFont-Medium.ttf', '500']];
+  for (const [fam, file, weight] of faces) {
+    const f = new FontFace(fam, `url(/fonts/${file})`, { weight });
+    await f.load(); document.fonts.add(f);
+  }
+
+  // ---------- geometry
+  const crop = job.crop || { x: 0, y: 0, w: 1920, h: 1080 };
+  const S = job.width / crop.w;                       // output px per design unit
+  const W = job.width, H = Math.round(crop.h * S);
+  const screen = job.mockup ? { x: 72, y: 54, w: 1776, h: 1140, r: 30 } : { x: 0, y: 0, w: 1920, h: 1080, r: 0 };
+  const cx = screen.x + screen.w / 2;
+
+  // ---------- frames of the take
+  const take = job.take;
+  const index = (await (await fetch(`/f/${take}/frames.txt`)).text()).trim().split('\n').map(l => { const [f, t] = l.split(' '); return { f, t: +t / 1000 }; });
+  const nearest = (t) => { let lo = 0, hi = index.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (index[m].t <= t) lo = m; else hi = m - 1; }
+    const a = index[lo], b = index[Math.min(lo + 1, index.length - 1)]; return (Math.abs(b.t - t) < Math.abs(a.t - t)) ? b : a; };
+  const cache = new Map();
+  const frame = (name) => { if (!cache.has(name)) cache.set(name, fetch(`/f/${take}/${name}`).then(r => r.blob()).then(b => createImageBitmap(b))); return cache.get(name); };
+  const FW = 1720, FH = 1360;   // the island window at 2x
+
+  // ---------- edit list
+  const xf = job.xfade || 0.35;
+  const segs = []; let acc = 0;
+  for (const [a, b] of job.segments) { segs.push({ a, b, start: acc, len: b - a }); acc += (b - a) - xf; }
+  const total = acc + xf;
+  const fps = job.fps, nFrames = Math.round(total * fps);
+  await log(`job ${P.get('job')}: ${W}x${H} @${fps}, ${total.toFixed(2)} s, ${nFrames} frames`);
+
+  // ---------- easing / animation helpers
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const ease = (p) => p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+  const easeOut = (p) => 1 - Math.pow(1 - p, 3);
+  const zoomAt = (t) => { const k = job.zoom; let v = k[0][1]; for (let i = 1; i < k.length; i++) { if (t < k[i][0]) break; v = v + (k[i][1] - v) * ease(clamp((t - k[i][0]) / (job.zoomDur || 1))); } return v; };
+  const window_ = (t, t0, t1, fin = 0.45, fout = 0.35) => Math.min(easeOut(clamp((t - t0) / fin)), easeOut(clamp((t1 - t) / fout)));
+
+  // ---------- backdrop (design units), drawn once
+  const bd = new OffscreenCanvas(W, H); const b = bd.getContext('2d');
+  b.setTransform(S, 0, 0, S, -crop.x * S, -crop.y * S);
+  b.fillStyle = '#05060a'; b.fillRect(0, 0, 1920, 1080);
+  if (job.mockup) { const g = b.createRadialGradient(960, 300, 100, 960, 300, 1100); g.addColorStop(0, 'rgba(99,102,241,0.18)'); g.addColorStop(1, 'rgba(0,0,0,0)'); b.fillStyle = g; b.fillRect(0, 0, 1920, 1080); }
+  const roundRect = (ctx, r) => { ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, [r.r, r.r, 0, 0]); };
+  b.save(); roundRect(b, screen); b.clip();
+  { // wallpaper: deep indigo base, soft colour fields, grain
+    const g = b.createLinearGradient(0, screen.y, 0, screen.y + 1080); g.addColorStop(0, '#272a63'); g.addColorStop(0.55, '#171537'); g.addColorStop(1, '#0b0a1c');
+    b.fillStyle = g; b.fillRect(screen.x, screen.y, screen.w, screen.h);
+    const blobs = new OffscreenCanvas(1920 / 4, 1080 / 4); const q = blobs.getContext('2d');
+    const blob = (x, y, r, c) => { const rg = q.createRadialGradient(x / 4, y / 4, 0, x / 4, y / 4, r / 4); rg.addColorStop(0, c); rg.addColorStop(1, 'rgba(0,0,0,0)'); q.fillStyle = rg; q.fillRect(0, 0, 480, 270); };
+    blob(560, 260, 720, 'rgba(124,58,237,0.55)');
+    blob(1420, 330, 620, 'rgba(236,72,153,0.34)');
+    blob(1150, 1060, 820, 'rgba(34,211,238,0.22)');
+    blob(260, 980, 600, 'rgba(59,130,246,0.25)');
+    blob(960, 40, 520, 'rgba(165,180,252,0.30)');
+    b.drawImage(blobs, 0, 0, 1920, 1080);
+    const n = new OffscreenCanvas(256, 256); const nc = n.getContext('2d'); const id = nc.createImageData(256, 256);
+    for (let i = 0; i < id.data.length; i += 4) { const v = Math.random() * 255; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 10; }
+    nc.putImageData(id, 0, 0); b.fillStyle = b.createPattern(n, 'repeat'); b.fillRect(screen.x, screen.y, screen.w, screen.h);
+  }
+  b.restore();
+  if (job.mockup) { b.save(); roundRect(b, screen); b.strokeStyle = 'rgba(255,255,255,0.10)'; b.lineWidth = 2; b.stroke(); b.restore(); }
+
+  // ---------- text
+  const sc = job.textScale || 1;
+  const text = (ctx, s, x, y, font, color, align = 'center', shadow = true) => {
+    ctx.font = font; ctx.textAlign = align; ctx.textBaseline = 'alphabetic'; ctx.fillStyle = color;
+    if (shadow) { ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 4; }
+    ctx.fillText(s, x, y); ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  };
+  const logo = (ctx, x, y, h) => { // a little island: black pill, flowing rim, a live dot
+    const w = h * 2.5;
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2);
+    ctx.fillStyle = '#000'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = h * 0.5; ctx.shadowOffsetY = h * 0.08; ctx.fill();
+    ctx.shadowColor = 'transparent';
+    const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#a78bfa'); g.addColorStop(0.5, '#f472b6'); g.addColorStop(1, '#22d3ee');
+    ctx.lineWidth = Math.max(1.5, h * 0.06); ctx.strokeStyle = g; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x + w - h * 0.5, y + h / 2, h * 0.16, 0, Math.PI * 2); ctx.fillStyle = '#22d3ee'; ctx.fill();
+    ctx.beginPath(); ctx.roundRect(x + h * 0.38, y + h * 0.3, h * 0.4, h * 0.4, h * 0.1); ctx.fillStyle = '#f472b6'; ctx.fill();
+    ctx.restore();
+    return w;
+  };
+  const wordmark = (ctx, y, size, alpha) => { // logo + "Flux Island", centred on cx
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.font = `700 ${size}px Inter`; const tw = ctx.measureText('Flux Island').width;
+    const lh = size * 0.62, lw = lh * 2.5, gap = size * 0.32, x0 = cx - (lw + gap + tw) / 2;
+    logo(ctx, x0, y - size * 0.36 - lh / 2, lh);
+    text(ctx, 'Flux Island', x0 + lw + gap, y, `700 ${size}px Inter`, '#fff', 'left');
+    ctx.restore();
+  };
+  const card = (ctx, c, t, alpha) => { // title / end card
+    const a = window_(t, c.from, c.to, 0.6, 0.5) * alpha; if (a <= 0) return;
+    const rise = (1 - easeOut(clamp((t - c.from) / 0.8))) * 24;
+    ctx.save(); ctx.translate(0, rise);
+    wordmark(ctx, c.y, 112 * sc, a);
+    ctx.globalAlpha = a;
+    let y = c.y + 74 * sc;
+    for (const [i, line] of (c.lines || []).entries()) {
+      const mono = line.startsWith('mono:');
+      text(ctx, mono ? line.slice(5) : line, cx, y, mono ? `500 ${26 * sc}px JBM` : `400 ${(i === 0 ? 38 : 28) * sc}px Inter`, i === 0 ? 'rgba(255,255,255,0.86)' : 'rgba(255,255,255,0.62)');
+      y += (i === 0 ? 58 : 44) * sc;
+    }
+    ctx.restore();
+  };
+  const caption = (ctx, c, t, alpha) => {
+    const a = window_(t, c.from, c.to) * alpha; if (a <= 0.001) return;
+    const dy = (1 - easeOut(clamp((t - c.from) / 0.5))) * 18;
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(0, dy);
+    text(ctx, c.title, cx, job.captionY, `600 ${54 * sc}px Inter`, '#fff');
+    if (c.sub) text(ctx, c.sub, cx, job.captionY + 54 * sc, `400 ${28 * sc}px Inter`, 'rgba(255,255,255,0.72)');
+    ctx.restore();
+  };
+
+  // ---------- one composited frame
+  const out = new OffscreenCanvas(W, H); const o = out.getContext('2d', { alpha: false });
+  o.imageSmoothingQuality = 'high';
+  async function draw(i) {
+    const T = i / fps;
+    o.setTransform(1, 0, 0, 1, 0, 0); o.globalAlpha = 1; o.drawImage(bd, 0, 0);
+    o.setTransform(S, 0, 0, S, -crop.x * S, -crop.y * S);
+    const active = segs.filter(s => T >= s.start && T < s.start + s.len);
+    const layers = [];
+    for (const s of active) {
+      const src = s.a + (T - s.start);
+      const w = (active.length > 1 && s !== active[0]) ? ease(clamp((T - s.start) / xf)) : 1;
+      layers.push({ src, w, img: await frame(nearest(src).f) });
+    }
+    for (const [k, L] of layers.entries()) {
+      const z = zoomAt(L.src) * (job.islandScale || 1);
+      o.save(); roundRect(o, screen); o.clip();
+      o.globalAlpha = k === 0 ? 1 : L.w;
+      o.drawImage(L.img, cx - FW * z / 2, screen.y, FW * z, FH * z);
+      o.restore();
+    }
+    o.globalAlpha = 1;
+    for (const [k, L] of layers.entries()) {
+      const w = layers.length > 1 ? (k === 0 ? 1 - layers[1].w : L.w) : 1;
+      for (const c of job.captions || []) caption(o, c, L.src, w);
+    }
+    for (const c of job.cards || []) card(o, c, T, 1);
+    // fade in from / out to black
+    const fade = Math.min(clamp(T / (job.fadeIn ?? 0.5)), clamp((total - T) / (job.fadeOut ?? 0.6)));
+    if (fade < 1) { o.setTransform(1, 0, 0, 1, 0, 0); o.fillStyle = `rgba(5,6,10,${1 - fade})`; o.fillRect(0, 0, W, H); }
+    // prefetch ahead, drop what's behind
+    for (let k = 1; k <= 12; k++) { const t2 = (i + k) / fps; for (const s of segs) if (t2 >= s.start && t2 < s.start + s.len) frame(nearest(s.a + t2 - s.start).f); }
+    if (cache.size > 90) { const keep = new Set(layers.map(L => nearest(L.src).f)); let n = 0; for (const [k2, v] of cache) { if (cache.size - n <= 60) break; if (!keep.has(k2)) { v.then(bm => bm.close()); cache.delete(k2); n++; } } }
+  }
+
+  if (job.format === 'png') {             // stills at output times
+    for (const s of job.stills) { await draw(Math.round(s.t * fps)); await post(`/out/${s.out}`, await out.convertToBlob({ type: 'image/png' })); }
+    return;
+  }
+
+  if (job.format === 'mp4') {
+    const samples = []; const parts = []; let desc = null;
+    const enc = new VideoEncoder({
+      output: (chunk, meta) => {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description) desc = new Uint8Array(meta.decoderConfig.description.buffer ? meta.decoderConfig.description.buffer : meta.decoderConfig.description);
+        const buf = new Uint8Array(chunk.byteLength); chunk.copyTo(buf); parts.push(buf);
+        samples.push({ ts: chunk.timestamp, size: buf.length, key: chunk.type === 'key' });
+      },
+      error: (e) => log('encoder error ' + e),
+    });
+    const cfg = { codec: job.codec || 'avc1.64002a', width: W, height: H, bitrate: job.bitrate || 8e6, framerate: fps,
+      avc: { format: 'avc' }, latencyMode: 'quality', bitrateMode: 'variable', hardwareAcceleration: job.hw || 'prefer-software' };
+    // software: the hardware path (Media Foundation) was measured writing full-range YUV flagged as
+    // limited, which crushes the darks and oversaturates; the software encoder matched every test patch
+    const sup = await VideoEncoder.isConfigSupported(cfg); if (!sup.supported) throw new Error('config not supported ' + JSON.stringify(cfg));
+    enc.configure(cfg);
+    const t0 = performance.now();
+    for (let i = 0; i < nFrames; i++) {
+      await draw(i);
+      const vf = new VideoFrame(out, { timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+      enc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
+      while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 2));
+      if (i % 300 === 0) log(`frame ${i}/${nFrames} ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+    }
+    await enc.flush(); enc.close();
+    if (!desc) throw new Error('no avcC description from the encoder');
+    await post(`/out/${job.out}.h264`, new Blob(parts));
+    await post(`/out/${job.out}.meta.json`, JSON.stringify({ width: W, height: H, fps, avcC: btoa(String.fromCharCode(...desc)), samples }));
+    return;
+  }
+
+  if (job.format === 'webp') {
+    const meta = []; const parts = []; let prev = null; let last = null;
+    const sub = new OffscreenCanvas(W, H); const sc2 = sub.getContext('2d', { alpha: false });
+    for (let i = 0; i < nFrames; i++) {
+      const dur = Math.round((i + 1) * 1000 / fps) - Math.round(i * 1000 / fps);   // 33, 33, 34, … keeps exact time
+      await draw(i);
+      const cur = o.getImageData(0, 0, W, H).data;
+      let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      if (prev) {
+        for (let y = 0; y < H; y++) { const row = y * W * 4; for (let x = 0; x < W; x++) { const p = row + x * 4;
+          if (Math.abs(cur[p] - prev[p]) > 3 || Math.abs(cur[p + 1] - prev[p + 1]) > 3 || Math.abs(cur[p + 2] - prev[p + 2]) > 3) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } } }
+      } else { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
+      if (x1 < 0) { last.dur += dur; continue; }      // nothing changed: hold the previous frame longer
+      x0 = Math.max(0, (x0 - 2) & ~1); y0 = Math.max(0, (y0 - 2) & ~1); x1 = Math.min(W - 1, x1 + 2); y1 = Math.min(H - 1, y1 + 2);
+      const w = x1 - x0 + 1, h = y1 - y0 + 1;
+      sub.width = w; sub.height = h; sc2.drawImage(out, x0, y0, w, h, 0, 0, w, h);
+      const blob = await sub.convertToBlob({ type: 'image/webp', quality: job.quality || 0.8 });
+      parts.push(blob); last = { x: x0, y: y0, w, h, size: blob.size, dur }; meta.push(last);
+      prev = cur;
+      if (i % 100 === 0) log(`webp frame ${i}/${nFrames}`);
+    }
+    await post(`/out/${job.out}.webpframes`, new Blob(parts));
+    await post(`/out/${job.out}.webpmeta.json`, JSON.stringify({ width: W, height: H, frames: meta }));
+  }
+}
+</script>
