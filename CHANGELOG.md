@@ -3,7 +3,7 @@
 All notable changes to Flux Island (called *Dynamic Island for Windows* up to 2.5.0) are listed here, newest first.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-Downloads for every version are on the [Releases page](https://github.com/riziry/DynamicIslandv2/releases). Installed copies update themselves from Settings → About.
+Downloads for every version are on the [Releases page](https://github.com/riziry/FluxIsland/releases). Installed copies update themselves from Settings → About.
 
 ## [Unreleased]
 
@@ -32,8 +32,8 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ### Changed
 
-- **New name: Flux Island.** The app was *Dynamic Island for Windows*; it's now **Flux Island** wherever you read its name: the tray, the window titles, Settings, the setup wizard, the installer, Apps & features, the Start menu shortcut and the exe's file properties. Nothing else moves:
-  - Updates keep coming from this repository, and an installed copy updates itself as before.
+- **New name: Flux Island.** The app was *Dynamic Island for Windows*; it's now **Flux Island** wherever you read its name: the tray, the window titles, Settings, the setup wizard, the installer, Apps & features, the Start menu shortcut and the exe's file properties. Your setup carries over:
+  - The repository moved with the name, to [riziry/FluxIsland](https://github.com/riziry/FluxIsland). GitHub forwards the old address, so copies from before the rename still find new releases in Settings → About, and this version asks the new address directly.
   - Your settings, to-dos, chats and config file stay in `%APPDATA%\DynamicIsland`, and the app stays in `%LOCALAPPDATA%\Programs\DynamicIsland` as `DynamicIsland.exe`, so scripts, hotkey tools and `--ipc` keep working.
   - Installing replaces the old *Dynamic Island* Start menu and desktop shortcuts with *Flux Island* ones (and uninstalling removes either), so you don't end up with two.
   - Typing "dynamic island" in the launcher still finds Settings.
@@ -186,7 +186,7 @@ The first release of v2: [Dynamic Island v1](https://github.com/riziry/DynamicIs
 
 ### Changed
 
-- Updates now come from this repository's releases ([riziry/DynamicIslandv2](https://github.com/riziry/DynamicIslandv2/releases)). v1 won't offer v2 as an update.
+- Updates now come from this repository's releases ([riziry/FluxIsland](https://github.com/riziry/FluxIsland/releases)). v1 won't offer v2 as an update.
 - The download is self-contained (it includes the Qt 6 runtime) instead of a single `.exe` that relied on .NET Framework.
 
 ---
@@ -243,12 +243,12 @@ The first release.
 - **Wallpaper picker:** your local folder, plus Wallhaven, Konachan, Unsplash and Bing's images of the day, with Wallhaven filters and four fit modes.
 - **Also:** Caffeine, a dozen themes (or one from your wallpaper, or your own colours), the bundled Inter and JetBrainsMono Nerd Font, spring animations with adjustable speed, global hotkeys, a setup wizard that can install the app for your user (Start menu, *Start with Windows*, Apps & features), an uninstaller, and a hidden easter egg in Settings.
 
-[Unreleased]: https://github.com/riziry/DynamicIslandv2/compare/v2.5.0...HEAD
-[2.5.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.5.0
-[2.4.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.4.0
-[2.3.5]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.3.5
-[2.1.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.1.0
-[2.0.0]: https://github.com/riziry/DynamicIslandv2/releases/tag/v2.0.0
+[Unreleased]: https://github.com/riziry/FluxIsland/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/riziry/FluxIsland/releases/tag/v2.5.0
+[2.4.0]: https://github.com/riziry/FluxIsland/releases/tag/v2.4.0
+[2.3.5]: https://github.com/riziry/FluxIsland/releases/tag/v2.3.5
+[2.1.0]: https://github.com/riziry/FluxIsland/releases/tag/v2.1.0
+[2.0.0]: https://github.com/riziry/FluxIsland/releases/tag/v2.0.0
 [1.2.0]: https://github.com/riziry/DynamicIsland/releases/tag/v1.2.0
 [1.1.0]: https://github.com/riziry/DynamicIsland/releases/tag/v1.1.0
 [1.0.1]: https://github.com/riziry/DynamicIsland/releases/tag/v1.0.1

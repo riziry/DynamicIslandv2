@@ -14,7 +14,7 @@ pub const APP_NAME: &str = env!("DI_APP_NAME");
 /// Empty = no release source: update checks are skipped and the buttons are hidden.
 /// Deliberately NOT the legacy v1 repo (riziry/DynamicIsland): its releases are the old WPF build
 /// and would replace this app on "update".
-pub const REPO: &str = "riziry/DynamicIslandv2";
+pub const REPO: &str = "riziry/FluxIsland";
 pub const USER_AGENT: &str = concat!("DynamicIsland/", env!("CARGO_PKG_VERSION"), " (Windows)");
 
 pub fn http_agent_builder() -> ureq::AgentBuilder {

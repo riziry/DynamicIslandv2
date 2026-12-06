@@ -2,14 +2,14 @@
 
 <img src="docs/media/banner.webp" width="880" alt="Flux Island: a living island for the top of your Windows screen">
 
-[![Latest release](https://img.shields.io/github/v/release/riziry/DynamicIslandv2?label=release)](https://github.com/riziry/DynamicIslandv2/releases/latest)
+[![Latest release](https://img.shields.io/github/v/release/riziry/FluxIsland?label=release)](https://github.com/riziry/FluxIsland/releases/latest)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D6?logo=windows)
 [![Arch Linux: in development](https://img.shields.io/badge/Arch%20Linux-in%20development-lightgrey?logo=archlinux)](#linux-arch)
 ![Rust](https://img.shields.io/badge/core-Rust-B7410E?logo=rust)
 ![Qt 6](https://img.shields.io/badge/UI-Qt%206%20Quick-41CD52?logo=qt)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-[**Download for Windows**](https://github.com/riziry/DynamicIslandv2/releases/latest) · [Watch the video](docs/media/flux-island-promo.mp4) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Build from source](#building-from-source)
+[**Download for Windows**](https://github.com/riziry/FluxIsland/releases/latest) · [Watch the video](docs/media/flux-island-promo.mp4) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Build from source](#building-from-source)
 
 <br>
 
@@ -21,11 +21,11 @@
 
 It's free and open source, with a Rust core and a GPU-drawn Qt Quick interface that stays light while idle. You can change almost everything about it, in Settings or in one plain-text config file.
 
-> **New name, same island.** Flux Island was called *Dynamic Island for Windows* up to version 2.5. Nothing changes for you: updates arrive as before, your settings and to-dos stay where they are, and the app, its folders and its command line keep their `DynamicIsland` names.
+> **New name, same island.** Flux Island was called *Dynamic Island for Windows* up to version 2.5. Nothing changes for you: updates arrive as before (this repository was `riziry/DynamicIslandv2`, and GitHub forwards the old address), your settings and to-dos stay where they are, and the app, its folders and its command line keep their `DynamicIsland` names.
 
 ### Quick start
 
-1. Download **`DynamicIsland-Setup-v<version>.exe`** from the [latest release](https://github.com/riziry/DynamicIslandv2/releases/latest) and run it. No admin rights needed.
+1. Download **`DynamicIsland-Setup-v<version>.exe`** from the [latest release](https://github.com/riziry/FluxIsland/releases/latest) and run it. No admin rights needed.
 2. The setup wizard asks for your name, the look, and which pages you want. Press **Finish**.
 3. Hover the island at the top of your screen, or press `Ctrl+Alt+I`. `Alt+Space` opens the launcher.
 
@@ -180,7 +180,7 @@ An Arch Linux version is in development. It isn't ready to try yet, so for now F
 
 ### With the installer (recommended)
 
-1. Download `DynamicIsland-Setup-v<version>.exe` from the [latest release](https://github.com/riziry/DynamicIslandv2/releases/latest) and run it.
+1. Download `DynamicIsland-Setup-v<version>.exe` from the [latest release](https://github.com/riziry/FluxIsland/releases/latest) and run it.
 2. Confirm. It installs for your Windows user only, with no admin rights needed, into `%LOCALAPPDATA%\Programs\DynamicIsland`. It adds a Start menu entry, *Start with Windows* and an entry in **Apps & features**, then starts the island.
 3. On first start, the **setup wizard** asks for your name, look, pages, and whether you want notifications and AI. Press **Finish**.
 
@@ -401,7 +401,7 @@ Other flags:
 | Rendering | WPF | Qt Quick on the GPU (a software renderer is available as a fallback) |
 | Download | A single `.exe` | An installer `.exe` or a portable `.zip` (about 44 MB each) |
 | Data | `%APPDATA%\DynamicIsland` | The same folder and file format |
-| Updates from | [riziry/DynamicIsland](https://github.com/riziry/DynamicIsland/releases) | [this repository's releases](https://github.com/riziry/DynamicIslandv2/releases) |
+| Updates from | [riziry/DynamicIsland](https://github.com/riziry/DynamicIsland/releases) | [this repository's releases](https://github.com/riziry/FluxIsland/releases) |
 
 ### New since v1
 
@@ -437,8 +437,8 @@ The build finds the newest Qt 6 under `%USERPROFILE%\Qt` or `C:\Qt`, and the Min
 ### Build
 
 ```bat
-git clone https://github.com/riziry/DynamicIslandv2.git
-cd DynamicIslandv2
+git clone https://github.com/riziry/FluxIsland.git
+cd FluxIsland
 build.bat
 ```
 
@@ -477,7 +477,7 @@ The first plays a storyboard on a demo instance while it records its own window;
 2. Run `release.bat`. It closes a running island, does a release build, and checks that the exe reports the new version. It writes two files to `dist\`:
    - `DynamicIsland-v<version>.zip`: the portable folder, with `LICENSE.txt` and the third-party notices.
    - `DynamicIsland-Setup-v<version>.exe`: the installer, built from `setup/`. It's a small Rust program with that zip built in. It unpacks the zip to a temporary folder and runs the app's own `DynamicIsland.exe --install`, so the installer, the in-app setup wizard and the uninstaller all share one install path and one Apps & features entry.
-3. On GitHub, create a release tagged `v<version>` and attach both files. Installed copies find it through the updater, which reads the `REPO` constant in `src/app_info.rs` (`riziry/DynamicIslandv2`) and picks the release's `.zip`.
+3. On GitHub, create a release tagged `v<version>` and attach both files. Installed copies find it through the updater, which reads the `REPO` constant in `src/app_info.rs` (`riziry/FluxIsland`) and picks the release's `.zip`.
 
 ---
 

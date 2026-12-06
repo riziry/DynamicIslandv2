@@ -48,7 +48,7 @@ export const JOBS = {
     segments: [[0, 31.0], [36.9, 53.6]], xfade: 0.35, zoom: ZOOM, zoomDur: 0.9, captions: CAPTIONS,
     cards: [
       { from: 0.15, to: 2.75, y: 600, lines: [TAGLINE] },
-      { from: 43.15, to: 99, y: 560, lines: [TAGLINE, 'Free and open source  ·  Windows 10 & 11', 'mono:github.com/riziry/DynamicIslandv2'] },
+      { from: 43.15, to: 99, y: 560, lines: [TAGLINE, 'Free and open source  ·  Windows 10 & 11', 'mono:github.com/riziry/FluxIsland'] },
     ],
     format: 'mp4', out: 'out/flux-island-promo', bitrate: 6e6,
   },
