@@ -7,6 +7,8 @@ Downloads for every version are on the [Releases page](https://github.com/riziry
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-06
+
 ### Added
 
 - **A new README**, with a banner, a looping demo of the island, a 47-second promo video (`docs/media/flux-island-promo.mp4`, 1080p60) and sharper 2x screenshots, all rendered by the app itself from a demo profile.
@@ -243,7 +245,8 @@ The first release.
 - **Wallpaper picker:** your local folder, plus Wallhaven, Konachan, Unsplash and Bing's images of the day, with Wallhaven filters and four fit modes.
 - **Also:** Caffeine, a dozen themes (or one from your wallpaper, or your own colours), the bundled Inter and JetBrainsMono Nerd Font, spring animations with adjustable speed, global hotkeys, a setup wizard that can install the app for your user (Start menu, *Start with Windows*, Apps & features), an uninstaller, and a hidden easter egg in Settings.
 
-[Unreleased]: https://github.com/riziry/FluxIsland/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/riziry/FluxIsland/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/riziry/FluxIsland/releases/tag/v2.6.0
 [2.5.0]: https://github.com/riziry/FluxIsland/releases/tag/v2.5.0
 [2.4.0]: https://github.com/riziry/FluxIsland/releases/tag/v2.4.0
 [2.3.5]: https://github.com/riziry/FluxIsland/releases/tag/v2.3.5

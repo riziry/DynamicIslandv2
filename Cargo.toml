@@ -1,6 +1,6 @@
 [package]
 name = "dynamic-island"
-version = "2.5.0"
+version = "2.6.0"
 edition = "2021"
 description = "Flux Island: a living island for the top of your Windows screen"
 license = "MIT"
